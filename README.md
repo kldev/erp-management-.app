@@ -1,0 +1,64 @@
+# ERP
+
+**Purchasing, stock, sales and invoices of a small trading company, in one system.**
+Receiving a purchase raises the stock, a customer order lowers it at once, and an invoice takes its lines from the
+order, so nobody types the same data twice.
+
+> **Status: design.** There is no application code here yet. This page describes the solution being built.
+
+## The flow
+
+```mermaid
+flowchart LR
+  supplier["Supplier"] --> po["Purchase order"]
+  po -->|"receipt: stock goes up"| stock["Stock"]
+  stock -->|"order: stock goes down"| order["Customer order"]
+  order --> invoice["Invoice"]
+  invoice --> paid["Payment"]
+  stock -.->|"low stock: time to buy"| po
+```
+
+The first version covers domestic trade in PLN. Trade within the EU comes next: documents in EUR, VAT by the country
+of delivery, checks of EU VAT numbers.
+
+## Rules worth a look
+
+- **Stock never goes below zero**, also when many orders for the same product arrive at once.
+- **Every change of stock is a movement** with a reason and a document, and the movements add up to the stock.
+- **An order has at most one active invoice**, and a sent invoice gets its number without gaps in the year.
+- **The author of a large purchase does not approve it.** This applies to administrators too.
+- **A document keeps its prices and buyer details**, whatever changes later in the catalog.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  browser["Browser"] --> front["TanStack Start"]
+  front -->|"REST, session cookie"| api["Spring Boot"]
+  api --> domain["Domain: plain Java"]
+  api -->|"JPA, read-only user"| views[("Views")]
+  api -->|"JDBC, execute-only user"| procs[("Procedures")]
+  views --> tables[("Tables")]
+  procs --> tables
+```
+
+- **The domain decides.** Business rules are plain Java, without Spring, JPA or SQL, so they are tested without a database.
+- **Procedures write.** The application calls them over JDBC in short transactions. They guard what only the database
+  can settle between concurrent requests: versions, stock and uniqueness.
+- **JPA reads, only from views.** Each view fits a screen, without lazy loading and N+1 queries.
+- **Two HikariCP pools with separate database users.** One may only read views, the other may only call procedures.
+- **Modules own their tables.** Catalog, tax, stock, sales, invoicing, purchasing and accounts use each other only
+  through what a module exposes.
+
+## Stack
+
+| Area | Choice |
+|---|---|
+| Backend | Java 25, Spring Boot 4, Spring Security, Spring Modulith |
+| Data | PostgreSQL 18, Flyway, JDBC, JPA, HikariCP |
+| Frontend | TanStack Start, React 19, shadcn/ui |
+| Tests | JUnit, Testcontainers, Playwright, k6 |
+
+## License
+
+[MIT](LICENSE)

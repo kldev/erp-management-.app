@@ -1,0 +1,44 @@
+# Local notes, not part of the repository
+/docs/
+/specs/
+/.instructions/
+/.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+application-local.yaml
+
+# Java, Maven
+target/
+*.class
+*.log
+hs_err_pid*
+
+# Node, TanStack Start
+node_modules/
+dist/
+.output/
+.nitro/
+.tanstack/
+.vinxi/
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+*.tsbuildinfo
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+
+# Editors, system
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
