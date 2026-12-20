@@ -39,7 +39,10 @@ abstract class DatabaseSupport {
 
     /** The superuser prepares data and checks results behind the application's back. */
     static final JdbcClient ADMIN =
-            JdbcClient.create(new DriverManagerDataSource(URL, "postgres", PASSWORD));
+            JdbcClient.create(
+                    new DriverManagerDataSource(
+                            // Audit triggers need an actor also when a test prepares data.
+                            URL + "?options=-c%20erp.actor_id=" + EWA, "postgres", PASSWORD));
 
     @Autowired HikariDataSource readPool;
 
@@ -51,21 +54,21 @@ abstract class DatabaseSupport {
     int port;
 
     static Map<String, String> settings() {
-        return Map.of(
-                "DB_HOST",
-                POSTGRES.getHost(),
-                "DB_PORT",
-                POSTGRES.getMappedPort(5432).toString(),
-                "DB_NAME",
-                "erp",
-                "DB_OWNER_PASSWORD",
-                PASSWORD,
-                "DB_APP_PASSWORD",
-                PASSWORD,
-                "DB_READER_PASSWORD",
-                PASSWORD,
-                "spring.flyway.locations",
-                "classpath:db/migration,classpath:db/probe");
+        return Map.ofEntries(
+                Map.entry("DB_HOST", POSTGRES.getHost()),
+                Map.entry("DB_PORT", POSTGRES.getMappedPort(5432).toString()),
+                Map.entry("DB_NAME", "erp"),
+                Map.entry("DB_OWNER_PASSWORD", PASSWORD),
+                Map.entry("DB_APP_PASSWORD", PASSWORD),
+                Map.entry("DB_READER_PASSWORD", PASSWORD),
+                // Never the values from a local .env file.
+                Map.entry("ERP_ADMIN_EMAIL", ""),
+                Map.entry("ERP_ADMIN_PASSWORD", ""),
+                Map.entry("ERP_PUBLIC_ORIGIN", "http://localhost:3000"),
+                Map.entry("ERP_PASSWORD_MIN_LENGTH", "6"),
+                Map.entry("erp.password-strength", "4"),
+                Map.entry("springdoc.api-docs.enabled", "true"),
+                Map.entry("spring.flyway.locations", "classpath:db/migration,classpath:db/probe"));
     }
 
     @DynamicPropertySource
@@ -76,6 +79,8 @@ abstract class DatabaseSupport {
     @BeforeEach
     void clean() {
         ADMIN.sql("truncate app.probe_document, app.probe_stock").update();
+        ADMIN.sql("truncate app.accounts, app.account_roles, app.sessions, audit.change_log")
+                .update();
     }
 
     static UUID addDocument(String number, String status) {
