@@ -1,0 +1,48 @@
+spring:
+  application.name: erp
+  config.import: "optional:file:../infrastructure/.env[.properties]"
+  threads.virtual.enabled: true
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+  flyway:
+    url: ${erp.database-url}
+    user: erp_owner
+    password: ${DB_OWNER_PASSWORD}
+    default-schema: migrations
+    connect-retries: 10
+
+erp:
+  database-url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:7499}/${DB_NAME:erp}
+  datasource:
+    read:
+      jdbc-url: ${erp.database-url}
+      username: erp_reader
+      password: ${DB_READER_PASSWORD}
+      pool-name: erp-read
+      maximum-pool-size: 10
+      connection-timeout: 3000
+      leak-detection-threshold: 20000
+      read-only: true
+    write:
+      jdbc-url: ${erp.database-url}
+      username: erp_app
+      password: ${DB_APP_PASSWORD}
+      pool-name: erp-write
+      maximum-pool-size: 10
+      connection-timeout: 3000
+      leak-detection-threshold: 20000
+
+server:
+  address: ${API_ADDRESS:127.0.0.1}
+  port: ${API_PORT:8080}
+
+management:
+  endpoints.web:
+    exposure.include: health
+    discovery.enabled: false
+  endpoint.health:
+    probes.enabled: true
+    group.readiness.include: readinessState,databasePools
+  # Replaced by databasePools, which checks both pools.
+  health.db.enabled: false

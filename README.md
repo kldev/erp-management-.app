@@ -4,7 +4,8 @@
 Receiving a purchase raises the stock, a customer order lowers it at once, and an invoice takes its lines from the
 order, so nobody types the same data twice.
 
-> **Status: design.** There is no application code here yet. This page describes the solution being built.
+> **Status: skeleton.** The database, both ways to it, errors and the checks of architecture work. Business functions
+> come next. This page describes the solution being built.
 
 ## The flow
 
@@ -60,6 +61,34 @@ flowchart LR
 | Data | PostgreSQL 18, Flyway, JDBC, JPA, HikariCP |
 | Frontend | TanStack Start, React 19, shadcn/ui |
 | Tests | JUnit, ArchUnit, Testcontainers, Playwright, k6 |
+
+## Run it
+
+You need Java 25 and Docker. The commands are for PowerShell 7.
+
+```powershell
+./infrastructure/start.ps1 -InitEnv   # once: creates infrastructure/.env with local passwords
+./infrastructure/start.ps1            # PostgreSQL on port 7499 and its users
+cd api
+./mvnw.cmd spring-boot:run            # applies migrations and starts on port 8080
+```
+
+<http://127.0.0.1:8080/actuator/health/readiness> answers `{"status":"UP"}` when both database users can connect.
+
+In bash use `./infrastructure/start.sh --init-env`, `./infrastructure/start.sh` and `./mvnw`. Both scripts can also show
+the state and the log, stop the database or remove it with all data: see `Get-Help ./infrastructure/start.ps1 -Full` or
+`./infrastructure/start.sh --help`.
+
+## Tests
+
+```powershell
+cd api
+./mvnw.cmd test             # seconds, without Docker: domain rules, architecture, SQL in the sources
+./mvnw.cmd verify           # everything, on a real PostgreSQL in a container
+./mvnw.cmd spotless:apply   # formats the code
+```
+
+The architecture checks also run on deliberately broken code, so a check that finds nothing fails.
 
 ## License
 
