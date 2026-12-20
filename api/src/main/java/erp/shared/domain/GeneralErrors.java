@@ -3,6 +3,12 @@ package erp.shared.domain;
 /** Refusals common to all modules. */
 public final class GeneralErrors {
 
+    public static final Refusal NOT_SIGNED_IN =
+            Refusal.of("general.not_signed_in", RefusalKind.NOT_SIGNED_IN);
+    public static final Refusal NOT_ALLOWED =
+            Refusal.of("general.not_allowed", RefusalKind.FORBIDDEN);
+    public static final Refusal FOREIGN_ORIGIN =
+            Refusal.of("general.foreign_origin", RefusalKind.FORBIDDEN);
     public static final Refusal NOT_FOUND = Refusal.of("general.not_found", RefusalKind.NOT_FOUND);
     public static final Refusal STALE_VERSION =
             Refusal.of("general.stale_version", RefusalKind.CONFLICT);

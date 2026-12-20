@@ -17,6 +17,7 @@ import erp.shared.application.WriteSession;
 import erp.shared.domain.GeneralErrors;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
@@ -124,7 +125,8 @@ class WriteSessionIT extends DatabaseSupport {
     }
 
     private <T> T asEwa(Supplier<T> work) {
-        return Actor.<T, RuntimeException>callAs(new Actor(EWA), () -> writeSession.execute(work));
+        return Actor.<T, RuntimeException>callAs(
+                new Actor(EWA, Set.of()), () -> writeSession.execute(work));
     }
 
     private static ProbeDocument document(UUID id) {

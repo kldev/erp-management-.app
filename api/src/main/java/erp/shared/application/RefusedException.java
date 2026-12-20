@@ -7,6 +7,10 @@ public class RefusedException extends RuntimeException {
 
     private final transient Refusal refusal;
 
+    public RefusedException(Refusal refusal) {
+        this(refusal, null);
+    }
+
     public RefusedException(Refusal refusal, Throwable cause) {
         super(refusal.code(), cause);
         this.refusal = refusal;

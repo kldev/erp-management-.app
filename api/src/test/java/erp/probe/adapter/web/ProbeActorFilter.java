@@ -6,6 +6,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -25,7 +26,7 @@ class ProbeActorFilter extends OncePerRequestFilter {
         }
         try {
             Actor.callAs(
-                    new Actor(UUID.fromString(actor)),
+                    new Actor(UUID.fromString(actor), Set.of()),
                     () -> {
                         chain.doFilter(request, response);
                         return null;

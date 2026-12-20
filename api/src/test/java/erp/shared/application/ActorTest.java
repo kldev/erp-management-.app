@@ -5,14 +5,15 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 class ActorTest {
 
-    private static final Actor EWA = new Actor(new UUID(0, 1));
-    private static final Actor MAREK = new Actor(new UUID(0, 2));
+    private static final Actor EWA = new Actor(new UUID(0, 1), Set.of());
+    private static final Actor MAREK = new Actor(new UUID(0, 2), Set.of());
 
     @Test
     void isVisibleOnlyInsideTheScope() {
