@@ -1,0 +1,52 @@
+package erp.accounts.adapter.web;
+
+import erp.accounts.application.ManageAccounts;
+import erp.shared.adapter.web.Problems;
+import erp.shared.adapter.web.RequirePermission;
+import erp.shared.domain.Permission;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.net.URI;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/accounts")
+@Tag(name = "accounts")
+class CreateAccountController {
+
+    record CreateRequest(String email, String name, List<String> roles, String temporaryPassword) {
+
+        /** A record prints all its fields, and a password must not get to a log. */
+        @Override
+        public String toString() {
+            return "CreateRequest";
+        }
+    }
+
+    record CreatedResponse(UUID id, long version) {}
+
+    private final ManageAccounts manage;
+
+    CreateAccountController(ManageAccounts manage) {
+        this.manage = manage;
+    }
+
+    @PostMapping
+    @RequirePermission(Permission.ACCOUNTS_MANAGE)
+    ResponseEntity<CreatedResponse> create(@RequestBody CreateRequest request) {
+        return Problems.respond(
+                manage.create(
+                        request.email(),
+                        request.name(),
+                        request.roles(),
+                        request.temporaryPassword()),
+                id ->
+                        ResponseEntity.created(URI.create("/api/accounts/" + id))
+                                .body(new CreatedResponse(id, 1)));
+    }
+}
