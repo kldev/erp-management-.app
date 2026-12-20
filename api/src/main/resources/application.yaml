@@ -17,6 +17,10 @@ spring:
 erp:
   # Address of the pages that may send changes to the API.
   public-origin: ${ERP_PUBLIC_ORIGIN:http://localhost:3000}
+  # Used only when there are no accounts yet. The defaults are for local work only.
+  first-administrator:
+    email: ${ERP_ADMIN_EMAIL:admin@local.io}
+    password: ${ERP_ADMIN_PASSWORD:erp512}
   # Enough for local work. Use 12 in production.
   password-min-length: ${ERP_PASSWORD_MIN_LENGTH:6}
   # Cost of BCrypt: one more doubles the time.
