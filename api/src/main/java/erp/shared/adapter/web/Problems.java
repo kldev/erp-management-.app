@@ -4,7 +4,9 @@ import erp.shared.application.RefusedException;
 import erp.shared.domain.FieldError;
 import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Refusal;
+import erp.shared.domain.Result;
 import java.util.List;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -49,6 +51,20 @@ public class Problems extends ResponseEntityExceptionHandler {
             problem.setProperty("errors", refusal.errors());
         }
         return ResponseEntity.of(problem).build();
+    }
+
+    /**
+     * Response for the result of an operation. The success has a known type, which the API
+     * describes.
+     */
+    @SuppressWarnings("unchecked")
+    public static <T, R> ResponseEntity<R> respond(
+            Result<T> result, Function<T, ResponseEntity<R>> success) {
+        return switch (result) {
+            case Result.Ok<T>(var value) -> success.apply(value);
+            // Spring writes whatever the body is, so the declared type does not matter here.
+            case Result.Refused<T>(var refusal) -> (ResponseEntity<R>) of(refusal);
+        };
     }
 
     @ExceptionHandler
