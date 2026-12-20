@@ -10,7 +10,7 @@ import org.hibernate.annotations.Immutable;
 @Entity
 @Immutable
 @Table(schema = "app", name = "account_list")
-class AccountRow {
+class AccountListRow {
 
     @Id UUID id;
 
@@ -21,5 +21,5 @@ class AccountRow {
     boolean mustChangePassword;
     long version;
 
-    protected AccountRow() {}
+    protected AccountListRow() {}
 }

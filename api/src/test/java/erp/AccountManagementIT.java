@@ -108,6 +108,17 @@ class AccountManagementIT extends AccountsSupport {
         assertThat(json(call(key, "GET", "/api/accounts?size=1&page=1")).get("hasMore").asBoolean())
                 .isFalse();
 
+        // Without limits one request could read the whole table.
+        assertInvalid(
+                call(key, "GET", "/api/accounts?page=-1&size=101"),
+                "page general.out_of_range",
+                "size general.out_of_range");
+        assertInvalid(call(key, "GET", "/api/accounts?size=0"), "size general.out_of_range");
+        assertInvalid(call(key, "GET", "/api/accounts?page=10001"), "page general.out_of_range");
+        assertThat(call(key, "GET", "/api/accounts?size=100&page=10000").statusCode())
+                .isEqualTo(200);
+        assertInvalid(call(key, "GET", "/api/accounts?size=many"), "size general.invalid_format");
+
         assertInvalid(
                 call(key, "GET", "/api/accounts?status=lost&role=boss"),
                 "status general.invalid_format",

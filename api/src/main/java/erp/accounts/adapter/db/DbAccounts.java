@@ -20,10 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 class DbAccounts implements Accounts {
 
-    private final AccountRows rows;
+    private final AccountListView rows;
     private final JdbcClient db;
 
-    DbAccounts(AccountRows rows, @Qualifier("writeJdbc") JdbcClient db) {
+    DbAccounts(AccountListView rows, @Qualifier("writeJdbc") JdbcClient db) {
         this.rows = rows;
         this.db = db;
     }
@@ -37,7 +37,7 @@ class DbAccounts implements Accounts {
     @Transactional(readOnly = true)
     public Chunk<Account> list(Filter filter, int page, int size) {
         var pageable = PageRequest.of(page, size, Sort.by("name", "id"));
-        var slice = rows.findBy(AccountRows.matching(filter), query -> query.slice(pageable));
+        var slice = rows.findBy(AccountListView.matching(filter), query -> query.slice(pageable));
         return new Chunk<>(
                 slice.getContent().stream().map(DbAccounts::toDomain).toList(), slice.hasNext());
     }
@@ -129,7 +129,7 @@ class DbAccounts implements Accounts {
         return roles.stream().map(Role::code).sorted().toArray(String[]::new);
     }
 
-    private static Account toDomain(AccountRow row) {
+    private static Account toDomain(AccountListRow row) {
         return new Account(
                 row.id,
                 row.email,

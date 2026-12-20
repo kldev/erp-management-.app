@@ -9,14 +9,15 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.repository.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Extends Repository, not JpaRepository, so there is no save. */
+/** Reads the view app.account_list. Extends Repository, not JpaRepository, so there is no save. */
 @Transactional(readOnly = true)
-interface AccountRows extends Repository<AccountRow, UUID>, JpaSpecificationExecutor<AccountRow> {
+interface AccountListView
+        extends Repository<AccountListRow, UUID>, JpaSpecificationExecutor<AccountListRow> {
 
-    Optional<AccountRow> findById(UUID id);
+    Optional<AccountListRow> findById(UUID id);
 
     /** Each condition is always present; without a value it is simply true. */
-    static Specification<AccountRow> matching(Accounts.Filter filter) {
+    static Specification<AccountListRow> matching(Accounts.Filter filter) {
         return Specification.allOf(
                 containing(filter.text()),
                 (row, _, where) ->
@@ -37,7 +38,7 @@ interface AccountRows extends Repository<AccountRow, UUID>, JpaSpecificationExec
                                         0));
     }
 
-    private static Specification<AccountRow> containing(String text) {
+    private static Specification<AccountListRow> containing(String text) {
         return (row, _, where) -> {
             if (text == null || text.isBlank()) {
                 return where.conjunction();
