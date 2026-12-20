@@ -1,0 +1,61 @@
+#!/usr/bin/env pwsh
+#Requires -Version 7
+<#
+.SYNOPSIS
+Runs the local database. Keep the commands in line with start.sh.
+.EXAMPLE
+./start.ps1 -InitEnv
+.EXAMPLE
+./start.ps1
+#>
+[CmdletBinding(DefaultParameterSetName = 'Up')]
+param(
+    # Create .env from .env.example. An existing file is not overwritten.
+    [Parameter(ParameterSetName = 'InitEnv')][switch]$InitEnv,
+    # Show the containers.
+    [Parameter(ParameterSetName = 'Status')][switch]$Status,
+    # Follow the database log.
+    [Parameter(ParameterSetName = 'Logs')][switch]$Logs,
+    # Stop the database. The data stays.
+    [Parameter(ParameterSetName = 'Stop')][switch]$Stop,
+    # Remove the containers together with ALL data.
+    [Parameter(ParameterSetName = 'Clean')][switch]$Clean
+)
+
+$ErrorActionPreference = 'Stop'
+$envFile = Join-Path $PSScriptRoot '.env'
+
+function Invoke-Compose {
+    param([Parameter(Mandatory)][string[]]$Arguments)
+    & docker compose --project-directory $PSScriptRoot @Arguments
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
+if ($InitEnv) {
+    if (Test-Path $envFile) {
+        Write-Host '.env already exists, not overwriting.'
+    }
+    else {
+        Copy-Item (Join-Path $PSScriptRoot '.env.example') $envFile
+        Write-Host '.env created from .env.example.'
+    }
+    exit 0
+}
+
+if (-not (Test-Path $envFile)) {
+    [Console]::Error.WriteLine('Missing .env. Run: ./start.ps1 -InitEnv')
+    exit 1
+}
+
+switch ($PSCmdlet.ParameterSetName) {
+    'Status' { Invoke-Compose @('ps', '-a') }
+    'Logs' { Invoke-Compose @('logs', '-f', 'postgres') }
+    'Stop' { Invoke-Compose @('down') }
+    'Clean' { Invoke-Compose @('down', '-v', '--remove-orphans') }
+    'Up' {
+        Invoke-Compose @('up', '-d', '--wait', 'postgres')
+        Invoke-Compose @('run', '--rm', 'db-roles')
+        Invoke-Compose @('ps')
+    }
+}
+exit 0

@@ -1,0 +1,68 @@
+spring:
+  application.name: erp
+  config.import: "optional:file:../infrastructure/.env[.properties]"
+  threads.virtual.enabled: true
+  # Sessions are our own, so Spring must not create a user with a generated password.
+  autoconfigure.exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+  flyway:
+    url: ${erp.database-url}
+    user: erp_owner
+    password: ${DB_OWNER_PASSWORD}
+    default-schema: migrations
+    connect-retries: 10
+
+erp:
+  # Address of the pages that may send changes to the API.
+  public-origin: ${ERP_PUBLIC_ORIGIN:http://localhost:3000}
+  # Used only when there are no accounts yet. The defaults are for local work only.
+  first-administrator:
+    email: ${ERP_ADMIN_EMAIL:admin@local.io}
+    password: ${ERP_ADMIN_PASSWORD:erp512}
+  # Enough for local work. Use 12 in production.
+  password-min-length: ${ERP_PASSWORD_MIN_LENGTH:6}
+  # Cost of BCrypt: one more doubles the time.
+  password-strength: 12
+  database-url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:7499}/${DB_NAME:erp}
+  datasource:
+    read:
+      jdbc-url: ${erp.database-url}
+      username: erp_reader
+      password: ${DB_READER_PASSWORD}
+      pool-name: erp-read
+      maximum-pool-size: 10
+      connection-timeout: 3000
+      leak-detection-threshold: 20000
+      read-only: true
+    write:
+      jdbc-url: ${erp.database-url}
+      username: erp_app
+      password: ${DB_APP_PASSWORD}
+      pool-name: erp-write
+      maximum-pool-size: 10
+      connection-timeout: 3000
+      leak-detection-threshold: 20000
+
+server:
+  address: ${API_ADDRESS:127.0.0.1}
+  port: ${API_PORT:8080}
+
+management:
+  endpoints.web:
+    exposure.include: health
+    discovery.enabled: false
+  endpoint.health:
+    probes.enabled: true
+    group.readiness.include: readinessState,databasePools
+  # Replaced by databasePools, which checks both pools.
+  health.db.enabled: false
+
+# Turned on only by the test that keeps openapi.json up to date.
+springdoc:
+  api-docs.enabled: false
+  paths-to-match: /api/**
+  override-with-generic-response: false
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
