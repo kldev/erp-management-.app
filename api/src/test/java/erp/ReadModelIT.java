@@ -6,9 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import erp.probe.application.ProbeDocuments;
 import erp.probe.domain.ProbeDocument;
 import erp.probe.domain.ProbeStatus;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -83,12 +83,13 @@ class ReadModelIT extends DatabaseSupport {
         ADMIN.sql("alter view app.probe_document_list rename column status to state").update();
         try {
             var arguments =
-                    settings().entrySet().stream()
-                            .map(entry -> "--" + entry.getKey() + "=" + entry.getValue())
+                    Stream.concat(
+                                    Stream.of("--server.port=0"),
+                                    settings().entrySet().stream()
+                                            .map(e -> "--" + e.getKey() + "=" + e.getValue()))
                             .toArray(String[]::new);
             assertThatThrownBy(() ->
                             new SpringApplicationBuilder(ErpApplication.class)
-                                    .web(WebApplicationType.NONE)
                                     .run(arguments)
                                     .close())
                     .hasStackTraceContaining("missing column [status]");
