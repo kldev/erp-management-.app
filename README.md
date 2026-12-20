@@ -48,6 +48,7 @@ flowchart LR
   can settle between concurrent requests: versions, stock and uniqueness.
 - **JPA reads, only from views.** Each view fits a screen, without lazy loading and N+1 queries.
 - **Two HikariCP pools with separate database users.** One may only read views, the other may only call procedures.
+  How the users, privileges and `security definer` work: [database users](infrastructure/postgres/README.md).
 - **Closed by default.** Every endpoint says who may call it, and a test fails when one does not. Roles are read with each
   request, so a role taken away stops working at once.
 - **Every change has an author.** Database triggers record who changed what, from which value to which.
