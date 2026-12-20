@@ -58,3 +58,11 @@ management:
     group.readiness.include: readinessState,databasePools
   # Replaced by databasePools, which checks both pools.
   health.db.enabled: false
+
+# Turned on only by the test that keeps openapi.json up to date.
+springdoc:
+  api-docs.enabled: false
+  paths-to-match: /api/**
+  override-with-generic-response: false
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
