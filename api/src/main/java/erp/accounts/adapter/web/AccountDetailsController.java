@@ -3,7 +3,7 @@ package erp.accounts.adapter.web;
 import static erp.accounts.adapter.web.AccountResponses.version;
 
 import erp.accounts.adapter.web.AccountResponses.VersionResponse;
-import erp.accounts.application.ManageAccounts;
+import erp.accounts.application.ChangeAccountDetails;
 import erp.shared.adapter.web.RequirePermission;
 import erp.shared.domain.Permission;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,10 +22,10 @@ class AccountDetailsController {
 
     record ChangeRequest(Long version, String email, String name) {}
 
-    private final ManageAccounts manage;
+    private final ChangeAccountDetails changeAccountDetails;
 
-    AccountDetailsController(ManageAccounts manage) {
-        this.manage = manage;
+    AccountDetailsController(ChangeAccountDetails changeAccountDetails) {
+        this.changeAccountDetails = changeAccountDetails;
     }
 
     @PutMapping("/{id}")
@@ -33,6 +33,7 @@ class AccountDetailsController {
     ResponseEntity<VersionResponse> change(
             @PathVariable UUID id, @RequestBody ChangeRequest request) {
         return version(
-                manage.changeDetails(id, request.version(), request.email(), request.name()));
+                changeAccountDetails.handle(
+                        id, request.version(), request.email(), request.name()));
     }
 }

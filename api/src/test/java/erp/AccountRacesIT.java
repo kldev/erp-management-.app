@@ -2,8 +2,9 @@ package erp;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import erp.accounts.application.ChangeAccountRoles;
+import erp.accounts.application.ChangeAccountStatus;
 import erp.accounts.application.CreateFirstAdministrator;
-import erp.accounts.application.ManageAccounts;
 import erp.accounts.domain.AccountErrors;
 import erp.shared.application.Actor;
 import erp.shared.application.RefusedException;
@@ -19,7 +20,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class AccountRacesIT extends AccountsSupport {
 
-    @Autowired ManageAccounts manage;
+    @Autowired ChangeAccountRoles changeRoles;
+    @Autowired ChangeAccountStatus changeStatus;
     @Autowired CreateFirstAdministrator createFirstAdministrator;
 
     @RepeatedTest(10)
@@ -30,8 +32,8 @@ class AccountRacesIT extends AccountsSupport {
         var results =
                 Concurrently.run(
                         List.of(
-                                as(adam, () -> manage.changeRoles(ola, 1L, List.of("sales"))),
-                                as(ola, () -> manage.changeRoles(adam, 1L, List.of("sales")))));
+                                as(adam, () -> changeRoles.handle(ola, 1L, List.of("sales"))),
+                                as(ola, () -> changeRoles.handle(adam, 1L, List.of("sales")))));
 
         assertOneWonAndOneAdministratorIsLeft(results);
     }
@@ -44,8 +46,8 @@ class AccountRacesIT extends AccountsSupport {
         var results =
                 Concurrently.run(
                         List.of(
-                                as(adam, () -> manage.block(ola, 1L)),
-                                as(ola, () -> manage.changeRoles(adam, 1L, List.of("sales")))));
+                                as(adam, () -> changeStatus.block(ola, 1L)),
+                                as(ola, () -> changeRoles.handle(adam, 1L, List.of("sales")))));
 
         assertOneWonAndOneAdministratorIsLeft(results);
     }

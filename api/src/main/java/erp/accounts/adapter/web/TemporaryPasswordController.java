@@ -3,7 +3,7 @@ package erp.accounts.adapter.web;
 import static erp.accounts.adapter.web.AccountResponses.version;
 
 import erp.accounts.adapter.web.AccountResponses.VersionResponse;
-import erp.accounts.application.ManageAccounts;
+import erp.accounts.application.GiveTemporaryPassword;
 import erp.shared.adapter.web.RequirePermission;
 import erp.shared.domain.Permission;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,10 +29,10 @@ class TemporaryPasswordController {
         }
     }
 
-    private final ManageAccounts manage;
+    private final GiveTemporaryPassword giveTemporaryPassword;
 
-    TemporaryPasswordController(ManageAccounts manage) {
-        this.manage = manage;
+    TemporaryPasswordController(GiveTemporaryPassword giveTemporaryPassword) {
+        this.giveTemporaryPassword = giveTemporaryPassword;
     }
 
     @PutMapping("/{id}/temporary-password")
@@ -40,6 +40,6 @@ class TemporaryPasswordController {
     ResponseEntity<VersionResponse> giveTemporaryPassword(
             @PathVariable UUID id, @RequestBody TemporaryPasswordRequest request) {
         return version(
-                manage.giveTemporaryPassword(id, request.version(), request.temporaryPassword()));
+                giveTemporaryPassword.handle(id, request.version(), request.temporaryPassword()));
     }
 }

@@ -3,7 +3,7 @@ package erp.accounts.adapter.web;
 import static erp.accounts.adapter.web.AccountResponses.version;
 
 import erp.accounts.adapter.web.AccountResponses.VersionResponse;
-import erp.accounts.application.ManageAccounts;
+import erp.accounts.application.ChangeAccountRoles;
 import erp.shared.adapter.web.RequirePermission;
 import erp.shared.domain.Permission;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,16 +24,16 @@ class AccountRolesController {
     /** The whole set of roles, not a change of one. */
     record RolesRequest(Long version, List<String> roles) {}
 
-    private final ManageAccounts manage;
+    private final ChangeAccountRoles changeAccountRoles;
 
-    AccountRolesController(ManageAccounts manage) {
-        this.manage = manage;
+    AccountRolesController(ChangeAccountRoles changeAccountRoles) {
+        this.changeAccountRoles = changeAccountRoles;
     }
 
     @PutMapping("/{id}/roles")
     @RequirePermission(Permission.ACCOUNTS_MANAGE)
     ResponseEntity<VersionResponse> changeRoles(
             @PathVariable UUID id, @RequestBody RolesRequest request) {
-        return version(manage.changeRoles(id, request.version(), request.roles()));
+        return version(changeAccountRoles.handle(id, request.version(), request.roles()));
     }
 }

@@ -1,6 +1,6 @@
 package erp.accounts.adapter.web;
 
-import erp.accounts.application.ManageAccounts;
+import erp.accounts.application.CreateAccount;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
 import erp.shared.domain.Permission;
@@ -30,17 +30,17 @@ class CreateAccountController {
 
     record CreatedResponse(UUID id, long version) {}
 
-    private final ManageAccounts manage;
+    private final CreateAccount createAccount;
 
-    CreateAccountController(ManageAccounts manage) {
-        this.manage = manage;
+    CreateAccountController(CreateAccount createAccount) {
+        this.createAccount = createAccount;
     }
 
     @PostMapping
     @RequirePermission(Permission.ACCOUNTS_MANAGE)
     ResponseEntity<CreatedResponse> create(@RequestBody CreateRequest request) {
         return Problems.respond(
-                manage.create(
+                createAccount.handle(
                         request.email(),
                         request.name(),
                         request.roles(),
