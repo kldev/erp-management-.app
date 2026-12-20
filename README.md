@@ -47,6 +47,8 @@ flowchart LR
   can settle between concurrent requests: versions, stock and uniqueness.
 - **JPA reads, only from views.** Each view fits a screen, without lazy loading and N+1 queries.
 - **Two HikariCP pools with separate database users.** One may only read views, the other may only call procedures.
+- **Onion inside each module.** Web and database adapters depend on the use cases, the use cases on the domain, never the
+  other way. A test guards it.
 - **Modules own their tables.** Catalog, tax, stock, sales, invoicing, purchasing and accounts use each other only
   through what a module exposes.
 
@@ -54,10 +56,10 @@ flowchart LR
 
 | Area | Choice |
 |---|---|
-| Backend | Java 25, Spring Boot 4, Spring Security, Spring Modulith |
+| Backend | Java 25, Spring Boot 4, Spring Security |
 | Data | PostgreSQL 18, Flyway, JDBC, JPA, HikariCP |
 | Frontend | TanStack Start, React 19, shadcn/ui |
-| Tests | JUnit, Testcontainers, Playwright, k6 |
+| Tests | JUnit, ArchUnit, Testcontainers, Playwright, k6 |
 
 ## License
 
