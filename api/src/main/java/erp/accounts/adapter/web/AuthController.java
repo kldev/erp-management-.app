@@ -1,6 +1,7 @@
 package erp.accounts.adapter.web;
 
 import erp.accounts.application.Accounts;
+import erp.accounts.application.ChangeOwnPassword;
 import erp.accounts.application.Sessions;
 import erp.accounts.application.SignIn;
 import erp.accounts.domain.Role;
@@ -20,6 +21,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,6 +41,14 @@ class AuthController {
         }
     }
 
+    record ChangePasswordRequest(String currentPassword, String newPassword) {
+
+        @Override
+        public String toString() {
+            return "ChangePasswordRequest";
+        }
+    }
+
     record MeResponse(
             UUID id,
             String email,
@@ -49,12 +59,19 @@ class AuthController {
 
     private final SignIn signIn;
     private final Sessions sessions;
+    private final ChangeOwnPassword changeOwnPassword;
     private final Accounts accounts;
     private final MeterRegistry meters;
 
-    AuthController(SignIn signIn, Sessions sessions, Accounts accounts, MeterRegistry meters) {
+    AuthController(
+            SignIn signIn,
+            Sessions sessions,
+            ChangeOwnPassword changeOwnPassword,
+            Accounts accounts,
+            MeterRegistry meters) {
         this.signIn = signIn;
         this.sessions = sessions;
+        this.changeOwnPassword = changeOwnPassword;
         this.accounts = accounts;
         this.meters = meters;
     }
@@ -99,5 +116,17 @@ class AuthController {
                 account.roles().stream().map(Role::code).sorted().toList(),
                 actor.permissions().stream().map(Permission::code).sorted().toList(),
                 account.mustChangePassword());
+    }
+
+    @PutMapping("/password")
+    @SignedIn
+    ResponseEntity<Void> changePassword(
+            @RequestBody ChangePasswordRequest body, HttpServletRequest request) {
+        var result =
+                changeOwnPassword.handle(
+                        body.currentPassword(),
+                        body.newPassword(),
+                        SessionCookie.read(request).orElseThrow());
+        return Problems.respond(result, _ -> ResponseEntity.noContent().build());
     }
 }
