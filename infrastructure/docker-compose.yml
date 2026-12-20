@@ -1,0 +1,41 @@
+name: erp
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run start.ps1 -InitEnv or start.sh --init-env}
+    ports:
+      - "127.0.0.1:${DB_PORT:-7499}:5432"
+    volumes:
+      # Since version 18 the image keeps data in a subdirectory named after the major version.
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP on purpose: during the first start a temporary server listens only on the socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # Creates the database and its users, then exits. Safe to run again on existing data.
+  db-roles:
+    image: postgres:18.7
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${DB_NAME:-erp}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      DB_READER_PASSWORD: ${DB_READER_PASSWORD}
+    volumes:
+      - ./postgres/roles.sh:/roles.sh:ro
+    entrypoint: ["bash", "/roles.sh"]
+    restart: "no"
+
+volumes:
+  postgres_data:
