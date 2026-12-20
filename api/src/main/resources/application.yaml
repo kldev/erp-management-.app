@@ -17,6 +17,10 @@ spring:
 erp:
   # Address of the pages that may send changes to the API.
   public-origin: ${ERP_PUBLIC_ORIGIN:http://localhost:3000}
+  # Enough for local work. Use 12 in production.
+  password-min-length: ${ERP_PASSWORD_MIN_LENGTH:6}
+  # Cost of BCrypt: one more doubles the time.
+  password-strength: 12
   database-url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:7499}/${DB_NAME:erp}
   datasource:
     read:
