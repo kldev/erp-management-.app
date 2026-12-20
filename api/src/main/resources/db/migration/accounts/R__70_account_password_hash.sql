@@ -1,7 +1,9 @@
 -- The actor's own hash, or null while signing in is suspended after wrong passwords.
 create or replace procedure app.account_password_hash(inout p_password_hash text)
     language plpgsql
+    -- Runs with the rights of its owner, so erp_app needs only EXECUTE and never touches the tables.
     security definer
+    -- Names must carry their schema, so nobody can slip in an object of the same name.
     set search_path = ''
 as $$
 begin

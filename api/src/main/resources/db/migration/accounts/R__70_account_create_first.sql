@@ -2,7 +2,9 @@
 create or replace procedure app.account_create_first(
     p_id uuid, p_email text, p_name text, p_password_hash text, inout p_created boolean)
     language plpgsql
+    -- Runs with the rights of its owner, so erp_app needs only EXECUTE and never touches the tables.
     security definer
+    -- Names must carry their schema, so nobody can slip in an object of the same name.
     set search_path = ''
 as $$
 begin

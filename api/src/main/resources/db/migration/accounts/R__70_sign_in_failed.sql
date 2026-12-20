@@ -1,7 +1,9 @@
 -- The fifth wrong password in a row suspends signing in. One statement, so parallel attempts count.
 create or replace procedure app.sign_in_failed(p_account_id uuid)
     language plpgsql
+    -- Runs with the rights of its owner, so erp_app needs only EXECUTE and never touches the tables.
     security definer
+    -- Names must carry their schema, so nobody can slip in an object of the same name.
     set search_path = ''
 as $$
 begin

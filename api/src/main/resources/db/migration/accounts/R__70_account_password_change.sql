@@ -2,7 +2,9 @@
 create or replace procedure app.account_password_change(
     p_old_hash text, p_new_hash text, p_current_key_hash bytea, inout p_changed boolean)
     language plpgsql
+    -- Runs with the rights of its owner, so erp_app needs only EXECUTE and never touches the tables.
     security definer
+    -- Names must carry their schema, so nobody can slip in an object of the same name.
     set search_path = ''
 as $$
 begin

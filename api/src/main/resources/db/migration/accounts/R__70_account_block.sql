@@ -1,6 +1,8 @@
 create or replace procedure app.account_block(p_id uuid, inout p_version bigint)
     language plpgsql
+    -- Runs with the rights of its owner, so erp_app needs only EXECUTE and never touches the tables.
     security definer
+    -- Names must carry their schema, so nobody can slip in an object of the same name.
     set search_path = ''
 as $$
 begin

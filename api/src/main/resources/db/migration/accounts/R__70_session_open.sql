@@ -2,7 +2,9 @@
 create or replace procedure app.session_open(
     p_account_id uuid, p_password_hash text, p_key_hash bytea, inout p_opened boolean)
     language plpgsql
+    -- Runs with the rights of its owner, so erp_app needs only EXECUTE and never touches the tables.
     security definer
+    -- Names must carry their schema, so nobody can slip in an object of the same name.
     set search_path = ''
 as $$
 begin
