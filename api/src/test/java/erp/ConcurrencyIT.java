@@ -3,12 +3,8 @@ package erp;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
@@ -20,7 +16,7 @@ class ConcurrencyIT extends DatabaseSupport {
         addStock("chair", 10);
 
         var responses =
-                together(
+                Concurrently.run(
                         IntStream.range(0, 20)
                                 .<Callable<HttpResponse<String>>>mapToObj(
                                         _ -> () -> issue(line("chair")))
@@ -39,7 +35,7 @@ class ConcurrencyIT extends DatabaseSupport {
         var id = addDocument("D-0", "draft");
 
         var responses =
-                together(
+                Concurrently.run(
                         List.<Callable<HttpResponse<String>>>of(
                                 () -> post("/probe/documents/" + id + "/rename", rename("D-1")),
                                 () -> post("/probe/documents/" + id + "/rename", rename("D-2"))));
@@ -56,7 +52,7 @@ class ConcurrencyIT extends DatabaseSupport {
         addStock("table", 100);
 
         var responses =
-                together(
+                Concurrently.run(
                         IntStream.range(0, 40)
                                 .<Callable<HttpResponse<String>>>mapToObj(i ->
                                         () ->
@@ -83,26 +79,5 @@ class ConcurrencyIT extends DatabaseSupport {
 
     private HttpResponse<String> issue(String lines) throws Exception {
         return post("/probe/stock/issue", "{\"lines\":[" + lines + "]}");
-    }
-
-    /** Starts all the calls at the same moment. */
-    private static <T> List<T> together(List<Callable<T>> calls) throws Exception {
-        var start = new CountDownLatch(1);
-        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            var futures = new ArrayList<Future<T>>();
-            for (var call : calls) {
-                futures.add(
-                        executor.submit(() -> {
-                            start.await();
-                            return call.call();
-                        }));
-            }
-            start.countDown();
-            var results = new ArrayList<T>();
-            for (var future : futures) {
-                results.add(future.get());
-            }
-            return results;
-        }
     }
 }
