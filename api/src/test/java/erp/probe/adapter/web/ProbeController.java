@@ -7,6 +7,7 @@ import erp.probe.domain.ProbeDocument;
 import erp.probe.domain.ProbeStatus;
 import erp.probe.domain.StockLine;
 import erp.shared.adapter.web.Problems;
+import erp.shared.adapter.web.PublicEndpoint;
 import erp.shared.application.Chunk;
 import erp.shared.application.WriteSession;
 import erp.shared.domain.Result;
@@ -60,6 +61,7 @@ class ProbeController {
         this.writeSession = writeSession;
     }
 
+    @PublicEndpoint
     @GetMapping("/documents")
     Chunk<ProbeDocument> list(
             @RequestParam(required = false) ProbeStatus status,
@@ -68,16 +70,19 @@ class ProbeController {
         return documents.list(status, page, size);
     }
 
+    @PublicEndpoint
     @PostMapping("/documents/{id}/approve")
     ResponseEntity<?> approve(@PathVariable UUID id, @Valid @RequestBody ApproveRequest request) {
         return respond(change.approve(id, request.version()));
     }
 
+    @PublicEndpoint
     @PostMapping("/documents/{id}/rename")
     ResponseEntity<?> rename(@PathVariable UUID id, @Valid @RequestBody RenameRequest request) {
         return respond(change.rename(id, request.number(), request.version()));
     }
 
+    @PublicEndpoint
     @PostMapping("/stock/issue")
     ResponseEntity<Void> issue(@Valid @RequestBody IssueRequest request) {
         var lines =
@@ -91,6 +96,7 @@ class ProbeController {
         return ResponseEntity.noContent().build();
     }
 
+    @PublicEndpoint
     @GetMapping("/failure")
     void fail() {
         throw new IllegalStateException("internal detail");

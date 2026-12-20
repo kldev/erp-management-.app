@@ -1,6 +1,7 @@
 package erp;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
@@ -9,6 +10,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 /** The onion inside a module and the borders between modules, for any root package. */
 enum ArchitectureRules {
@@ -103,6 +105,24 @@ enum ArchitectureRules {
                     .resideInAPackage(root + "..")
                     .should()
                     .beAssignableTo("org.springframework.data.repository.CrudRepository");
+        }
+    },
+
+    ENDPOINTS_SAY_WHO_MAY_CALL_THEM {
+        @Override
+        ArchRule in(String root) {
+            return methods()
+                    .that()
+                    .areDeclaredInClassesThat()
+                    .resideInAPackage(root + "..")
+                    .and()
+                    .areMetaAnnotatedWith(RequestMapping.class)
+                    .should()
+                    .beAnnotatedWith("erp.shared.adapter.web.PublicEndpoint")
+                    .orShould()
+                    .beAnnotatedWith("erp.shared.adapter.web.SignedIn")
+                    .orShould()
+                    .beAnnotatedWith("erp.shared.adapter.web.RequirePermission");
         }
     };
 
