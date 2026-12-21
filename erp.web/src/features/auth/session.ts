@@ -1,5 +1,8 @@
 import { ApiError } from "#/api/ApiError";
 
+/** Key of the query about the signed-in person. */
+export const ME_KEY = ["me"] as const;
+
 export function isSignedOut(error: unknown) {
 	return error instanceof ApiError && error.code === "general.not_signed_in";
 }

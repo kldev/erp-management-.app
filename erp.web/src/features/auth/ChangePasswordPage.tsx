@@ -1,5 +1,5 @@
 import { useForm } from "@tanstack/react-form";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { CircleCheck } from "lucide-react";
 import { useRef } from "react";
 import { placeErrors } from "#/api/placeErrors";
@@ -8,7 +8,6 @@ import { SubmitButton } from "#/components/SubmitButton";
 import { TextField } from "#/components/TextField";
 import { Alert, AlertTitle } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
-import { AuthLayout } from "#/features/auth/AuthLayout";
 import { useChangePassword, useMe, useSignOut } from "#/features/auth/authQueries";
 import { newPasswordSchema } from "#/features/auth/schemas";
 
@@ -53,8 +52,8 @@ export function ChangePasswordPage({ returnTo }: { returnTo: string }) {
 	});
 
 	return (
-		<AuthLayout>
-			<h1 className="text-3xl">
+		<>
+			<h1 className={me.mustChangePassword ? "text-3xl" : undefined}>
 				{me.mustChangePassword ? "Choose your own password" : "Change password"}
 			</h1>
 			{me.mustChangePassword && <p>The one you have is temporary. Change it to continue.</p>}
@@ -111,7 +110,7 @@ export function ChangePasswordPage({ returnTo }: { returnTo: string }) {
 					)}
 				</form.Subscribe>
 			</form>
-			{me.mustChangePassword ? (
+			{me.mustChangePassword && (
 				<Button
 					variant="link"
 					className="justify-self-start px-0"
@@ -120,11 +119,7 @@ export function ChangePasswordPage({ returnTo }: { returnTo: string }) {
 				>
 					Sign out
 				</Button>
-			) : (
-				<Link to="/" className="justify-self-start font-medium text-primary hover:underline">
-					Back to the application
-				</Link>
 			)}
-		</AuthLayout>
+		</>
 	);
 }

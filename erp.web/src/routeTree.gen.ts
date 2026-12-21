@@ -13,6 +13,14 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppSplatRouteImport } from './routes/_app/$'
+import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
+import { Route as AppCustomersRouteImport } from './routes/_app/customers'
+import { Route as AppInvoicesRouteImport } from './routes/_app/invoices'
+import { Route as AppOrdersRouteImport } from './routes/_app/orders'
+import { Route as AppProductsRouteImport } from './routes/_app/products'
+import { Route as AppPurchasesRouteImport } from './routes/_app/purchases'
+import { Route as AppSuppliersRouteImport } from './routes/_app/suppliers'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -33,15 +41,71 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSplatRoute = AppSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountsRoute = AppAccountsRouteImport.update({
+  id: '/accounts',
+  path: '/accounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCustomersRoute = AppCustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInvoicesRoute = AppInvoicesRouteImport.update({
+  id: '/invoices',
+  path: '/invoices',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOrdersRoute = AppOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProductsRoute = AppProductsRouteImport.update({
+  id: '/products',
+  path: '/products',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPurchasesRoute = AppPurchasesRouteImport.update({
+  id: '/purchases',
+  path: '/purchases',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSuppliersRoute = AppSuppliersRouteImport.update({
+  id: '/suppliers',
+  path: '/suppliers',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/change-password': typeof ChangePasswordRoute
   '/sign-in': typeof SignInRoute
+  '/$': typeof AppSplatRoute
+  '/accounts': typeof AppAccountsRoute
+  '/customers': typeof AppCustomersRoute
+  '/invoices': typeof AppInvoicesRoute
+  '/orders': typeof AppOrdersRoute
+  '/products': typeof AppProductsRoute
+  '/purchases': typeof AppPurchasesRoute
+  '/suppliers': typeof AppSuppliersRoute
 }
 export interface FileRoutesByTo {
   '/change-password': typeof ChangePasswordRoute
   '/sign-in': typeof SignInRoute
+  '/$': typeof AppSplatRoute
+  '/accounts': typeof AppAccountsRoute
+  '/customers': typeof AppCustomersRoute
+  '/invoices': typeof AppInvoicesRoute
+  '/orders': typeof AppOrdersRoute
+  '/products': typeof AppProductsRoute
+  '/purchases': typeof AppPurchasesRoute
+  '/suppliers': typeof AppSuppliersRoute
   '/': typeof AppIndexRoute
 }
 export interface FileRoutesById {
@@ -49,14 +113,57 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/change-password': typeof ChangePasswordRoute
   '/sign-in': typeof SignInRoute
+  '/_app/$': typeof AppSplatRoute
+  '/_app/accounts': typeof AppAccountsRoute
+  '/_app/customers': typeof AppCustomersRoute
+  '/_app/invoices': typeof AppInvoicesRoute
+  '/_app/orders': typeof AppOrdersRoute
+  '/_app/products': typeof AppProductsRoute
+  '/_app/purchases': typeof AppPurchasesRoute
+  '/_app/suppliers': typeof AppSuppliersRoute
   '/_app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/change-password' | '/sign-in'
+  fullPaths:
+    | '/'
+    | '/change-password'
+    | '/sign-in'
+    | '/$'
+    | '/accounts'
+    | '/customers'
+    | '/invoices'
+    | '/orders'
+    | '/products'
+    | '/purchases'
+    | '/suppliers'
   fileRoutesByTo: FileRoutesByTo
-  to: '/change-password' | '/sign-in' | '/'
-  id: '__root__' | '/_app' | '/change-password' | '/sign-in' | '/_app/'
+  to:
+    | '/change-password'
+    | '/sign-in'
+    | '/$'
+    | '/accounts'
+    | '/customers'
+    | '/invoices'
+    | '/orders'
+    | '/products'
+    | '/purchases'
+    | '/suppliers'
+    | '/'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/change-password'
+    | '/sign-in'
+    | '/_app/$'
+    | '/_app/accounts'
+    | '/_app/customers'
+    | '/_app/invoices'
+    | '/_app/orders'
+    | '/_app/products'
+    | '/_app/purchases'
+    | '/_app/suppliers'
+    | '/_app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,14 +202,86 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/$': {
+      id: '/_app/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof AppSplatRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/accounts': {
+      id: '/_app/accounts'
+      path: '/accounts'
+      fullPath: '/accounts'
+      preLoaderRoute: typeof AppAccountsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/customers': {
+      id: '/_app/customers'
+      path: '/customers'
+      fullPath: '/customers'
+      preLoaderRoute: typeof AppCustomersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/invoices': {
+      id: '/_app/invoices'
+      path: '/invoices'
+      fullPath: '/invoices'
+      preLoaderRoute: typeof AppInvoicesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/orders': {
+      id: '/_app/orders'
+      path: '/orders'
+      fullPath: '/orders'
+      preLoaderRoute: typeof AppOrdersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/products': {
+      id: '/_app/products'
+      path: '/products'
+      fullPath: '/products'
+      preLoaderRoute: typeof AppProductsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/purchases': {
+      id: '/_app/purchases'
+      path: '/purchases'
+      fullPath: '/purchases'
+      preLoaderRoute: typeof AppPurchasesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/suppliers': {
+      id: '/_app/suppliers'
+      path: '/suppliers'
+      fullPath: '/suppliers'
+      preLoaderRoute: typeof AppSuppliersRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppSplatRoute: typeof AppSplatRoute
+  AppAccountsRoute: typeof AppAccountsRoute
+  AppCustomersRoute: typeof AppCustomersRoute
+  AppInvoicesRoute: typeof AppInvoicesRoute
+  AppOrdersRoute: typeof AppOrdersRoute
+  AppProductsRoute: typeof AppProductsRoute
+  AppPurchasesRoute: typeof AppPurchasesRoute
+  AppSuppliersRoute: typeof AppSuppliersRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppSplatRoute: AppSplatRoute,
+  AppAccountsRoute: AppAccountsRoute,
+  AppCustomersRoute: AppCustomersRoute,
+  AppInvoicesRoute: AppInvoicesRoute,
+  AppOrdersRoute: AppOrdersRoute,
+  AppProductsRoute: AppProductsRoute,
+  AppPurchasesRoute: AppPurchasesRoute,
+  AppSuppliersRoute: AppSuppliersRoute,
   AppIndexRoute: AppIndexRoute,
 }
 

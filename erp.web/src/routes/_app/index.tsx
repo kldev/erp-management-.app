@@ -1,4 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HomePage } from "#/features/home/HomePage";
 
-export const Route = createFileRoute("/_app/")({ component: HomePage });
+export const Route = createFileRoute("/_app/")({
+	staticData: { title: "Home" },
+	component: HomePage,
+});

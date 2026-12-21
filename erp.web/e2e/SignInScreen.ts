@@ -17,3 +17,13 @@ export class SignInScreen {
 		await this.submit.click();
 	}
 }
+
+/** The menu with the person's name, below all pages. */
+export async function openUserMenu(page: Page) {
+	await page.getByRole("button", { name: "your account" }).click();
+}
+
+export async function signOut(page: Page) {
+	await openUserMenu(page);
+	await page.getByRole("menuitem", { name: "Sign out" }).click();
+}

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { addNewcomer, addPerson } from "./accounts";
-import { SignInScreen } from "./SignInScreen";
+import { openUserMenu, SignInScreen, signOut } from "./SignInScreen";
 
 const WEAK = "Too short, too long or the same as the current password.";
 
@@ -44,7 +44,8 @@ test("shows each refusal at its field and then changes the password", async ({ p
 		await new SignInScreen(tab).signIn(ewa);
 		await expect(tab.getByRole("heading", { name: ewa.name })).toBeVisible();
 	}
-	await page.getByRole("link", { name: "Change password" }).click();
+	await openUserMenu(page);
+	await page.getByRole("menuitem", { name: "Change password" }).click();
 	const current = page.getByLabel("Current password");
 	const replacement = page.getByLabel("New password", { exact: true });
 	const repeated = page.getByLabel("Repeat new password");
@@ -72,13 +73,13 @@ test("shows each refusal at its field and then changes the password", async ({ p
 	await change(page, ewa.password, "my-own-password");
 	await expect(page.getByRole("status")).toContainText("Your password has been changed.");
 	await expect(current).toHaveValue("");
-	await page.getByRole("link", { name: "Back to the application" }).click();
+	await page.getByRole("link", { name: "Home" }).click();
 	await expect(page.getByRole("heading", { name: ewa.name })).toBeVisible();
 
 	// The other browser has lost its session, and only the new password works.
 	await other.reload();
 	await expect(new SignInScreen(other).submit).toBeVisible();
-	await page.getByRole("button", { name: "Sign out" }).click();
+	await signOut(page);
 	await screen.signIn(ewa);
 	await expect(page.getByRole("alert")).toContainText("Sign-in failed.");
 	await screen.signIn({ ...ewa, password: "my-own-password" });

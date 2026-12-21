@@ -1,35 +1,36 @@
 import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
-import { KeyRound, LogOut } from "lucide-react";
-import { ErrorAlert } from "#/components/ErrorAlert";
-import { Button, buttonVariants } from "#/components/ui/button";
-import { useMe, useSignOut } from "#/features/auth/authQueries";
-import { ROLE_NAMES } from "#/texts/roles";
+import { Page } from "#/components/Page";
+import { useMe } from "#/features/auth/authQueries";
+import { useMenu } from "#/features/shell/useMenu";
+import { roleNames } from "#/texts/roles";
 
 export function HomePage() {
 	const me = useMe();
-	const signOut = useSignOut();
+	const groups = useMenu().filter(({ name }) => name);
 	return (
-		<main className="grid gap-4 px-4 py-5 md:px-6">
-			<header className="flex flex-wrap items-center justify-between gap-3">
-				<div>
-					<h1>{me.name}</h1>
-					<p className="text-muted-foreground">
-						{me.roles.map((role) => ROLE_NAMES[role]).join(", ")}
-					</p>
-				</div>
-				<div className="flex flex-wrap gap-2">
-					<Link to="/change-password" className={cn(buttonVariants({ variant: "outline" }))}>
-						<KeyRound aria-hidden />
-						Change password
-					</Link>
-					<Button variant="outline" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
-						<LogOut aria-hidden />
-						Sign out
-					</Button>
-				</div>
-			</header>
-			{signOut.error && <ErrorAlert error={signOut.error} />}
-		</main>
+		<Page title={me.name}>
+			<p className="text-muted-foreground">{roleNames(me.roles)}</p>
+			{groups.length === 0 && <p>There are no screens for your roles yet.</p>}
+			<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+				{groups.map(({ name, pages }) => (
+					<section key={name}>
+						<h2 className="border-b border-line pb-1.5 text-base">{name}</h2>
+						<ul>
+							{pages.map(({ to, title, icon: Icon }) => (
+								<li key={to} className="border-b">
+									<Link
+										to={to}
+										className="flex h-10 items-center gap-2.5 font-medium text-primary hover:underline"
+									>
+										<Icon className="size-4" aria-hidden />
+										{title}
+									</Link>
+								</li>
+							))}
+						</ul>
+					</section>
+				))}
+			</div>
+		</Page>
 	);
 }

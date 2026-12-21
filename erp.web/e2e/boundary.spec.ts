@@ -33,17 +33,17 @@ test("only our own pages can call the server", async ({ page, request }) => {
 	expect(await send(withoutMark)).toBe(403);
 });
 
-test("the browser does not know the API", async ({ page, request, context }) => {
+test("the browser does not know the API", async ({ page, context }) => {
 	const calls: string[] = [];
 	page.on("request", (call) => calls.push(call.url()));
 	await page.goto("/");
 	await new SignInScreen(page).signIn(ADMIN);
-	await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "your account" })).toBeVisible();
 
 	expect(calls.filter((url) => !url.startsWith(`${WEB_URL}/`) || url.includes("/api/"))).toEqual(
 		[],
 	);
-	expect((await request.get("/api/auth/me")).status()).toBe(404);
+	expect((await page.request.get("/api/auth/me")).status()).toBe(404);
 
 	const session = (await context.cookies()).find((cookie) => cookie.name === "erp.session");
 	expect(session).toMatchObject({ httpOnly: true, secure: true });

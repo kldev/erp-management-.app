@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { addPerson } from "./accounts";
-import { SignInScreen } from "./SignInScreen";
+import { SignInScreen, signOut } from "./SignInScreen";
 
 const REFUSAL = /^Sign-in failed\. Check the e-mail and password\./;
 
@@ -14,12 +14,12 @@ test("signs in, returns to the opened address and signs out", async ({ page }) =
 
 	await expect(page).toHaveURL("/?from=mail");
 	await expect(page.getByRole("heading", { name: ewa.name })).toBeVisible();
-	await expect(page.getByText("Finance, Sales")).toBeVisible();
+	await expect(page.getByRole("main").getByText("Finance, Sales")).toBeVisible();
 
 	await page.goto("/sign-in");
 	await expect(page).toHaveURL("/");
 
-	await page.getByRole("button", { name: "Sign out" }).click();
+	await signOut(page);
 	await expect(page).toHaveURL("/sign-in");
 	await page.goBack();
 	await expect(screen.submit).toBeVisible();
@@ -60,16 +60,16 @@ test("a session that ends during work leads to sign-in and back", async ({ page,
 	const screen = new SignInScreen(page);
 	await page.goto("/");
 	await screen.signIn(ewa);
-	const signOut = page.getByRole("button", { name: "Sign out" });
-	await expect(signOut).toBeVisible();
+	const heading = page.getByRole("heading", { name: ewa.name });
+	await expect(heading).toBeVisible();
 
 	await context.clearCookies();
-	await signOut.click();
+	await signOut(page);
 
 	await expect(page.getByText("Your session has ended. Sign in to continue.")).toBeVisible();
 	await screen.signIn(ewa);
 	await expect(page).toHaveURL("/");
-	await expect(signOut).toBeVisible();
+	await expect(heading).toBeVisible();
 });
 
 for (const address of ["//evil.example", "/%5Cevil.example", "/.//evil.example"]) {

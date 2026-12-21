@@ -1,9 +1,10 @@
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import type { ChangePasswordRequest, SignInRequest } from "#/api/generated/models";
+import type { ChangePasswordRequest, Permission, SignInRequest } from "#/api/generated/models";
 import { changePasswordFn, getMeFn, signInFn, signOutFn } from "#/features/auth/auth.functions";
+import { ME_KEY } from "#/features/auth/session";
 
 export const meQuery = queryOptions({
-	queryKey: ["me"],
+	queryKey: ME_KEY,
 	queryFn: () => getMeFn(),
 	staleTime: 60_000,
 });
@@ -11,6 +12,12 @@ export const meQuery = queryOptions({
 /** The signed-in person. Only for screens behind the sign-in check, which has already loaded it. */
 export function useMe() {
 	return useSuspenseQuery(meQuery).data;
+}
+
+/** Only hides what would be refused anyway: the API decides. */
+export function useCan(permission: Permission | undefined) {
+	const { permissions } = useMe();
+	return !permission || permissions.includes(permission);
 }
 
 export function useSignIn() {
