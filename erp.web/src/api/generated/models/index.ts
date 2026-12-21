@@ -13,6 +13,7 @@ export * from './adjustStockRequest.ts';
 export * from './categoryResponse.ts';
 export * from './changeAccountRequest.ts';
 export * from './changeCustomerAddressRequest.ts';
+export * from './changeCustomerDetailsRequest.ts';
 export * from './changeCustomerEmailRequest.ts';
 export * from './changeCustomerPhoneRequest.ts';
 export * from './changeCustomerRequest.ts';

@@ -6,6 +6,7 @@
  */
 import type {
   ChangeCustomerAddressRequest,
+  ChangeCustomerDetailsRequest,
   ChangeCustomerEmailRequest,
   ChangeCustomerPhoneRequest,
   ChangeCustomerRequest,
@@ -211,6 +212,29 @@ export const deactivateCustomer = async (id: string,
   {
     ...options,
     ...jsonRequestOptions('POST', versionRequest, options?.headers)
+  }
+);}
+
+
+export const getChangeCustomerDetailsUrl = (id: string,) => {
+
+
+
+
+  return `/api/customers/${id}/details`
+}
+
+/**
+ * Documents already sent keep the old ones. Requires `customers.manage`.
+ * @summary Change the kind, the name and the tax number of a customer
+ */
+export const changeCustomerDetails = async (id: string,
+    changeCustomerDetailsRequest: ChangeCustomerDetailsRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getChangeCustomerDetailsUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', changeCustomerDetailsRequest, options?.headers)
   }
 );}
 
