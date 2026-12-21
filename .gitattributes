@@ -4,3 +4,5 @@
 mvnw text eol=lf
 *.cmd text eol=crlf
 .env.example text eol=lf
+# The build writes it with these line endings on every system.
+erp.web/src/routeTree.gen.ts text eol=lf
