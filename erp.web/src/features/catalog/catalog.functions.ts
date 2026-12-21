@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
 	activateCategory,
 	createCategory,
+	createProduct,
 	deactivateCategory,
 	listCategories,
 	listProducts,
@@ -15,6 +16,7 @@ import {
 	categoryChangeSchema,
 	categorySchema,
 	productFiltersSchema,
+	productSchema,
 } from "#/features/catalog/schemas";
 
 export const listCategoriesFn = createServerFn({ method: "GET" }).handler(() => listCategories());
@@ -44,3 +46,7 @@ export const listProductsFn = createServerFn({ method: "GET" })
 			...pageParams(page),
 		}),
 	);
+
+export const createProductFn = createServerFn({ method: "POST" })
+	.validator(productSchema)
+	.handler(({ data }) => createProduct(data));

@@ -20,7 +20,7 @@ export function TemporaryPasswordField({ value, onChange, error }: Props) {
 			value={value}
 			onChange={(event) => onChange(event.target.value)}
 			error={error}
-			button={
+			end={
 				<Button
 					variant="outline"
 					size="icon"

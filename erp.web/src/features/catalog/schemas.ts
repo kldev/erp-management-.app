@@ -1,6 +1,13 @@
 import { z } from "zod";
-import type { CreateCategoryRequest, RenameCategoryRequest } from "#/api/generated/models";
+import {
+	type CreateCategoryRequest,
+	type CreateProductRequest,
+	Currency,
+	type RenameCategoryRequest,
+	VatCategory,
+} from "#/api/generated/models";
 import { pageSchema } from "#/api/page";
+import { toAmount } from "#/components/MoneyField";
 import { refusalText } from "#/texts/refusals";
 
 /** The client puts it in the path of the API, so nothing like "../" may pass. */
@@ -19,9 +26,11 @@ export const productFiltersSchema = z.object({
 
 export type ProductFilters = z.infer<typeof productFiltersSchema>;
 
+const required = z.string().trim().min(1, refusalText("general.required"));
+
 /** Only presence. Everything else, e.g. the length, is up to the API. */
 export const categorySchema = z.object({
-	name: z.string().trim().min(1, refusalText("general.required")),
+	name: required,
 }) satisfies z.ZodType<CreateCategoryRequest>;
 
 export const categoryChangeSchema = categorySchema.extend({
@@ -32,3 +41,38 @@ export const categoryChangeSchema = categorySchema.extend({
 export const activeChangeSchema = z.object({ active: z.boolean(), version: z.int() });
 
 export type ActiveChange = z.infer<typeof activeChangeSchema>;
+
+const typedAmount = required.transform((typed) => ({
+	amount: toAmount(typed),
+	currency: Currency.PLN,
+}));
+
+/** What a person types on the left, what the API takes on the right. Limits and formats are up to the API. */
+export const productFormSchema = z.object({
+	sku: required,
+	name: required,
+	description: z.string().trim(),
+	categoryId: required,
+	price: typedAmount,
+	cost: typedAmount,
+	vatCategory: z.enum(VatCategory),
+	// Anything else would become another number or none at all.
+	lowStockThreshold: required
+		.regex(/^-?\d+$/, refusalText("general.invalid_format"))
+		.transform(Number),
+}) satisfies z.ZodType<CreateProductRequest>;
+
+export type ProductValues = z.input<typeof productFormSchema>;
+
+const moneySchema = z.object({ amount: z.string(), currency: z.enum(Currency) });
+
+export const productSchema = z.object({
+	sku: z.string(),
+	name: z.string(),
+	description: z.string(),
+	categoryId: z.string(),
+	price: moneySchema,
+	cost: moneySchema,
+	vatCategory: z.enum(VatCategory),
+	lowStockThreshold: z.number(),
+}) satisfies z.ZodType<CreateProductRequest>;
