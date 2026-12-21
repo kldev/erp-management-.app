@@ -1,41 +1,16 @@
 package erp;
 
-import static erp.CatalogRows.addCategory;
-import static erp.CatalogRows.addProduct;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.Callable;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
-class OrderIT extends AccountsSupport {
-
-    private UUID piotr;
-    private String key;
-    private UUID customer;
-    private UUID lamp;
-    private UUID chair;
-
-    @BeforeEach
-    void salespersonCustomerAndGoods() throws Exception {
-        piotr = addAccount("piotr@example.com", "sales");
-        key = signIn("piotr@example.com");
-        customer = CustomerRows.addCompany("Biuro Plus", "PL", "1234563218");
-        var category = addCategory("Biuro");
-        lamp = addProduct("LMP-001", "Lampa biurkowa", category);
-        chair = addProduct("KRZ-001", "Krzesło", category);
-        fill(lamp, 100);
-        fill(chair, 5);
-    }
+class OrderIT extends OrdersSupport {
 
     @Test
     void createsAnOrderAndTakesTheGoods() throws Exception {
@@ -216,22 +191,6 @@ class OrderIT extends AccountsSupport {
 
         assertThat(ofAnna.get("id")).isNotEqualTo(ofPiotr.get("id"));
         assertThat(stockOfProduct(lamp)).isEqualTo(98);
-    }
-
-    @RepeatedTest(5)
-    void theSameRequestSentManyTimesAtOnceCreatesOneOrder() throws Exception {
-        var requestKey = newKey();
-        var body = order(line(lamp, 30, "10")).toString();
-        Callable<HttpResponse<String>> request = () -> create(requestKey, body);
-
-        var responses = Concurrently.run(Collections.nCopies(10, request));
-
-        assertThat(responses).allSatisfy(r -> assertThat(r.statusCode()).isEqualTo(201));
-        assertThat(responses)
-                .extracting(HttpResponse::body)
-                .containsOnly(responses.getFirst().body());
-        assertThat(rows("select number from app.orders")).hasSize(1);
-        assertThat(stockOfProduct(lamp)).isEqualTo(70);
     }
 
     @Test
@@ -466,72 +425,16 @@ class OrderIT extends AccountsSupport {
         }
     }
 
-    private HttpResponse<String> move(JsonNode order, String move, long version) throws Exception {
-        return call(key, "POST", path(order) + "/" + move, "{\"version\":" + version + "}");
-    }
-
-    private static String path(JsonNode order) {
-        return "/api/orders/" + order.get("id").asString();
-    }
-
-    private static String number(JsonNode order) {
-        return order.get("number").asString();
-    }
-
     private List<String> listed(String query) throws Exception {
         return json(call(key, "GET", "/api/orders" + query))
                 .get("items")
                 .valueStream()
-                .map(OrderIT::number)
+                .map(OrdersSupport::number)
                 .toList();
-    }
-
-    private HttpResponse<String> create(ObjectNode order) throws Exception {
-        return create(newKey(), order.toString());
-    }
-
-    private HttpResponse<String> create(String requestKey, String body) throws Exception {
-        return create(key, requestKey, body);
-    }
-
-    private HttpResponse<String> create(String session, String requestKey, String body)
-            throws Exception {
-        return send(
-                request("POST", "/api/orders", body)
-                        .header("Sec-Fetch-Site", "same-origin")
-                        .header("Cookie", "erp.session=" + session)
-                        .header("Idempotency-Key", requestKey));
     }
 
     private HttpResponse<String> preview(ObjectNode lines) throws Exception {
         return call(key, "POST", "/api/orders/preview", lines.toString());
-    }
-
-    private ObjectNode order(ObjectNode... lines) {
-        var order = lines(lines).put("customerId", customer.toString()).put("pickup", false);
-        order.putObject("deliveryAddress")
-                .put("street", "Długa 14")
-                .put("postalCode", "31-147")
-                .put("city", "Kraków")
-                .put("country", "PL");
-        return order;
-    }
-
-    private static ObjectNode lines(ObjectNode... lines) {
-        var body = JSON.createObjectNode();
-        body.putArray("lines").addAll(List.of(lines));
-        return body;
-    }
-
-    private static ObjectNode line(UUID product, Integer quantity, String discount) {
-        return JSON.createObjectNode()
-                .put("productId", product == null ? null : product.toString())
-                .put("quantity", quantity)
-                .put("discount", discount);
-    }
-
-    private static String newKey() {
-        return UUID.randomUUID().toString();
     }
 
     private void assertNothingHappened() {
@@ -539,20 +442,5 @@ class OrderIT extends AccountsSupport {
         assertThat(rows("select type from app.stock_movements")).isEmpty();
         assertThat(stockOfProduct(lamp)).isEqualTo(100);
         assertThat(stockOfProduct(chair)).isEqualTo(5);
-    }
-
-    private static void fill(UUID product, int quantity) {
-        ADMIN.sql("insert into app.stock_items values (?, ?)").params(product, quantity).update();
-    }
-
-    private static int stockOfProduct(UUID product) {
-        return ADMIN.sql("select quantity from app.stock_items where product_id = ?")
-                .param(product)
-                .query(Integer.class)
-                .single();
-    }
-
-    private static List<String> rows(String select) {
-        return ADMIN.sql(select).query(String.class).list();
     }
 }
