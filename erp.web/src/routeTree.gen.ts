@@ -25,6 +25,7 @@ import { Route as AppSuppliersRouteImport } from './routes/_app/suppliers'
 import { Route as AppAccountsAccountIdRouteImport } from './routes/_app/accounts_.$accountId'
 import { Route as AppCustomersCustomerIdRouteImport } from './routes/_app/customers_.$customerId'
 import { Route as AppOrdersOrderIdRouteImport } from './routes/_app/orders_.$orderId'
+import { Route as AppOrdersNewRouteImport } from './routes/_app/orders_.new'
 import { Route as AppProductsProductIdRouteImport } from './routes/_app/products_.$productId'
 
 const AppRoute = AppRouteImport.update({
@@ -106,6 +107,11 @@ const AppOrdersOrderIdRoute = AppOrdersOrderIdRouteImport.update({
   path: '/orders/$orderId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppOrdersNewRoute = AppOrdersNewRouteImport.update({
+  id: '/orders_/new',
+  path: '/orders/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProductsProductIdRoute = AppProductsProductIdRouteImport.update({
   id: '/products_/$productId',
   path: '/products/$productId',
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/customers/$customerId': typeof AppCustomersCustomerIdRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
+  '/orders/new': typeof AppOrdersNewRoute
   '/products/$productId': typeof AppProductsProductIdRoute
 }
 export interface FileRoutesByTo {
@@ -146,6 +153,7 @@ export interface FileRoutesByTo {
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/customers/$customerId': typeof AppCustomersCustomerIdRoute
   '/orders/$orderId': typeof AppOrdersOrderIdRoute
+  '/orders/new': typeof AppOrdersNewRoute
   '/products/$productId': typeof AppProductsProductIdRoute
 }
 export interface FileRoutesById {
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/_app/accounts_/$accountId': typeof AppAccountsAccountIdRoute
   '/_app/customers_/$customerId': typeof AppCustomersCustomerIdRoute
   '/_app/orders_/$orderId': typeof AppOrdersOrderIdRoute
+  '/_app/orders_/new': typeof AppOrdersNewRoute
   '/_app/products_/$productId': typeof AppProductsProductIdRoute
 }
 export interface FileRouteTypes {
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/accounts/$accountId'
     | '/customers/$customerId'
     | '/orders/$orderId'
+    | '/orders/new'
     | '/products/$productId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/accounts/$accountId'
     | '/customers/$customerId'
     | '/orders/$orderId'
+    | '/orders/new'
     | '/products/$productId'
   id:
     | '__root__'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/_app/accounts_/$accountId'
     | '/_app/customers_/$customerId'
     | '/_app/orders_/$orderId'
+    | '/_app/orders_/new'
     | '/_app/products_/$productId'
   fileRoutesById: FileRoutesById
 }
@@ -346,6 +358,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrdersOrderIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/orders_/new': {
+      id: '/_app/orders_/new'
+      path: '/orders/new'
+      fullPath: '/orders/new'
+      preLoaderRoute: typeof AppOrdersNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/products_/$productId': {
       id: '/_app/products_/$productId'
       path: '/products/$productId'
@@ -370,6 +389,7 @@ interface AppRouteChildren {
   AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
   AppCustomersCustomerIdRoute: typeof AppCustomersCustomerIdRoute
   AppOrdersOrderIdRoute: typeof AppOrdersOrderIdRoute
+  AppOrdersNewRoute: typeof AppOrdersNewRoute
   AppProductsProductIdRoute: typeof AppProductsProductIdRoute
 }
 
@@ -387,6 +407,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,
   AppCustomersCustomerIdRoute: AppCustomersCustomerIdRoute,
   AppOrdersOrderIdRoute: AppOrdersOrderIdRoute,
+  AppOrdersNewRoute: AppOrdersNewRoute,
   AppProductsProductIdRoute: AppProductsProductIdRoute,
 }
 

@@ -46,6 +46,14 @@ export function productsQuery(filters: ProductFilters) {
 	});
 }
 
+/** Only active products, because others cannot be added to new documents. */
+export function productChoiceQuery(search: string | undefined) {
+	return {
+		queryKey: [...PRODUCTS_KEY, "choice", search],
+		queryFn: () => listProductsFn({ data: { search, status: "active" } }),
+	};
+}
+
 export function productQuery(id: string) {
 	return queryOptions({
 		queryKey: [...PRODUCTS_KEY, "one", id],
