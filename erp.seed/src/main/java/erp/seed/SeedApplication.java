@@ -38,7 +38,7 @@ public final class SeedApplication {
 
     /** In the order of dependencies: each step may use the data of the earlier ones. */
     private static List<SeedStep> steps(Settings settings) {
-        return List.of(new AccountsSeed(settings.password()));
+        return List.of(new AccountsSeed(settings.password()), new CatalogSeed());
     }
 
     private static void print(String name, SeedStep.Summary summary, PrintStream out) {

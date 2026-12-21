@@ -2,7 +2,9 @@ package erp.seed;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -46,11 +48,23 @@ class Database implements AutoCloseable {
 
     /** Whether the query on a view returns any row. */
     boolean exists(String query, Object... parameters) throws SQLException {
+        return read(query, ResultSet::next, parameters);
+    }
+
+    /** The identifier in the first row of the query on a view. */
+    Optional<UUID> findId(String query, Object... parameters) throws SQLException {
+        return read(
+                query,
+                rows -> rows.next() ? Optional.of(rows.getObject(1, UUID.class)) : Optional.empty(),
+                parameters);
+    }
+
+    private <T> T read(String query, Reading<T> reading, Object... parameters) throws SQLException {
         try (var statement = reader.prepareStatement(query)) {
             for (int i = 0; i < parameters.length; i++) {
                 statement.setObject(i + 1, parameters[i]);
             }
-            return statement.executeQuery().next();
+            return reading.from(statement.executeQuery());
         } catch (SQLException e) {
             if (NO_SUCH_TABLE.equals(e.getSQLState()) || NO_SUCH_SCHEMA.equals(e.getSQLState())) {
                 throw new SeedException(
@@ -58,6 +72,10 @@ class Database implements AutoCloseable {
             }
             throw e;
         }
+    }
+
+    private interface Reading<T> {
+        T from(ResultSet rows) throws SQLException;
     }
 
     /** All the calls succeed together or none of them does. */

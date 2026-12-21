@@ -87,7 +87,7 @@ class SeedIT {
     }
 
     @Test
-    void theSystemCreatesTheAccounts() throws Exception {
+    void theSystemCreatesTheData() throws Exception {
         run(settings());
 
         assertThat(
@@ -99,7 +99,8 @@ class SeedIT {
                                 where change.operation = 'insert' and change.row_id <> author.id
                                 """))
                 .containsExactly("System");
-        assertThat(query("select from audit.change_log where operation = 'insert'")).hasSize(8 + 9);
+        assertThat(query("select from audit.change_log where operation = 'insert'"))
+                .hasSize(8 + 9 + 6 + 24);
     }
 
     @Test
@@ -109,17 +110,92 @@ class SeedIT {
                 """
                 update app.accounts set name = 'Ewa Kowalska', email = 'ewa@example.com'
                 where email = 'ewa.nowak@example.com';
-                update app.accounts set status = 'blocked' where email = 'olga.sowa@example.com'
+                update app.accounts set status = 'blocked' where email = 'olga.sowa@example.com';
+                update app.categories set name = 'Oświetlenie' where name = 'Lampy';
+                update app.categories set active = true where name = 'Dywany';
+                update app.products set sku = 'LAMPA', price = 139.99 where sku = 'LMP-001';
+                update app.products set name = 'Fotel', active = false where sku = 'KRZ-002'
                 """);
-        var before = query("select accounts::text from app.accounts order by id");
+        var before = everything();
         var changes = query("select id from audit.change_log");
         out.reset();
 
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out)).contains("Accounts: 0 added, 8 already there");
-        assertThat(query("select accounts::text from app.accounts order by id")).isEqualTo(before);
+        assertThat(text(out))
+                .contains(
+                        "Accounts: 0 added, 8 already there", "Catalog: 0 added, 30 already there");
+        assertThat(everything()).isEqualTo(before);
         assertThat(query("select id from audit.change_log")).isEqualTo(changes);
+    }
+
+    @Test
+    void addsGoodsForTwoPagesOfTheList() throws Exception {
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out))
+                .contains("Catalog: 30 added, 0 already there", "+ LMP-001 Lampa biurkowa");
+        assertThat(
+                        query(
+                                """
+                                select category_name, category_active, count(*)
+                                from app.product_list group by 1, 2 order by min(id::text)
+                                """))
+                .containsExactly(
+                        "Lampy|t|4",
+                        "Krzesła|t|4",
+                        "Artykuły biurowe|t|4",
+                        "Książki|t|4",
+                        "Bezpieczeństwo|t|4",
+                        "Dywany|f|4");
+        assertThat(query("select distinct vat_category from app.products order by 1"))
+                .containsExactly("reduced", "standard", "super_reduced", "zero");
+        assertThat(query("select sku from app.products where not active"))
+                .containsExactly("LMP-004");
+        assertThat(
+                        query(
+                                """
+                                select name, category_name, price, price_currency, cost, cost_currency,
+                                       vat_category, low_stock_threshold, active
+                                from app.product_list where sku = 'LMP-001'
+                                """))
+                .containsExactly("Lampa biurkowa|Lampy|129.99|PLN|80.00|PLN|standard|20|t");
+    }
+
+    @Test
+    void usesACategoryThatSomebodyCreatedWithTheSameName() throws Exception {
+        execute(
+                """
+                insert into app.categories (id, name, created_by)
+                values ('00000000-0000-4000-8000-000000000001', 'LAMPY', app.current_actor());
+                insert into app.products (id, sku, name, description, category_id, price, price_currency,
+                    cost, cost_currency, vat_category, low_stock_threshold, created_by)
+                values (gen_random_uuid(), 'lmp-001', 'Mine', '', '00000000-0000-4000-8000-000000000001',
+                    1, 'PLN', 1, 'PLN', 'zero', 0, app.current_actor())
+                """);
+
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out)).contains("Catalog: 28 added, 2 already there");
+        assertThat(
+                        query(
+                                """
+                                select name from app.product_list where category_name = 'LAMPY'
+                                order by lower(sku)
+                                """))
+                .containsExactly("Mine", "Lampa stojąca", "Lampa sufitowa", "Świetlówka 18 W");
+    }
+
+    @Test
+    void aFailureLeavesNoHalfOfACategory() throws Exception {
+        // Fails at the last product of the first category.
+        execute("drop procedure app.product_set_active");
+
+        assertThat(run(settings())).isEqualTo(1);
+
+        assertThat(text(err)).startsWith("The database refused: ");
+        assertThat(query("select from app.categories")).isEmpty();
+        assertThat(query("select from app.products")).isEmpty();
     }
 
     @Test
@@ -225,6 +301,16 @@ class SeedIT {
     /** The superuser prepares data and checks results behind the back of the program. */
     private static Connection connect(String database) throws SQLException {
         return DriverManager.getConnection(url(database), "postgres", SECRET);
+    }
+
+    private static List<String> everything() throws SQLException {
+        return query(
+                """
+                select accounts::text from app.accounts
+                union all select categories::text from app.categories
+                union all select products::text from app.products
+                order by 1
+                """);
     }
 
     private static void execute(String sql) throws SQLException {
