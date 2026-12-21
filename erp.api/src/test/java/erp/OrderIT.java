@@ -14,6 +14,7 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 class OrderIT extends AccountsSupport {
@@ -287,6 +288,202 @@ class OrderIT extends AccountsSupport {
                     403,
                     "general.not_allowed");
         }
+    }
+
+    @Test
+    void showsTheWholeOrder() throws Exception {
+        var created = json(create(order(line(lamp, 30, "10"))));
+        // The order keeps what it has copied and shows the current name of the customer.
+        ADMIN.sql(
+                        "update app.products set name = 'Other', sku = 'X-' || sku, price = 1, vat_category = 'zero'")
+                .update();
+        ADMIN.sql("update app.customers set name = 'Biuro Minus'").update();
+
+        var shown = json(call(key, "GET", path(created)));
+
+        assertThat(shown.get("createdAt").asString()).isNotEmpty();
+        ((ObjectNode) shown).remove("createdAt");
+        assertThat(shown.toString())
+                .isEqualTo(
+                        """
+                        {"id":"%s","number":"%s","status":"pending","customerId":"%s",\
+                        "customerName":"Biuro Minus","pickup":false,\
+                        "deliveryAddress":{"street":"Długa 14","postalCode":"31-147","city":"Kraków",\
+                        "country":"PL"},"lines":[{"productId":"%s","sku":"LMP-001",\
+                        "productName":"Lampa biurkowa","vatCategory":"standard","quantity":30,\
+                        "unitPrice":{"amount":"129.99","currency":"PLN"},"discount":"10.00",\
+                        "net":{"amount":"3509.73","currency":"PLN"}}],\
+                        "netTotal":{"amount":"3509.73","currency":"PLN"},"createdByName":"piotr",\
+                        "shippedAt":null,"deliveredAt":null,"cancelledAt":null,"version":1}\
+                        """
+                                .formatted(
+                                        created.get("id").asString(),
+                                        created.get("number").asString(),
+                                        customer,
+                                        lamp));
+    }
+
+    @Test
+    void listsFromTheNewestAndFilters() throws Exception {
+        var first = json(create(order(line(lamp, 1, null))));
+        var second = json(create(order(line(lamp, 2, null))));
+        var jan = CustomerRows.addPerson("Jan Nowak");
+        var third = json(create(order(line(lamp, 3, null)).put("customerId", jan.toString())));
+        move(second, "ship", 1);
+
+        assertThat(listed("")).containsExactly(number(third), number(second), number(first));
+        assertThat(listed("?search=nowak")).containsExactly(number(third));
+        assertThat(listed("?search=" + number(first).toLowerCase())).containsExactly(number(first));
+        assertThat(listed("?search=%25")).isEmpty();
+        assertThat(listed("?status=pending")).containsExactly(number(third), number(first));
+        assertThat(listed("?customerId=" + customer))
+                .containsExactly(number(second), number(first));
+        assertThat(listed("?status=shipped&customerId=" + jan)).isEmpty();
+        assertThat(json(call(key, "GET", "/api/orders?size=2")).get("hasMore").asBoolean())
+                .isTrue();
+        assertThat(listed("?size=2&page=1")).containsExactly(number(first));
+        assertThat(
+                        json(call(key, "GET", "/api/orders?status=shipped"))
+                                .at("/items/0/netTotal/amount")
+                                .asString())
+                .isEqualTo("259.98");
+    }
+
+    @Test
+    void refusesWrongFilters() throws Exception {
+        assertInvalid(
+                call(key, "GET", "/api/orders?status=draft"), "status general.invalid_format");
+        assertInvalid(
+                call(key, "GET", "/api/orders?customerId=x"), "customerId general.invalid_format");
+        assertInvalid(call(key, "GET", "/api/orders?size=101"), "size general.out_of_range");
+    }
+
+    @Test
+    void anOrderIsShippedAndThenDelivered() throws Exception {
+        var order = json(create(order(line(lamp, 30, null))));
+        // Open orders of an inactive customer go on.
+        ADMIN.sql("update app.customers set active = false").update();
+
+        assertVersion(move(order, "ship", 1), 2);
+        assertVersion(move(order, "deliver", 2), 3);
+
+        var shown = json(call(key, "GET", path(order)));
+        assertThat(shown.get("status").asString()).isEqualTo("delivered");
+        assertThat(shown.get("shippedAt").isNull()).isFalse();
+        assertThat(shown.get("deliveredAt").isNull()).isFalse();
+        assertThat(shown.get("cancelledAt").isNull()).isTrue();
+        assertThat(stockOfProduct(lamp)).isEqualTo(70);
+    }
+
+    @Test
+    void aCancelledOrderGivesItsGoodsBackOnce() throws Exception {
+        var order = json(create(order(line(lamp, 30, null), line(chair, 5, null))));
+        ADMIN.sql("update app.products set active = false").update();
+
+        assertVersion(move(order, "cancel", 1), 2);
+        assertVersion(move(order, "cancel", 1), 2);
+
+        assertThat(stockOfProduct(lamp)).isEqualTo(100);
+        assertThat(stockOfProduct(chair)).isEqualTo(5);
+        assertThat(
+                        rows(
+                                "select type || change from app.stock_movements where product_id = '"
+                                        + lamp
+                                        + "' order by position"))
+                .containsExactly("issue-30", "return30");
+        assertThat(json(call(key, "GET", path(order))).get("cancelledAt").isNull()).isFalse();
+    }
+
+    /** Also with an old version, because the order is already where the person wants it. */
+    @Test
+    void aRepeatedMoveChangesNothing() throws Exception {
+        var order = json(create(order(line(lamp, 1, null))));
+        assertVersion(move(order, "ship", 1), 2);
+        assertVersion(move(order, "ship", 1), 2);
+        assertVersion(move(order, "deliver", 2), 3);
+        assertVersion(move(order, "deliver", 1), 3);
+
+        assertThat(rows("select operation from audit.change_log where table_name = 'orders'"))
+                .containsExactly("insert", "update", "update");
+    }
+
+    @Test
+    void aMoveThatIsNotAllowedIsRefused() throws Exception {
+        var order = json(create(order(line(lamp, 30, null))));
+        assertRefused(move(order, "deliver", 1), 409, "order.not_shipped");
+        move(order, "ship", 1);
+        assertRefused(move(order, "cancel", 2), 409, "order.not_pending");
+        move(order, "deliver", 2);
+        assertRefused(move(order, "ship", 3), 409, "order.not_pending");
+        assertThat(stockOfProduct(lamp)).isEqualTo(70);
+
+        var cancelled = json(create(order(line(lamp, 1, null))));
+        move(cancelled, "cancel", 1);
+        assertRefused(move(cancelled, "ship", 2), 409, "order.not_pending");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ship", "cancel"})
+    void aMoveNeedsTheCurrentVersion(String move) throws Exception {
+        var order = json(create(order(line(lamp, 30, null))));
+
+        assertRefused(move(order, move, 7), 409, "general.stale_version");
+        assertInvalid(
+                call(key, "POST", path(order) + "/" + move, "{}"), "version general.required");
+        assertThat(stockOfProduct(lamp)).isEqualTo(70);
+    }
+
+    @Test
+    void anUnknownOrderIsNotFound() throws Exception {
+        var unknown = "/api/orders/" + UUID.randomUUID();
+        assertRefused(call(key, "GET", unknown), 404, "general.not_found");
+        for (var move : List.of("ship", "deliver", "cancel")) {
+            assertRefused(
+                    call(key, "POST", unknown + "/" + move, "{\"version\":1}"),
+                    404,
+                    "general.not_found");
+        }
+    }
+
+    @Test
+    void financeOnlyReadsAndTheWarehouseSeesNothing() throws Exception {
+        var order = json(create(order(line(lamp, 1, null))));
+        addAccount("ewa@example.com", "finance");
+        addAccount("olga@example.com", "warehouse");
+        var ewa = signIn("ewa@example.com");
+        var olga = signIn("olga@example.com");
+
+        for (var path : List.of("/api/orders", path(order))) {
+            assertThat(call(ewa, "GET", path).statusCode()).isEqualTo(200);
+            assertRefused(call(olga, "GET", path), 403, "general.not_allowed");
+            assertRefused(call(null, "GET", path), 401, "general.not_signed_in");
+        }
+        for (var move : List.of("ship", "deliver", "cancel")) {
+            var path = path(order) + "/" + move;
+            assertRefused(call(ewa, "POST", path, "{\"version\":1}"), 403, "general.not_allowed");
+            assertRefused(
+                    call(null, "POST", path, "{\"version\":1}"), 401, "general.not_signed_in");
+        }
+    }
+
+    private HttpResponse<String> move(JsonNode order, String move, long version) throws Exception {
+        return call(key, "POST", path(order) + "/" + move, "{\"version\":" + version + "}");
+    }
+
+    private static String path(JsonNode order) {
+        return "/api/orders/" + order.get("id").asString();
+    }
+
+    private static String number(JsonNode order) {
+        return order.get("number").asString();
+    }
+
+    private List<String> listed(String query) throws Exception {
+        return json(call(key, "GET", "/api/orders" + query))
+                .get("items")
+                .valueStream()
+                .map(OrderIT::number)
+                .toList();
     }
 
     private HttpResponse<String> create(ObjectNode order) throws Exception {

@@ -5,10 +5,15 @@
  * OpenAPI spec version: 1
  */
 import type {
+  ChunkOrderSummaryResponse,
   CreateOrderRequest,
   CreatedOrderResponse,
+  ListOrdersParams,
+  OrderResponse,
   PreviewOrderRequest,
-  PreviewOrderResponse
+  PreviewOrderResponse,
+  VersionRequest,
+  VersionResponse
 } from '../../models';
 
 import { request } from '../../../client.ts';
@@ -38,6 +43,37 @@ const jsonRequestOptions = <Method extends string>(method: Method, body: unknown
   headers: getHeaders({ 'Content-Type': 'application/json' }, headers),
   body: JSON.stringify(body),
 });
+
+export const getListOrdersUrl = (params?: ListOrdersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/orders?${stringifiedParams}` : `/api/orders`
+}
+
+/**
+ * A page from the newest one and the information whether there is another one, without the total. Requires `orders.read`.
+ * @summary List orders
+ */
+export const listOrders = async (params?: ListOrdersParams, options?: Parameters<typeof request>[1]): Promise<ChunkOrderSummaryResponse> => {
+
+  return request<ChunkOrderSummaryResponse>(getListOrdersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
 
 export const getCreateOrderUrl = () => {
 
@@ -79,6 +115,99 @@ export const previewOrder = async (previewOrderRequest: PreviewOrderRequest, opt
   {
     ...options,
     ...jsonRequestOptions('POST', previewOrderRequest, options?.headers)
+  }
+);}
+
+
+export const getGetOrderUrl = (id: string,) => {
+
+
+
+
+  return `/api/orders/${id}`
+}
+
+/**
+ * Requires `orders.read`.
+ * @summary Get an order
+ */
+export const getOrder = async (id: string, options?: Parameters<typeof request>[1]): Promise<OrderResponse> => {
+
+  return request<OrderResponse>(getGetOrderUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+export const getCancelOrderUrl = (id: string,) => {
+
+
+
+
+  return `/api/orders/${id}/cancel`
+}
+
+/**
+ * Only a pending one. All its goods go back to the stock. Requires `orders.manage`.
+ * @summary Cancel an order
+ */
+export const cancelOrder = async (id: string,
+    versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getCancelOrderUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', versionRequest, options?.headers)
+  }
+);}
+
+
+export const getDeliverOrderUrl = (id: string,) => {
+
+
+
+
+  return `/api/orders/${id}/deliver`
+}
+
+/**
+ * Only a shipped one. Requires `orders.manage`.
+ * @summary Mark an order as delivered
+ */
+export const deliverOrder = async (id: string,
+    versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getDeliverOrderUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', versionRequest, options?.headers)
+  }
+);}
+
+
+export const getShipOrderUrl = (id: string,) => {
+
+
+
+
+  return `/api/orders/${id}/ship`
+}
+
+/**
+ * Only a pending one. It cannot be cancelled any more. Requires `orders.manage`.
+ * @summary Mark an order as shipped
+ */
+export const shipOrder = async (id: string,
+    versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getShipOrderUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', versionRequest, options?.headers)
   }
 );}
 

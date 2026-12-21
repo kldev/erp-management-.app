@@ -1,8 +1,6 @@
 package erp.sales.application;
 
 import erp.inventory.DocumentStock;
-import erp.inventory.DocumentStock.Document;
-import erp.inventory.DocumentStock.DocumentType;
 import erp.sales.domain.Customer;
 import erp.sales.domain.NewOrder;
 import erp.sales.domain.Order;
@@ -95,8 +93,8 @@ public class CreateOrder {
                     writeSession.execute(() -> {
                         var number = orders.create(order, requestKey);
                         stock.issue(
-                                new Document(DocumentType.ORDER, order.id(), number),
-                                order.lines().stream().map(CreateOrder::toStock).toList());
+                                OrderStock.document(order.id(), number),
+                                OrderStock.lines(order.lines()));
                         return new Created(order.id(), number, order.netTotal());
                     }));
         } catch (RefusedException e) {
@@ -112,9 +110,5 @@ public class CreateOrder {
         return first.isResultOf(draft)
                 ? Result.ok(new Created(first.id(), first.number(), OrderLine.total(first.lines())))
                 : Result.refused(OrderErrors.KEY_ALREADY_USED);
-    }
-
-    private static DocumentStock.Line toStock(OrderLine line) {
-        return new DocumentStock.Line(line.productId(), line.quantity());
     }
 }

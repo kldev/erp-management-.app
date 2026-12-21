@@ -1259,6 +1259,84 @@
       }
     },
     "/api/orders" : {
+      "get" : {
+        "description" : "A page from the newest one and the information whether there is another one, without the total. Requires `orders.read`.",
+        "operationId" : "listOrders",
+        "parameters" : [ {
+          "description" : "Part of the number or of the name of the customer",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only orders in this status",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only orders of this customer",
+          "in" : "query",
+          "name" : "customerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Page, counted from 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 10000,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "Orders on a page",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChunkOrderSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "List orders",
+        "tags" : [ "orders" ]
+      },
       "post" : {
         "description" : "Takes the goods from stock at once, all of them or none. The same request sent again with the same key gives the same answer and creates nothing. Requires `orders.manage`.",
         "operationId" : "createOrder",
@@ -1345,6 +1423,196 @@
           }
         },
         "summary" : "Count an order without saving it",
+        "tags" : [ "orders" ]
+      }
+    },
+    "/api/orders/{id}" : {
+      "get" : {
+        "description" : "Requires `orders.read`.",
+        "operationId" : "getOrder",
+        "parameters" : [ {
+          "description" : "Order to read",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Get an order",
+        "tags" : [ "orders" ]
+      }
+    },
+    "/api/orders/{id}/cancel" : {
+      "post" : {
+        "description" : "Only a pending one. All its goods go back to the stock. Requires `orders.manage`.",
+        "operationId" : "cancelOrder",
+        "parameters" : [ {
+          "description" : "Order to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Cancel an order",
+        "tags" : [ "orders" ]
+      }
+    },
+    "/api/orders/{id}/deliver" : {
+      "post" : {
+        "description" : "Only a shipped one. Requires `orders.manage`.",
+        "operationId" : "deliverOrder",
+        "parameters" : [ {
+          "description" : "Order to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Mark an order as delivered",
+        "tags" : [ "orders" ]
+      }
+    },
+    "/api/orders/{id}/ship" : {
+      "post" : {
+        "description" : "Only a pending one. It cannot be cancelled any more. Requires `orders.manage`.",
+        "operationId" : "shipOrder",
+        "parameters" : [ {
+          "description" : "Order to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Mark an order as shipped",
         "tags" : [ "orders" ]
       }
     },
@@ -2144,6 +2412,23 @@
         },
         "required" : [ "hasMore", "items" ]
       },
+      "ChunkOrderSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean",
+            "description" : "There is a next page"
+          },
+          "items" : {
+            "type" : "array",
+            "description" : "Objects on this page",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderSummaryResponse"
+            }
+          }
+        },
+        "required" : [ "hasMore", "items" ]
+      },
       "ChunkProductResponse" : {
         "type" : "object",
         "properties" : {
@@ -2507,6 +2792,166 @@
           }
         },
         "required" : [ "discount", "productId", "quantity" ]
+      },
+      "OrderLineResponse" : {
+        "type" : "object",
+        "properties" : {
+          "discount" : {
+            "type" : "string",
+            "description" : "Percent with two decimal places",
+            "example" : "10.00"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net amount of the line after the discount"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Product"
+          },
+          "productName" : {
+            "type" : "string",
+            "description" : "Name of the product when it was ordered"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Whole pieces"
+          },
+          "sku" : {
+            "type" : "string",
+            "description" : "Code of the product when it was ordered"
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net price of one piece before the discount"
+          },
+          "vatCategory" : {
+            "$ref" : "#/components/schemas/VatCategory",
+            "description" : "Kind of the VAT rate when it was ordered"
+          }
+        },
+        "required" : [ "discount", "net", "productId", "productName", "quantity", "sku", "unitPrice", "vatCategory" ]
+      },
+      "OrderResponse" : {
+        "type" : "object",
+        "properties" : {
+          "cancelledAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "Null when it was not cancelled"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the order was created"
+          },
+          "createdByName" : {
+            "type" : "string",
+            "description" : "Name of the person who created it"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Customer"
+          },
+          "customerName" : {
+            "type" : "string",
+            "description" : "Current name of the customer"
+          },
+          "deliveredAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "Null when it was not delivered"
+          },
+          "deliveryAddress" : {
+            "$ref" : "#/components/schemas/AddressBody",
+            "description" : "Where the goods go. For a pickup the address of the warehouse"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier"
+          },
+          "lines" : {
+            "type" : "array",
+            "description" : "Lines in the order in which they were given",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLineResponse"
+            }
+          },
+          "netTotal" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Sum of the lines"
+          },
+          "number" : {
+            "type" : "string",
+            "description" : "Number for people",
+            "example" : "SO-2026-00001"
+          },
+          "pickup" : {
+            "type" : "boolean",
+            "description" : "The customer takes the goods from the warehouse"
+          },
+          "shippedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "Null when it was not shipped"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/OrderStatus",
+            "description" : "Where the order is on its way"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Send it back with a change"
+          }
+        },
+        "required" : [ "cancelledAt", "createdAt", "createdByName", "customerId", "customerName", "deliveredAt", "deliveryAddress", "id", "lines", "netTotal", "number", "pickup", "shippedAt", "status", "version" ]
+      },
+      "OrderStatus" : {
+        "type" : "string",
+        "enum" : [ "pending", "shipped", "delivered", "cancelled" ]
+      },
+      "OrderSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the order was created"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Customer"
+          },
+          "customerName" : {
+            "type" : "string",
+            "description" : "Current name of the customer"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier"
+          },
+          "netTotal" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Sum of the lines"
+          },
+          "number" : {
+            "type" : "string",
+            "description" : "Number for people",
+            "example" : "SO-2026-00001"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/OrderStatus",
+            "description" : "Where the order is on its way"
+          }
+        },
+        "required" : [ "createdAt", "customerId", "customerName", "id", "netTotal", "number", "status" ]
       },
       "Permission" : {
         "type" : "string",

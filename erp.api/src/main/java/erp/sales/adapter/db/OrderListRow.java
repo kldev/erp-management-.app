@@ -3,6 +3,8 @@ package erp.sales.adapter.db;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.Immutable;
 
@@ -17,6 +19,7 @@ class OrderListRow {
     String number;
     UUID requestKey;
     UUID customerId;
+    String customerName;
     String status;
     boolean pickup;
     String street;
@@ -24,8 +27,14 @@ class OrderListRow {
     String city;
     String country;
     String currency;
+    BigDecimal netTotal;
+    Instant shippedAt;
+    Instant deliveredAt;
+    Instant cancelledAt;
     long version;
+    Instant createdAt;
     UUID createdBy;
+    String createdByName;
 
     protected OrderListRow() {}
 }
