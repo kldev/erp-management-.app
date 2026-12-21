@@ -4,9 +4,9 @@
 Receiving a purchase raises the stock, a customer order lowers it at once, and an invoice takes its lines from the
 order, so nobody types the same data twice.
 
-> **Status: catalog.** People sign in and see the pages their roles allow. Administrators manage accounts. The warehouse keeps
-> categories and products with prices, and sales and purchasing look them up. The other pages are still empty: stock comes
-> next, then customers and orders. This page describes the solution being built.
+> **Status: stock.** People sign in and see the pages their roles allow. Administrators manage accounts. The warehouse keeps
+> categories, products with prices and their stock, and sales and purchasing look them up. The other pages are still empty:
+> customers and orders come next. This page describes the solution being built.
 
 | | |
 |---|---|
@@ -15,7 +15,9 @@ order, so nobody types the same data twice.
 | <img src="screenshots/accounts.png" alt="List of accounts with filters above it" /> | <img src="screenshots/account.png" alt="Account page with details, roles, access and signing in" /> |
 | **Accounts**: search, filters and the page are in the address, so a link shows the same list. | **Account**: each part saves on its own. When somebody else has changed it first, nothing typed is lost. |
 | <img src="screenshots/products.png" alt="List of products with filters above it" /> | <img src="screenshots/product.png" alt="Product page with details and status" /> |
-| **Products**: an amount is a text with a currency on its whole way, so no rounding can change it. | **Product**: people who may only read see the same data without the form. |
+| **Products**: low stock is marked with a word, not only a colour, and has its own filter. | **Product**: the details, the stock and the status save on their own, and none of them takes what is typed in another. |
+| <img src="screenshots/movements.png" alt="Product page of a person from sales, with the stock and its movements" /> | <img src="screenshots/adjustment.png" alt="Window with a change of the stock and its reason" /> |
+| **Movements**: each change of the stock with its reason and author. People who may only read see the same without the form. | **Adjustment**: a person types the difference and sees the result before saving. |
 
 ## The flow
 
@@ -35,7 +37,7 @@ of delivery, checks of EU VAT numbers.
 ## Rules worth a look
 
 - **Stock never goes below zero**, also when many orders for the same product arrive at once.
-- **Every change of stock is a movement** with a reason and a document, and the movements add up to the stock.
+- **Every change of stock is a movement** with a reason or a document, and the movements add up to the stock.
 - **An order has at most one active invoice**, and a sent invoice gets its number without gaps in the year.
 - **The author of a large purchase does not approve it.** This applies to administrators too.
 - **A document keeps its prices and buyer details**, whatever changes later in the catalog.
@@ -85,7 +87,7 @@ You need Docker. The commands are for PowerShell 7.
 ```powershell
 ./infrastructure/start.ps1 -InitEnv   # once: creates infrastructure/.env with local passwords
 ./infrastructure/start.ps1 -Dev       # the database, the API and the front end; the first start downloads what it needs
-./infrastructure/start.ps1 -Seed      # sample people, one for each role, and products; safe to run again
+./infrastructure/start.ps1 -Seed      # sample people, one for each role, and products with stock; safe to run again
 ```
 
 Open <http://localhost:3000> and sign in as `admin@local.io` with the password `erp512`. The development server fills them in

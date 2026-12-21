@@ -135,6 +135,17 @@ test("adds a category and a product and changes them without a mouse", async ({ 
 	await keyboard.press("Enter");
 	await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
+	await tabTo(page, button("Adjust stock"));
+	await keyboard.press("Enter");
+	await expect(field("Change")).toBeFocused();
+	await keyboard.type("5");
+	await keyboard.press("Tab");
+	await keyboard.type("Found");
+	await keyboard.press("Enter");
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(button("Adjust stock")).toBeFocused();
+	await expect(page.getByRole("table", { name: "Movements" })).toContainText("Found");
+
 	await tabTo(page, button("Deactivate product"));
 	await keyboard.press("Enter");
 	await expect(button("Activate product")).toBeFocused();
