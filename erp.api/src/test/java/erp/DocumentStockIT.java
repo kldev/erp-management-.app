@@ -1,0 +1,217 @@
+package erp;
+
+import static erp.CatalogRows.SYSTEM;
+import static erp.CatalogRows.addCategory;
+import static erp.CatalogRows.addProduct;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
+
+import erp.inventory.DocumentStock;
+import erp.inventory.DocumentStock.Document;
+import erp.inventory.DocumentStock.DocumentType;
+import erp.inventory.DocumentStock.Line;
+import erp.shared.application.Actor;
+import erp.shared.application.RefusedException;
+import erp.shared.application.WriteSession;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
+
+/** Goods that move because of a document, the way other modules move them. */
+class DocumentStockIT extends DatabaseSupport {
+
+    record Movement(
+            String type,
+            int change,
+            int quantityAfter,
+            String documentType,
+            UUID documentId,
+            String documentNumber,
+            UUID createdBy) {}
+
+    @Autowired WriteSession writeSession;
+    @Autowired DocumentStock stock;
+
+    private UUID lamp;
+    private UUID chair;
+
+    @BeforeEach
+    void products() {
+        var category = addCategory("Biuro");
+        lamp = addProduct("LMP-001", "Lampa", category);
+        chair = addProduct("KRZ-001", "Krzesło", category);
+    }
+
+    @Test
+    void anIssueTakesEveryLineAndSaysWhy() {
+        fill(lamp, 100);
+        fill(chair, 5);
+        var document = document(1);
+
+        issue(document, new Line(chair, 5), new Line(lamp, 30));
+
+        assertThat(quantities()).isEqualTo(Map.of(lamp, 70, chair, 0));
+        assertThat(movements(lamp)).containsExactly(movement("issue", -30, 70, document));
+        assertThat(movements(chair)).containsExactly(movement("issue", -5, 0, document));
+    }
+
+    @Test
+    void oneMissingProductLeavesEverythingAsItWas() {
+        fill(lamp, 100);
+        fill(chair, 5);
+
+        assertNotEnough(new Line(lamp, 30), new Line(chair, 6));
+
+        assertThat(quantities()).isEqualTo(Map.of(lamp, 100, chair, 5));
+        assertThat(movements(lamp)).isEmpty();
+        assertThat(movements(chair)).isEmpty();
+    }
+
+    @Test
+    void aProductThatWasNeverInStockIsMissingToo() {
+        fill(lamp, 100);
+
+        assertNotEnough(new Line(lamp, 1), new Line(chair, 1));
+
+        assertThat(quantities()).isEqualTo(Map.of(lamp, 100, chair, 0));
+    }
+
+    @Test
+    void returnedGoodsAreBackInStock() {
+        fill(lamp, 100);
+        fill(chair, 5);
+        var document = document(1);
+        issue(document, new Line(lamp, 30), new Line(chair, 5));
+
+        takeBack(document, new Line(lamp, 30), new Line(chair, 5));
+
+        assertThat(quantities()).isEqualTo(Map.of(lamp, 100, chair, 5));
+        assertThat(movements(lamp))
+                .containsExactly(
+                        movement("issue", -30, 70, document),
+                        movement("return", 30, 100, document));
+    }
+
+    @Test
+    void goodsOfADocumentComeBackOnlyOnce() {
+        fill(lamp, 100);
+        var document = document(1);
+        issue(document, new Line(lamp, 30));
+        takeBack(document, new Line(lamp, 30));
+
+        assertThatThrownBy(() -> takeBack(document, new Line(lamp, 30)))
+                .isInstanceOf(DuplicateKeyException.class)
+                .hasMessageContaining("ux_stock_movement_document");
+
+        assertThat(quantities()).containsEntry(lamp, 100);
+    }
+
+    @Test
+    void goodsThatNeverLeftCannotComeBack() {
+        assertThatThrownBy(() -> takeBack(document(1), new Line(lamp, 1)))
+                .hasMessageContaining("returns goods that never left");
+
+        assertThat(movements(lamp)).isEmpty();
+    }
+
+    /** Half of them take the goods and half bring them back, each time in another order. */
+    @RepeatedTest(5)
+    void documentsWithTheSameProductsDoNotBlockEachOther() throws Exception {
+        fill(lamp, 1000);
+        fill(chair, 1000);
+        var lines = List.of(new Line(lamp, 1), new Line(chair, 1));
+        IntStream.range(0, 20).forEach(i -> issue(document(i), lines.toArray(Line[]::new)));
+
+        var calls = new ArrayList<Callable<Void>>();
+        for (var i = 0; i < 20; i++) {
+            var returned = document(i);
+            var issued = document(100 + i);
+            var mixed = new ArrayList<>(lines);
+            if (i % 2 == 0) {
+                Collections.reverse(mixed);
+            }
+            calls.add(() -> {
+                takeBack(returned, mixed.toArray(Line[]::new));
+                return null;
+            });
+            calls.add(() -> {
+                issue(issued, mixed.reversed().toArray(Line[]::new));
+                return null;
+            });
+        }
+        Concurrently.run(calls);
+
+        assertThat(quantities()).isEqualTo(Map.of(lamp, 980, chair, 980));
+        for (var product : List.of(lamp, chair)) {
+            assertThat(movements(product))
+                    .extracting(Movement::quantityAfter)
+                    .hasSize(60)
+                    .endsWith(980);
+        }
+    }
+
+    private void issue(Document document, Line... lines) {
+        asSystem(() -> stock.issue(document, List.of(lines)));
+    }
+
+    private void takeBack(Document document, Line... lines) {
+        asSystem(() -> stock.takeBack(document, List.of(lines)));
+    }
+
+    private void asSystem(Runnable work) {
+        Actor.callAs(
+                new Actor(SYSTEM, Set.of()),
+                () ->
+                        writeSession.execute(() -> {
+                            work.run();
+                            return true;
+                        }));
+    }
+
+    private void assertNotEnough(Line... lines) {
+        var refused = catchThrowableOfType(RefusedException.class, () -> issue(document(1), lines));
+        assertThat(refused.refusal().code()).isEqualTo("stock.not_enough");
+    }
+
+    private Map<UUID, Integer> quantities() {
+        return stock.quantities(List.of(lamp, chair, UUID.randomUUID()));
+    }
+
+    private static Document document(int number) {
+        return new Document(
+                DocumentType.ORDER, new UUID(1, number), "SO-2026-%05d".formatted(number));
+    }
+
+    private static Movement movement(
+            String type, int change, int quantityAfter, Document document) {
+        return new Movement(
+                type, change, quantityAfter, "order", document.id(), document.number(), SYSTEM);
+    }
+
+    private static void fill(UUID product, int quantity) {
+        ADMIN.sql("insert into app.stock_items values (?, ?)").params(product, quantity).update();
+    }
+
+    private static List<Movement> movements(UUID product) {
+        return ADMIN.sql(
+                        """
+                        select type, change, quantity_after, document_type, document_id,
+                            document_number, created_by
+                        from app.stock_movements where product_id = ? order by position
+                        """)
+                .param(product)
+                .query(Movement.class)
+                .list();
+    }
+}

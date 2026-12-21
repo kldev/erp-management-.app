@@ -13,6 +13,7 @@ import org.hibernate.annotations.Immutable;
 class ProductStockRow {
 
     @Id UUID productId;
+    int quantity;
 
     protected ProductStockRow() {}
 }
