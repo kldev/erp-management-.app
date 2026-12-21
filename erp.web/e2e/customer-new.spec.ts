@@ -58,6 +58,7 @@ test("a salesperson adds a company from Germany", async ({ page }) => {
 
 	await expect(dialog).toHaveCount(0);
 	await expect(page.getByText(`The customer ${customer} has been created.`)).toBeVisible();
+	await expect(page.getByRole("status").getByRole("link", { name: customer })).toBeVisible();
 	await page.getByRole("searchbox").fill(customer);
 	await expect(rows(page)).toHaveCount(1);
 	await expect(rows(page).getByRole("cell")).toHaveText([

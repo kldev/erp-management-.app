@@ -1,7 +1,7 @@
 import type { Permission } from "#/api/generated/models";
 
 /** The page above, e.g. the list of a card. */
-type Parent = { title: string; to: "/accounts" | "/products" };
+type Parent = { title: string; to: "/accounts" | "/customers" | "/products" };
 
 declare module "@tanstack/react-router" {
 	/** What a route says about itself. The menu, the path and the access check all read it from here. */

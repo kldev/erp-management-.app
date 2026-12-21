@@ -3,7 +3,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { addAccount, addNewcomer, addPerson, rename } from "./accounts";
 import { addCategory, addProduct, adjustStock, changeProduct, renameCategory } from "./catalog";
-import { addCustomer } from "./customers";
+import { addCustomer, changeCustomer } from "./customers";
 import { openUserMenu, SignInScreen } from "./SignInScreen";
 import { ADMIN } from "./settings";
 
@@ -145,6 +145,32 @@ for (const [device, width] of [
 			await page.getByRole("button", { name: "Create customer" }).click();
 			await expect(page.getByText("This field is required.")).toHaveCount(4);
 			await check(page, "new customer", true);
+		});
+
+		test("the customer page is accessible", async ({ page }) => {
+			const customer = await addCustomer({ name: `Biuro ${"long-".repeat(30)}` });
+			await page.goto(`/customers/${customer.id}`);
+			await new SignInScreen(page).signIn(ADMIN);
+			const city = page.getByRole("textbox", { name: "City" });
+			await expect(city).toBeVisible();
+			await check(page, "customer");
+
+			await changeCustomer(customer, { name: "Another name" });
+			await city.fill("Gdańsk");
+			await page.getByRole("button", { name: "Save details" }).click();
+			await expect(page.getByRole("alert")).toContainText("in the meantime");
+			await check(page, "outdated customer");
+		});
+
+		test("the customer page without changes is accessible", async ({ page }) => {
+			const customer = await addCustomer({
+				name: `Biuro ${"long-".repeat(30)}`,
+				email: `${"a".repeat(200)}@example.com`,
+			});
+			await page.goto(`/customers/${customer.id}`);
+			await new SignInScreen(page).signIn(await addPerson("finance"));
+			await expect(page.getByText("Kraków")).toBeVisible();
+			await check(page, "customer to read");
 		});
 
 		test("the window of a new product is accessible", async ({ page }) => {

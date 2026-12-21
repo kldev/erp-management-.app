@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { CustomerResponse } from "#/api/generated/models";
 import { ActiveMark } from "#/components/ActiveMark";
@@ -13,7 +14,7 @@ import { TaxNumberText } from "#/components/TaxNumberText";
 import { Button } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
 import { customersQuery } from "#/features/customers/customerQueries";
-import { NewCustomerDialog } from "#/features/customers/NewCustomerDialog";
+import { type NewCustomer, NewCustomerDialog } from "#/features/customers/NewCustomerDialog";
 import { type CustomerFilters, SEARCH_LENGTH } from "#/features/customers/schemas";
 import { ACTIVE_NAMES } from "#/texts/active";
 import { COUNTRY_NAMES } from "#/texts/countries";
@@ -30,7 +31,7 @@ const NO_FILTERS = { search: undefined, kind: undefined, status: undefined };
 export function CustomersPage({ filters, onFilter }: Props) {
 	const customers = useQuery(customersQuery(filters));
 	const canManage = useCan("customers.manage");
-	const [created, setCreated] = useState<string>();
+	const [created, setCreated] = useState<NewCustomer>();
 	const filtered = Object.values(filters).some((value) => value !== undefined);
 	return (
 		<Page
@@ -42,7 +43,11 @@ export function CustomersPage({ filters, onFilter }: Props) {
 				)
 			}
 		>
-			{created && <SuccessAlert>The customer {created} has been created.</SuccessAlert>}
+			{created && (
+				<SuccessAlert>
+					The customer <CustomerLink id={created.id}>{created.name}</CustomerLink> has been created.
+				</SuccessAlert>
+			)}
 			<search className="flex flex-wrap items-center gap-x-4 gap-y-3">
 				<SearchField
 					label="Name, e-mail or tax number"
@@ -119,8 +124,8 @@ function CustomerTable({ customers }: { customers: CustomerResponse[] }) {
 		<Table label="Customers" head={COLUMNS}>
 			{customers.map(({ id, kind, name, taxNumber, address, active }) => (
 				<tr key={id}>
-					<td className="w-full max-w-0 truncate font-semibold" title={name}>
-						{name}
+					<td className="w-full max-w-0 truncate" title={name}>
+						<CustomerLink id={id}>{name}</CustomerLink>
 					</td>
 					<td className={FROM_LARGE}>{CUSTOMER_KIND_NAMES[kind]}</td>
 					<td>
@@ -147,7 +152,7 @@ function CustomerCards({ customers }: { customers: CustomerResponse[] }) {
 			{customers.map(({ id, kind, name, taxNumber, address, active }) => (
 				<li key={id} className="grid gap-0.5 border-b py-2.5">
 					<div className="flex items-start justify-between gap-3">
-						<span className="font-semibold wrap-anywhere">{name}</span>
+						<CustomerLink id={id}>{name}</CustomerLink>
 						<ActiveMark active={active} />
 					</div>
 					<div className="flex items-start justify-between gap-3">
@@ -160,5 +165,17 @@ function CustomerCards({ customers }: { customers: CustomerResponse[] }) {
 				</li>
 			))}
 		</ul>
+	);
+}
+
+function CustomerLink({ id, children }: { id: string; children: string }) {
+	return (
+		<Link
+			to="/customers/$customerId"
+			params={{ customerId: id }}
+			className="font-semibold wrap-anywhere text-primary hover:underline"
+		>
+			{children}
+		</Link>
 	);
 }

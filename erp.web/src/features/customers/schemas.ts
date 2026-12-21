@@ -1,7 +1,15 @@
 import { z } from "zod";
-import { CountryCode, type CreateCustomerRequest, CustomerKind } from "#/api/generated/models";
+import {
+	type ChangeCustomerRequest,
+	CountryCode,
+	type CreateCustomerRequest,
+	CustomerKind,
+} from "#/api/generated/models";
 import { pageSchema } from "#/api/page";
 import { refusalText } from "#/texts/refusals";
+
+/** The client puts it in the path of the API, so nothing like "../" may pass. */
+export const customerIdSchema = z.guid();
 
 export const SEARCH_LENGTH = 200;
 
@@ -61,3 +69,7 @@ export const customerSchema = z.object({
 	email: z.string(),
 	phone: z.string(),
 }) satisfies z.ZodType<CreateCustomerRequest>;
+
+export const customerChangeSchema = customerSchema.extend({
+	version: z.int(),
+}) satisfies z.ZodType<ChangeCustomerRequest>;
