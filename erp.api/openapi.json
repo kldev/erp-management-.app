@@ -753,6 +753,461 @@
         "tags" : [ "catalog" ]
       }
     },
+    "/api/customers" : {
+      "get" : {
+        "description" : "A page sorted by name and the information whether there is another one, without the total. Requires `customers.read`.",
+        "operationId" : "listCustomers",
+        "parameters" : [ {
+          "description" : "Part of the name, e-mail or tax number",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only companies or only persons",
+          "in" : "query",
+          "name" : "kind",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only active or only inactive customers",
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Page, counted from 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 10000,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "Customers on a page",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChunkCustomerResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "List customers",
+        "tags" : [ "customers" ]
+      },
+      "post" : {
+        "description" : "Requires `customers.manage`.",
+        "operationId" : "createCustomer",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateCustomerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Create a customer",
+        "tags" : [ "customers" ]
+      }
+    },
+    "/api/customers/{id}" : {
+      "get" : {
+        "description" : "Requires `customers.read`.",
+        "operationId" : "getCustomer",
+        "parameters" : [ {
+          "description" : "Customer to read",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Get a customer",
+        "tags" : [ "customers" ]
+      },
+      "put" : {
+        "description" : "Requires `customers.manage`.",
+        "operationId" : "changeCustomer",
+        "parameters" : [ {
+          "description" : "Customer to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeCustomerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Change all data of a customer",
+        "tags" : [ "customers" ]
+      }
+    },
+    "/api/customers/{id}/activate" : {
+      "post" : {
+        "description" : "Requires `customers.manage`.",
+        "operationId" : "activateCustomer",
+        "parameters" : [ {
+          "description" : "Customer to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Activate a customer",
+        "tags" : [ "customers" ]
+      }
+    },
+    "/api/customers/{id}/address" : {
+      "put" : {
+        "description" : "Documents already sent keep the old one. Requires `customers.manage`.",
+        "operationId" : "changeCustomerAddress",
+        "parameters" : [ {
+          "description" : "Customer to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeCustomerAddressRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Change the address of a customer",
+        "tags" : [ "customers" ]
+      }
+    },
+    "/api/customers/{id}/deactivate" : {
+      "post" : {
+        "description" : "It cannot be chosen in a new order. The open ones go on. Requires `customers.manage`.",
+        "operationId" : "deactivateCustomer",
+        "parameters" : [ {
+          "description" : "Customer to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Deactivate a customer",
+        "tags" : [ "customers" ]
+      }
+    },
+    "/api/customers/{id}/email" : {
+      "put" : {
+        "description" : "An empty text removes it. Requires `customers.manage`.",
+        "operationId" : "changeCustomerEmail",
+        "parameters" : [ {
+          "description" : "Customer to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeCustomerEmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Change the e-mail of a customer",
+        "tags" : [ "customers" ]
+      }
+    },
+    "/api/customers/{id}/phone" : {
+      "put" : {
+        "description" : "An empty text removes it. Requires `customers.manage`.",
+        "operationId" : "changeCustomerPhone",
+        "parameters" : [ {
+          "description" : "Customer to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeCustomerPhoneRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Change the phone of a customer",
+        "tags" : [ "customers" ]
+      }
+    },
     "/api/products" : {
       "get" : {
         "description" : "A page sorted by name and the information whether there is another one, without the total. Requires `catalog.read`.",
@@ -1245,6 +1700,32 @@
         "type" : "string",
         "enum" : [ "active", "blocked" ]
       },
+      "AddressBody" : {
+        "type" : "object",
+        "properties" : {
+          "city" : {
+            "type" : "string",
+            "description" : "City",
+            "maxLength" : 100
+          },
+          "country" : {
+            "$ref" : "#/components/schemas/CountryCode",
+            "description" : "Country of the address"
+          },
+          "postalCode" : {
+            "type" : "string",
+            "description" : "In Poland two digits, a dash and three digits",
+            "example" : "30-001",
+            "maxLength" : 20
+          },
+          "street" : {
+            "type" : "string",
+            "description" : "Street with the number of the building",
+            "maxLength" : 200
+          }
+        },
+        "required" : [ "city", "country", "postalCode", "street" ]
+      },
       "AdjustStockRequest" : {
         "type" : "object",
         "properties" : {
@@ -1307,6 +1788,95 @@
           }
         },
         "required" : [ "email", "name", "version" ]
+      },
+      "ChangeCustomerAddressRequest" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "$ref" : "#/components/schemas/AddressBody",
+            "description" : "Address for the invoice"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "address", "version" ]
+      },
+      "ChangeCustomerEmailRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "description" : "May be empty",
+            "maxLength" : 254
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "email", "version" ]
+      },
+      "ChangeCustomerPhoneRequest" : {
+        "type" : "object",
+        "properties" : {
+          "phone" : {
+            "type" : "string",
+            "description" : "Digits, spaces and + - ( ), may be empty",
+            "maxLength" : 30
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "phone", "version" ]
+      },
+      "ChangeCustomerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "$ref" : "#/components/schemas/AddressBody",
+            "description" : "Address for the invoice"
+          },
+          "email" : {
+            "type" : "string",
+            "description" : "May be empty",
+            "maxLength" : 254
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/CustomerKind",
+            "description" : "A company or a private person"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name of the company, or the first and last name",
+            "maxLength" : 200
+          },
+          "phone" : {
+            "type" : "string",
+            "description" : "Digits, spaces and + - ( ), may be empty",
+            "maxLength" : 30
+          },
+          "taxNumber" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TaxNumberBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Required for a company, null for a person"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "address", "email", "kind", "name", "phone", "taxNumber", "version" ]
       },
       "ChangePasswordRequest" : {
         "type" : "object",
@@ -1389,6 +1959,23 @@
         },
         "required" : [ "hasMore", "items" ]
       },
+      "ChunkCustomerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean",
+            "description" : "There is a next page"
+          },
+          "items" : {
+            "type" : "array",
+            "description" : "Objects on this page",
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerResponse"
+            }
+          }
+        },
+        "required" : [ "hasMore", "items" ]
+      },
       "ChunkProductResponse" : {
         "type" : "object",
         "properties" : {
@@ -1422,6 +2009,10 @@
           }
         },
         "required" : [ "hasMore", "items" ]
+      },
+      "CountryCode" : {
+        "type" : "string",
+        "enum" : [ "AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", "AT", "AU", "AW", "AX", "AZ", "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BQ", "BR", "BS", "BT", "BV", "BW", "BY", "BZ", "CA", "CC", "CD", "CF", "CG", "CH", "CI", "CK", "CL", "CM", "CN", "CO", "CR", "CU", "CV", "CW", "CX", "CY", "CZ", "DE", "DJ", "DK", "DM", "DO", "DZ", "EC", "EE", "EG", "EH", "ER", "ES", "ET", "FI", "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF", "GG", "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GS", "GT", "GU", "GW", "GY", "HK", "HM", "HN", "HR", "HT", "HU", "ID", "IE", "IL", "IM", "IN", "IO", "IQ", "IR", "IS", "IT", "JE", "JM", "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KP", "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK", "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MF", "MG", "MH", "MK", "ML", "MM", "MN", "MO", "MP", "MQ", "MR", "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA", "NC", "NE", "NF", "NG", "NI", "NL", "NO", "NP", "NR", "NU", "NZ", "OM", "PA", "PE", "PF", "PG", "PH", "PK", "PL", "PM", "PN", "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RU", "RW", "SA", "SB", "SC", "SD", "SE", "SG", "SH", "SI", "SJ", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV", "SX", "SY", "SZ", "TC", "TD", "TF", "TG", "TH", "TJ", "TK", "TL", "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ", "UA", "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI", "VN", "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW" ]
       },
       "CreateAccountRequest" : {
         "type" : "object",
@@ -1460,6 +2051,43 @@
           }
         },
         "required" : [ "name" ]
+      },
+      "CreateCustomerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "$ref" : "#/components/schemas/AddressBody",
+            "description" : "Address for the invoice"
+          },
+          "email" : {
+            "type" : "string",
+            "description" : "May be empty",
+            "maxLength" : 254
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/CustomerKind",
+            "description" : "A company or a private person"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name of the company, or the first and last name",
+            "maxLength" : 200
+          },
+          "phone" : {
+            "type" : "string",
+            "description" : "Digits, spaces and + - ( ), may be empty",
+            "maxLength" : 30
+          },
+          "taxNumber" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TaxNumberBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Required for a company, null for a person"
+          }
+        },
+        "required" : [ "address", "email", "kind", "name", "phone", "taxNumber" ]
       },
       "CreateProductRequest" : {
         "type" : "object",
@@ -1525,6 +2153,58 @@
       "Currency" : {
         "type" : "string",
         "enum" : [ "PLN" ]
+      },
+      "CustomerKind" : {
+        "type" : "string",
+        "enum" : [ "company", "person" ]
+      },
+      "CustomerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean",
+            "description" : "Only an active customer can be chosen in a new order"
+          },
+          "address" : {
+            "$ref" : "#/components/schemas/AddressBody",
+            "description" : "Address for the invoice"
+          },
+          "email" : {
+            "type" : "string",
+            "description" : "May be empty"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/CustomerKind",
+            "description" : "A company or a private person"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name of the company, or the first and last name"
+          },
+          "phone" : {
+            "type" : "string",
+            "description" : "May be empty"
+          },
+          "taxNumber" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TaxNumberBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Null for a person"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Send it back with a change"
+          }
+        },
+        "required" : [ "active", "address", "email", "id", "kind", "name", "phone", "taxNumber", "version" ]
       },
       "MeResponse" : {
         "type" : "object",
@@ -1697,7 +2377,7 @@
       },
       "RefusalCode" : {
         "type" : "string",
-        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "product.category_inactive", "product.sku_taken", "stock.not_enough", "stock.reason_required", "tax.unknown_category" ]
+        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "product.category_inactive", "product.sku_taken", "stock.not_enough", "stock.reason_required", "tax.unknown_category" ]
       },
       "RenameCategoryRequest" : {
         "type" : "object",
@@ -1781,6 +2461,21 @@
           }
         },
         "required" : [ "change", "createdAt", "createdByName", "id", "quantityAfter", "reason", "type" ]
+      },
+      "TaxNumberBody" : {
+        "type" : "object",
+        "properties" : {
+          "country" : {
+            "$ref" : "#/components/schemas/CountryCode",
+            "description" : "Country that gave the number"
+          },
+          "number" : {
+            "type" : "string",
+            "description" : "Saved without spaces, dashes, dots and the prefix of an EU country",
+            "example" : "1234563218"
+          }
+        },
+        "required" : [ "country", "number" ]
       },
       "TemporaryPasswordRequest" : {
         "type" : "object",

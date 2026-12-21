@@ -1,0 +1,45 @@
+package erp.sales.adapter.web;
+
+import static erp.shared.adapter.web.ApiDescription.addCodes;
+import static erp.shared.adapter.web.ApiDescription.nullableReference;
+import static erp.shared.adapter.web.ApiDescription.property;
+import static erp.shared.adapter.web.ApiDescription.reference;
+
+import erp.sales.domain.CustomerKind;
+import erp.sales.domain.SalesErrors;
+import erp.shared.adapter.web.RefusalCodes;
+import erp.shared.domain.CountryCode;
+import java.util.Arrays;
+import java.util.List;
+import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/** Adds what the description cannot learn from types: which texts are codes. */
+@Configuration
+class SalesApiDescription {
+
+    @Bean
+    RefusalCodes salesRefusalCodes() {
+        return RefusalCodes.of(SalesErrors.class);
+    }
+
+    @Bean
+    OpenApiCustomizer describeSales() {
+        return api -> {
+            addCodes(api, "CountryCode", CountryCode.all());
+            addCodes(
+                    api,
+                    "CustomerKind",
+                    Arrays.stream(CustomerKind.values()).map(CustomerKind::code).toList());
+
+            property(api, "AddressBody", "country", reference("CountryCode"));
+            property(api, "TaxNumberBody", "country", reference("CountryCode"));
+            for (var schema :
+                    List.of("CustomerResponse", "CreateCustomerRequest", "ChangeCustomerRequest")) {
+                property(api, schema, "kind", reference("CustomerKind"));
+                property(api, schema, "taxNumber", nullableReference("TaxNumberBody"));
+            }
+        };
+    }
+}

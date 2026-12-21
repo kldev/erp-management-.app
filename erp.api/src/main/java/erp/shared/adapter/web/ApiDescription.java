@@ -13,6 +13,7 @@ import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
+import java.util.Set;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
@@ -113,6 +114,11 @@ public class ApiDescription {
 
     public static Schema<?> reference(String name) {
         return new Schema<>().$ref("#/components/schemas/" + name);
+    }
+
+    /** An object that is always there, but may be null. */
+    public static Schema<?> nullableReference(String name) {
+        return new Schema<>().anyOf(List.of(reference(name), new Schema<>().types(Set.of("null"))));
     }
 
     private static Schema<?> problem() {
