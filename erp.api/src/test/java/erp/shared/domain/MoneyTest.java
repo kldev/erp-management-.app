@@ -1,0 +1,88 @@
+package erp.shared.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.math.BigDecimal;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+class MoneyTest {
+
+    private static final BigDecimal MAX = new BigDecimal("9999999.99");
+
+    private final Checks checks = new Checks();
+
+    @ParameterizedTest
+    @CsvSource({
+        "129.99, 129.99",
+        "10, 10.00",
+        "10.0, 10.00",
+        "007, 7.00",
+        "0, 0.00",
+        "-0, 0.00",
+        "9999999.99, 9999999.99"
+    })
+    void anAmountHasTwoDecimalPlaces(String text, String amount) {
+        var money = check(text, "PLN");
+
+        assertThat(checks.failed()).isFalse();
+        assertThat(money).isEqualTo(new Money(new BigDecimal(amount), Currency.PLN));
+        assertThat(money.amount()).hasToString(amount);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        ", PLN, general.required",
+        "' ', PLN, general.required",
+        "1, , general.required",
+        ", , general.required",
+        "abc, PLN, general.invalid_format",
+        "1e3, PLN, general.invalid_format",
+        "'1,50', PLN, general.invalid_format",
+        "' 1', PLN, general.invalid_format",
+        "1., PLN, general.invalid_format",
+        "+1, PLN, general.invalid_format",
+        "-0.01, PLN, general.out_of_range",
+        "129.990, PLN, general.out_of_range",
+        "10000000, PLN, general.out_of_range",
+        "11111111111111111111111111111111111111111, PLN, general.out_of_range",
+        "1, EUR, general.currency_not_supported",
+        "1, pln, general.currency_not_supported"
+    })
+    void aWrongAmountHasOneError(String amount, String currency, String code) {
+        check(amount, currency);
+
+        assertThat(checks.errors()).containsExactly(new FieldError("price", code));
+    }
+
+    @Test
+    void aMissingObjectIsRequired() {
+        Money.check(checks, "price", null, MAX);
+
+        assertThat(checks.errors()).containsExactly(new FieldError("price", "general.required"));
+    }
+
+    @Test
+    void theAmountAndTheCurrencyAreCheckedTogether() {
+        check("abc", "EUR");
+
+        assertThat(checks.errors())
+                .containsExactly(
+                        new FieldError("price", "general.invalid_format"),
+                        new FieldError("price", "general.currency_not_supported"));
+    }
+
+    @Test
+    void neverRoundsSilently() {
+        var tooPrecise = new BigDecimal("0.001");
+
+        assertThatThrownBy(() -> new Money(tooPrecise, Currency.PLN))
+                .isInstanceOf(ArithmeticException.class);
+    }
+
+    private Money check(String amount, String currency) {
+        return Money.check(checks, "price", new Money.Input(amount, currency), MAX);
+    }
+}

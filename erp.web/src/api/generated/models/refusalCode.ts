@@ -20,6 +20,8 @@ export const RefusalCode = {
   accountunknown_role: 'account.unknown_role',
   accountweak_password: 'account.weak_password',
   accountwrong_current_password: 'account.wrong_current_password',
+  categoryname_taken: 'category.name_taken',
+  generalcurrency_not_supported: 'general.currency_not_supported',
   generalforeign_origin: 'general.foreign_origin',
   generalinvalid_data: 'general.invalid_data',
   generalinvalid_format: 'general.invalid_format',
@@ -30,4 +32,8 @@ export const RefusalCode = {
   generalrequired: 'general.required',
   generalstale_version: 'general.stale_version',
   generaltoo_long: 'general.too_long',
+  generalunknown_reference: 'general.unknown_reference',
+  productcategory_inactive: 'product.category_inactive',
+  productsku_taken: 'product.sku_taken',
+  taxunknown_category: 'tax.unknown_category',
 } as const;
