@@ -3,9 +3,12 @@ import type { ComponentProps } from "react";
 import { Field, type FieldTexts } from "#/components/Field";
 import { CONTROL } from "#/components/ui/control";
 
+type Option = { value: string; name: string };
+
 type Props = Omit<ComponentProps<"select">, "id" | "children"> &
 	FieldTexts & {
-		options: { value: string; name: string }[];
+		/** Either options, or groups of them with a name. */
+		options: (Option | { group: string; options: Option[] })[];
 		/** Shown until something is chosen. Without it the first option is chosen from the start. */
 		placeholder?: string;
 	};
@@ -21,13 +24,23 @@ export function SelectField({ label, hint, error, options, placeholder, ...selec
 							{placeholder}
 						</option>
 					)}
-					{options.map(({ value, name }) => (
-						<option key={value} value={value}>
-							{name}
-						</option>
-					))}
+					{options.map((option) =>
+						"group" in option ? (
+							<optgroup key={option.group} label={option.group}>
+								{option.options.map(toOption)}
+							</optgroup>
+						) : (
+							toOption(option)
+						),
+					)}
 				</select>
 			)}
 		</Field>
 	);
 }
+
+const toOption = ({ value, name }: Option) => (
+	<option key={value} value={value}>
+		{name}
+	</option>
+);

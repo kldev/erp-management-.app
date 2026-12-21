@@ -138,6 +138,15 @@ for (const [device, width] of [
 			}
 		});
 
+		test("the window of a new customer is accessible", async ({ page }) => {
+			await page.goto("/customers");
+			await new SignInScreen(page).signIn(ADMIN);
+			await page.getByRole("button", { name: "New customer" }).click();
+			await page.getByRole("button", { name: "Create customer" }).click();
+			await expect(page.getByText("This field is required.")).toHaveCount(4);
+			await check(page, "new customer", true);
+		});
+
 		test("the window of a new product is accessible", async ({ page }) => {
 			await page.goto("/products");
 			await new SignInScreen(page).signIn(ADMIN);

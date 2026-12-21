@@ -252,3 +252,6 @@ export const COUNTRY_NAMES: Record<CountryCode, string> = {
 	ZM: "Zambia",
 	ZW: "Zimbabwe",
 };
+
+/** The ones chosen most often. They are at the top of every choice of a country, in this order. */
+export const FAVORITE_COUNTRIES: readonly CountryCode[] = ["PL", "BE", "DE", "IT", "FR"];
