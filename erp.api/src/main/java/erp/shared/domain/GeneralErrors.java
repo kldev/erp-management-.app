@@ -24,6 +24,7 @@ public final class GeneralErrors {
     public static final String UNKNOWN_COUNTRY = "general.unknown_country";
     public static final String INVALID_TAX_NUMBER = "general.invalid_tax_number";
     public static final String CURRENCY_NOT_SUPPORTED = "general.currency_not_supported";
+    public static final String COUNTRY_NOT_SUPPORTED = "tax.country_not_supported";
     public static final String UNKNOWN_VAT_CATEGORY = "tax.unknown_category";
 
     private GeneralErrors() {}

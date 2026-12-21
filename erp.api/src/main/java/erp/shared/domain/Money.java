@@ -26,7 +26,7 @@ public record Money(BigDecimal amount, Currency currency) {
     public static Money check(Checks checks, String field, Input input, BigDecimal max) {
         if (input == null || isBlank(input.amount()) || isBlank(input.currency())) {
             checks.add(field, GeneralErrors.REQUIRED);
-            return zero();
+            return zero(Currency.PLN);
         }
         var amount = checkAmount(checks, field, input.amount(), max);
         var currency =
@@ -35,9 +35,27 @@ public record Money(BigDecimal amount, Currency currency) {
                         .findFirst();
         if (currency.isEmpty()) {
             checks.add(field, GeneralErrors.CURRENCY_NOT_SUPPORTED);
-            return zero();
+            return zero(Currency.PLN);
         }
         return new Money(amount, currency.get());
+    }
+
+    public static Money zero(Currency currency) {
+        return new Money(BigDecimal.ZERO, currency);
+    }
+
+    /** Different currencies are a bug in the caller, not a refusal. */
+    public Money plus(Money other) {
+        if (currency != other.currency) {
+            throw new IllegalArgumentException("Cannot add " + other + " to " + this);
+        }
+        return new Money(amount.add(other.amount), currency);
+    }
+
+    /** Rounds the result once, halves up, so the factor has to be exact. */
+    public Money times(BigDecimal factor) {
+        return new Money(
+                amount.multiply(factor).setScale(DECIMALS, RoundingMode.HALF_UP), currency);
     }
 
     private static BigDecimal checkAmount(
@@ -59,9 +77,5 @@ public record Money(BigDecimal amount, Currency currency) {
 
     private static boolean isBlank(String text) {
         return text == null || text.isBlank();
-    }
-
-    private static Money zero() {
-        return new Money(BigDecimal.ZERO, Currency.PLN);
     }
 }
