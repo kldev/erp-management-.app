@@ -1,6 +1,7 @@
 package erp.accounts.domain;
 
 import erp.shared.domain.Result;
+import erp.shared.domain.Versioned;
 import java.util.Set;
 import java.util.UUID;
 
@@ -12,7 +13,8 @@ public record Account(
         AccountStatus status,
         Set<Role> roles,
         boolean mustChangePassword,
-        long version) {
+        long version)
+        implements Versioned {
 
     public Account {
         roles = Set.copyOf(roles);

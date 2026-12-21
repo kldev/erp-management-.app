@@ -2,6 +2,7 @@ package erp.accounts.application;
 
 import erp.accounts.domain.AccountDetails;
 import erp.shared.application.Actor;
+import erp.shared.application.AggregateChange;
 import erp.shared.domain.Checks;
 import erp.shared.domain.Result;
 import java.util.List;
@@ -13,9 +14,9 @@ import org.springframework.stereotype.Service;
 public class ChangeAccountRoles {
 
     private final Accounts accounts;
-    private final AccountChange change;
+    private final AggregateChange change;
 
-    ChangeAccountRoles(Accounts accounts, AccountChange change) {
+    ChangeAccountRoles(Accounts accounts, AggregateChange change) {
         this.accounts = accounts;
         this.change = change;
     }
@@ -26,7 +27,7 @@ public class ChangeAccountRoles {
         var roles = AccountDetails.checkRoles(checks, roleCodes);
         return change.apply(
                 checks,
-                id,
+                () -> accounts.find(id),
                 account -> account.changeRoles(Actor.current().id(), roles),
                 account -> accounts.saveRoles(account, version));
     }
