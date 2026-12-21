@@ -1,12 +1,11 @@
 import { useForm } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
-import { CircleCheck } from "lucide-react";
 import { useRef } from "react";
 import { placeErrors } from "#/api/placeErrors";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { SubmitButton } from "#/components/SubmitButton";
+import { SuccessAlert } from "#/components/SuccessAlert";
 import { TextField } from "#/components/TextField";
-import { Alert, AlertTitle } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 import { useChangePassword, useMe, useSignOut } from "#/features/auth/authQueries";
 import { newPasswordSchema } from "#/features/auth/schemas";
@@ -58,10 +57,7 @@ export function ChangePasswordPage({ returnTo }: { returnTo: string }) {
 			</h1>
 			{me.mustChangePassword && <p>The one you have is temporary. Change it to continue.</p>}
 			{change.isSuccess && !me.mustChangePassword && (
-				<Alert role="status" className="bg-accent px-4 py-3">
-					<CircleCheck aria-hidden />
-					<AlertTitle>Your password has been changed. Your other sessions have ended.</AlertTitle>
-				</Alert>
+				<SuccessAlert>Your password has been changed. Your other sessions have ended.</SuccessAlert>
 			)}
 			{refused.rest != null && <ErrorAlert error={refused.rest} />}
 			{signOut.error && <ErrorAlert error={signOut.error} />}

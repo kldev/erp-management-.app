@@ -35,3 +35,22 @@ test.each([new ApiError(503, null), new Error("internal")])("a failure has no fi
 test("without an error there is nothing to show", () => {
 	expect(placeErrors(null, ["email"]).rest).toBeNull();
 });
+
+test("a refusal of the whole request can belong to a field, with a text of the form", () => {
+	const taken = new ApiError(409, { status: 409, code: "account.email_taken" });
+	const options = {
+		places: { "account.email_taken": "email" },
+		texts: { "account.weak_password": "Too short or too long." },
+	} as const;
+
+	expect(placeErrors(taken, ["name", "email"], options)).toEqual({
+		texts: { email: "Another account already uses this e-mail." },
+		first: "email",
+		rest: null,
+	});
+	expect(placeErrors(taken, ["name", "email"]).rest).toBe(taken);
+	const weak = refusal({ field: "temporaryPassword", code: "account.weak_password" });
+	expect(placeErrors(weak, ["temporaryPassword"], options).texts).toEqual({
+		temporaryPassword: "Too short or too long.",
+	});
+});

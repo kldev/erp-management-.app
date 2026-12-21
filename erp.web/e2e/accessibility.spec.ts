@@ -63,6 +63,20 @@ for (const [device, width] of [
 			}
 		});
 
+		test("the window of a new account is accessible", async ({ page }) => {
+			await page.goto("/accounts");
+			await new SignInScreen(page).signIn(ADMIN);
+			await page.getByRole("button", { name: "New account" }).click();
+			await page.getByRole("button", { name: "Create account" }).click();
+			await expect(page.getByText("Choose at least one role.")).toBeVisible();
+			await check(page, "new account", true);
+
+			await page.getByRole("textbox", { name: "Name" }).fill("Ewa");
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("alertdialog")).toBeVisible();
+			await check(page, "question", true);
+		});
+
 		test("no access and the open menus are accessible", async ({ page }) => {
 			await page.goto("/accounts");
 			await new SignInScreen(page).signIn(await addPerson("warehouse", "purchasing"));

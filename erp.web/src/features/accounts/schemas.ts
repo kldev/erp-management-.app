@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { AccountStatus, Role } from "#/api/generated/models";
+import { AccountStatus, type CreateAccountRequest, Role } from "#/api/generated/models";
 import { pageSchema } from "#/api/page";
+import { refusalText } from "#/texts/refusals";
 
 export const SEARCH_LENGTH = 200;
 
@@ -14,3 +15,13 @@ export const accountFiltersSchema = z.object({
 });
 
 export type AccountFilters = z.infer<typeof accountFiltersSchema>;
+
+const required = refusalText("general.required");
+
+/** Only presence. Everything else, e.g. the length of a password, is up to the API. */
+export const newAccountSchema = z.object({
+	name: z.string().trim().min(1, required),
+	email: z.string().trim().min(1, required),
+	temporaryPassword: z.string().min(1, required),
+	roles: z.array(z.enum(Role)).min(1, refusalText("account.role_required")),
+}) satisfies z.ZodType<CreateAccountRequest>;

@@ -1,0 +1,96 @@
+import { Dialog } from "@base-ui/react/dialog";
+import { X } from "lucide-react";
+import { type ReactElement, type ReactNode, useRef, useState } from "react";
+import { ConfirmDialog } from "#/components/ConfirmDialog";
+import { SubmitButton } from "#/components/SubmitButton";
+import { Button } from "#/components/ui/button";
+
+type Props = {
+	/** The button that opens it. */
+	trigger: ReactElement;
+	title: string;
+	/** The question about losing what has been typed. */
+	discardTitle: string;
+	/** While it is saving, the dialog cannot be closed. */
+	saving: boolean;
+	onOpen: () => void;
+	/** The form. It starts empty each time, and closes the dialog after it has saved. */
+	children: (close: () => void) => ReactNode;
+};
+
+/** A window with a short form. A click next to it does nothing, and typed text is never lost without a question. */
+export function FormDialog({ trigger, title, discardTitle, saving, onOpen, children }: Props) {
+	const [open, setOpen] = useState(false);
+	const [asking, setAsking] = useState(false);
+	const typed = useRef(false);
+	const popup = useRef<HTMLDivElement>(null);
+
+	const change = (next: boolean) => {
+		if (next) {
+			typed.current = false;
+			onOpen();
+			setOpen(true);
+		} else if (typed.current) {
+			setAsking(!saving);
+		} else {
+			setOpen(false);
+		}
+	};
+
+	return (
+		<Dialog.Root open={open} onOpenChange={change} disablePointerDismissal>
+			<Dialog.Trigger render={trigger} />
+			<Dialog.Portal>
+				<Dialog.Backdrop className="fixed inset-0 bg-ink/45" />
+				<Dialog.Popup
+					ref={popup}
+					// The first field, not the close button. After a touch it would cover the window with a keyboard.
+					initialFocus={(how) =>
+						how === "touch" ? popup.current : popup.current?.querySelector("input")
+					}
+					className="fixed top-1/2 left-1/2 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-160 -translate-1/2 flex-col rounded-xl bg-card shadow-dialog outline-none"
+					onChange={() => {
+						typed.current = true;
+					}}
+				>
+					<div className="flex items-center justify-between border-b border-line py-2 pr-2 pl-4">
+						<Dialog.Title className="text-lg">{title}</Dialog.Title>
+						<Dialog.Close render={<Button variant="ghost" size="icon" aria-label="Close" />}>
+							<X aria-hidden />
+						</Dialog.Close>
+					</div>
+					{children(() => setOpen(false))}
+				</Dialog.Popup>
+			</Dialog.Portal>
+			<ConfirmDialog
+				open={asking}
+				title={discardTitle}
+				keep="Keep editing"
+				confirm="Discard"
+				onKeep={() => setAsking(false)}
+				onConfirm={() => {
+					setAsking(false);
+					setOpen(false);
+				}}
+			>
+				What you have typed will be lost.
+			</ConfirmDialog>
+		</Dialog.Root>
+	);
+}
+
+/** Only this part scrolls when the window is low. */
+export function DialogBody({ children }: { children: ReactNode }) {
+	return <div className="grid min-h-0 gap-4 overflow-y-auto p-4">{children}</div>;
+}
+
+export function DialogButtons({ saving, submit }: { saving: boolean; submit: string }) {
+	return (
+		<div className="flex justify-end gap-2 rounded-b-xl border-t bg-muted px-4 py-2.5">
+			<Dialog.Close disabled={saving} render={<Button variant="outline" />}>
+				Cancel
+			</Dialog.Close>
+			<SubmitButton saving={saving}>{submit}</SubmitButton>
+		</div>
+	);
+}
