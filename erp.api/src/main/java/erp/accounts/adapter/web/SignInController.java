@@ -7,6 +7,8 @@ import erp.shared.adapter.web.PublicEndpoint;
 import erp.shared.adapter.web.SignedIn;
 import erp.shared.domain.Result;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,7 +28,9 @@ class SignInController {
 
     private static final Logger log = LoggerFactory.getLogger(SignInController.class);
 
-    record SignInRequest(String email, String password) {
+    record SignInRequest(
+            @Schema(description = "E-mail of the account") String email,
+            @Schema(description = "Password") String password) {
 
         /** A record prints all its fields, and a password must not get to a log. */
         @Override
@@ -48,6 +52,10 @@ class SignInController {
     @PostMapping("/sign-in")
     @PublicEndpoint
     @ApiResponse(responseCode = "204")
+    @Operation(
+            summary = "Sign in",
+            description =
+                    "Sets the session cookie. An unknown e-mail, a wrong password, a blocked account and a pause after five wrong passwords give the same answer.")
     ResponseEntity<Void> signIn(@RequestBody SignInRequest request) {
         var result = signIn.handle(request.email(), request.password());
         var succeeded = result instanceof Result.Ok;
@@ -68,6 +76,7 @@ class SignInController {
     @PostMapping("/sign-out")
     @SignedIn
     @ApiResponse(responseCode = "204")
+    @Operation(summary = "Sign out", description = "Ends the session and removes the cookie.")
     ResponseEntity<Void> signOut(HttpServletRequest request) {
         SessionCookie.read(request).ifPresent(sessions::end);
         return ResponseEntity.noContent()

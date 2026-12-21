@@ -7,6 +7,7 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import erp.shared.adapter.web.RefusalCodes;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -78,6 +79,50 @@ class OpenApiIT extends AccountsSupport {
         assertThat(successOf(paths, "/api/auth/password", "put")).containsExactly("204");
         assertThat(api.get("components").get("schemas").get("AccountResponse").get("required"))
                 .hasSize(7);
+    }
+
+    /** People and generated clients read the description, so nothing may be left without a text. */
+    @Test
+    void describesEverythingInWords() throws Exception {
+        var api = json(get("/v3/api-docs"));
+        var missing = new ArrayList<String>();
+
+        for (var path : api.get("paths").properties()) {
+            for (var method : path.getValue().properties()) {
+                var name = method.getKey() + " " + path.getKey();
+                var operation = method.getValue();
+                if (!operation.has("summary")) {
+                    missing.add(name);
+                }
+
+                for (var parameter : operation.path("parameters")) {
+                    if (!parameter.has("description")) {
+                        missing.add(name + " " + parameter.get("name").asString());
+                    }
+                }
+            }
+        }
+        for (var schema : api.get("components").get("schemas").properties()) {
+            for (var property : schema.getValue().path("properties").properties()) {
+                if (!property.getValue().has("description")) {
+                    missing.add(schema.getKey() + "." + property.getKey());
+                }
+            }
+        }
+
+        assertThat(missing).isEmpty();
+    }
+
+    @Test
+    void describesWhoMayCall() throws Exception {
+        var paths = json(get("/v3/api-docs")).get("paths");
+
+        assertThat(paths.at("/~1api~1accounts/get/description").asString())
+                .endsWith("Requires `accounts.manage`.");
+        assertThat(paths.at("/~1api~1auth~1me/get/description").asString())
+                .endsWith("Requires a session.");
+        assertThat(paths.at("/~1api~1auth~1sign-in/post/description").asString())
+                .endsWith("Needs no session.");
     }
 
     private static List<String> successOf(JsonNode paths, String path, String method) {

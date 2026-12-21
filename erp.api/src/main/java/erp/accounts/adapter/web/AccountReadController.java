@@ -12,6 +12,8 @@ import erp.shared.domain.Checks;
 import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Permission;
 import erp.shared.domain.Result;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -36,12 +38,28 @@ class AccountReadController {
 
     @GetMapping
     @RequirePermission(Permission.ACCOUNTS_MANAGE)
+    @Operation(
+            summary = "List accounts",
+            description =
+                    "A page and the information whether there is another one, without the total.")
     ResponseEntity<Chunk<AccountResponse>> listAccounts(
-            @RequestParam(required = false) String search,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) String role,
-            @RequestParam(defaultValue = "0") @Min(0) @Max(10_000) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+            @Parameter(description = "Part of the name or e-mail") @RequestParam(required = false)
+                    String search,
+            @Parameter(description = "Only accounts with this status")
+                    @RequestParam(required = false)
+                    String status,
+            @Parameter(description = "Only accounts with this role") @RequestParam(required = false)
+                    String role,
+            @Parameter(description = "Page, counted from 0")
+                    @RequestParam(defaultValue = "0")
+                    @Min(0)
+                    @Max(10_000)
+                    int page,
+            @Parameter(description = "Accounts on a page")
+                    @RequestParam(defaultValue = "20")
+                    @Min(1)
+                    @Max(100)
+                    int size) {
         return Problems.respond(
                 filter(search, status, role),
                 filter ->
@@ -51,7 +69,9 @@ class AccountReadController {
 
     @GetMapping("/{id}")
     @RequirePermission(Permission.ACCOUNTS_MANAGE)
-    ResponseEntity<AccountResponse> getAccount(@PathVariable UUID id) {
+    @Operation(summary = "Get an account")
+    ResponseEntity<AccountResponse> getAccount(
+            @Parameter(description = "Account to read") @PathVariable UUID id) {
         Result<Account> found =
                 accounts.find(id)
                         .map(Result::ok)

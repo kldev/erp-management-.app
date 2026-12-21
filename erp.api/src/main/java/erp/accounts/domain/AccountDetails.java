@@ -9,8 +9,8 @@ import java.util.regex.Pattern;
 /** Checked data of an account, as given by an administrator. */
 public record AccountDetails(String email, String name) {
 
-    private static final int MAX_EMAIL = 254;
-    private static final int MAX_NAME = 200;
+    public static final int MAX_EMAIL = 254;
+    public static final int MAX_NAME = 200;
     private static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
 
     /** The result is valid only when no check failed. */

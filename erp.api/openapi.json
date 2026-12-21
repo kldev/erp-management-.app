@@ -10,8 +10,10 @@
   "paths" : {
     "/api/accounts" : {
       "get" : {
+        "description" : "A page and the information whether there is another one, without the total. Requires `accounts.manage`.",
         "operationId" : "listAccounts",
         "parameters" : [ {
+          "description" : "Part of the name or e-mail",
           "in" : "query",
           "name" : "search",
           "required" : false,
@@ -19,6 +21,7 @@
             "type" : "string"
           }
         }, {
+          "description" : "Only accounts with this status",
           "in" : "query",
           "name" : "status",
           "required" : false,
@@ -26,6 +29,7 @@
             "$ref" : "#/components/schemas/AccountStatus"
           }
         }, {
+          "description" : "Only accounts with this role",
           "in" : "query",
           "name" : "role",
           "required" : false,
@@ -33,6 +37,7 @@
             "$ref" : "#/components/schemas/Role"
           }
         }, {
+          "description" : "Page, counted from 0",
           "in" : "query",
           "name" : "page",
           "required" : false,
@@ -44,6 +49,7 @@
             "minimum" : 0
           }
         }, {
+          "description" : "Accounts on a page",
           "in" : "query",
           "name" : "size",
           "required" : false,
@@ -77,9 +83,11 @@
             "description" : "Refusal or error"
           }
         },
+        "summary" : "List accounts",
         "tags" : [ "accounts" ]
       },
       "post" : {
+        "description" : "The person signs in with the temporary password and must change it first. Requires `accounts.manage`.",
         "operationId" : "createAccount",
         "requestBody" : {
           "content" : {
@@ -113,13 +121,16 @@
             "description" : "Refusal or error"
           }
         },
+        "summary" : "Create an account",
         "tags" : [ "accounts" ]
       }
     },
     "/api/accounts/{id}" : {
       "get" : {
+        "description" : "Requires `accounts.manage`.",
         "operationId" : "getAccount",
         "parameters" : [ {
+          "description" : "Account to read",
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -150,11 +161,14 @@
             "description" : "Refusal or error"
           }
         },
+        "summary" : "Get an account",
         "tags" : [ "accounts" ]
       },
       "put" : {
+        "description" : "Requires `accounts.manage`.",
         "operationId" : "changeAccount",
         "parameters" : [ {
+          "description" : "Account to change",
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -195,13 +209,16 @@
             "description" : "Refusal or error"
           }
         },
+        "summary" : "Change the e-mail and name of an account",
         "tags" : [ "accounts" ]
       }
     },
     "/api/accounts/{id}/block" : {
       "post" : {
+        "description" : "Ends all sessions of the person. Nobody blocks their own account, and one active administrator always stays. Requires `accounts.manage`.",
         "operationId" : "blockAccount",
         "parameters" : [ {
+          "description" : "Account to change",
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -242,13 +259,16 @@
             "description" : "Refusal or error"
           }
         },
+        "summary" : "Block an account",
         "tags" : [ "accounts" ]
       }
     },
     "/api/accounts/{id}/roles" : {
       "put" : {
+        "description" : "Replaces the whole set and works from the next request of that person. Nobody changes their own roles, and one active administrator always stays. Requires `accounts.manage`.",
         "operationId" : "changeAccountRoles",
         "parameters" : [ {
+          "description" : "Account to change",
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -289,13 +309,16 @@
             "description" : "Refusal or error"
           }
         },
+        "summary" : "Change the roles of an account",
         "tags" : [ "accounts" ]
       }
     },
     "/api/accounts/{id}/temporary-password" : {
       "put" : {
+        "description" : "Ends all sessions of the person and the pause after wrong passwords. Not for the own account. Requires `accounts.manage`.",
         "operationId" : "giveTemporaryPassword",
         "parameters" : [ {
+          "description" : "Account to change",
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -336,13 +359,16 @@
             "description" : "Refusal or error"
           }
         },
+        "summary" : "Give a temporary password",
         "tags" : [ "accounts" ]
       }
     },
     "/api/accounts/{id}/unblock" : {
       "post" : {
+        "description" : "Also ends the pause after wrong passwords. Requires `accounts.manage`.",
         "operationId" : "unblockAccount",
         "parameters" : [ {
+          "description" : "Account to change",
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -383,11 +409,13 @@
             "description" : "Refusal or error"
           }
         },
+        "summary" : "Unblock an account",
         "tags" : [ "accounts" ]
       }
     },
     "/api/auth/me" : {
       "get" : {
+        "description" : "Requires a session.",
         "operationId" : "me",
         "responses" : {
           "200" : {
@@ -411,11 +439,13 @@
             "description" : "Refusal or error"
           }
         },
+        "summary" : "Get the signed-in person",
         "tags" : [ "auth" ]
       }
     },
     "/api/auth/password" : {
       "put" : {
+        "description" : "Ends the other sessions of the person. This one stays. Requires a session.",
         "operationId" : "changePassword",
         "requestBody" : {
           "content" : {
@@ -442,11 +472,13 @@
             "description" : "Refusal or error"
           }
         },
+        "summary" : "Change the own password",
         "tags" : [ "auth" ]
       }
     },
     "/api/auth/sign-in" : {
       "post" : {
+        "description" : "Sets the session cookie. An unknown e-mail, a wrong password, a blocked account and a pause after five wrong passwords give the same answer. Needs no session.",
         "operationId" : "signIn",
         "requestBody" : {
           "content" : {
@@ -473,11 +505,13 @@
             "description" : "Refusal or error"
           }
         },
+        "summary" : "Sign in",
         "tags" : [ "auth" ]
       }
     },
     "/api/auth/sign-out" : {
       "post" : {
+        "description" : "Ends the session and removes the cookie. Requires a session.",
         "operationId" : "signOut",
         "responses" : {
           "204" : {
@@ -494,6 +528,7 @@
             "description" : "Refusal or error"
           }
         },
+        "summary" : "Sign out",
         "tags" : [ "auth" ]
       }
     }
@@ -504,30 +539,37 @@
         "type" : "object",
         "properties" : {
           "email" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "Used to sign in"
           },
           "id" : {
             "type" : "string",
-            "format" : "uuid"
+            "format" : "uuid",
+            "description" : "Identifier"
           },
           "mustChangePassword" : {
-            "type" : "boolean"
+            "type" : "boolean",
+            "description" : "The password is temporary"
           },
           "name" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "First and last name"
           },
           "roles" : {
             "type" : "array",
+            "description" : "Roles in alphabetical order",
             "items" : {
               "$ref" : "#/components/schemas/Role"
             }
           },
           "status" : {
-            "$ref" : "#/components/schemas/AccountStatus"
+            "$ref" : "#/components/schemas/AccountStatus",
+            "description" : "A blocked account cannot sign in"
           },
           "version" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Send it back with a change"
           }
         },
         "required" : [ "email", "id", "mustChangePassword", "name", "roles", "status", "version" ]
@@ -537,13 +579,15 @@
         "properties" : {
           "roles" : {
             "type" : "array",
+            "description" : "All roles of the account, at least one",
             "items" : {
               "$ref" : "#/components/schemas/Role"
             }
           },
           "version" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
           }
         },
         "required" : [ "roles", "version" ]
@@ -556,14 +600,19 @@
         "type" : "object",
         "properties" : {
           "email" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "Used to sign in, unique regardless of case",
+            "maxLength" : 254
           },
           "name" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "First and last name, shown on documents",
+            "maxLength" : 200
           },
           "version" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
           }
         },
         "required" : [ "email", "name", "version" ]
@@ -572,10 +621,12 @@
         "type" : "object",
         "properties" : {
           "currentPassword" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "Wrong ones count to the pause in signing in"
           },
           "newPassword" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "Different from the current one. The shortest length is a setting, the longest is 72 bytes"
           }
         },
         "required" : [ "currentPassword", "newPassword" ]
@@ -584,10 +635,12 @@
         "type" : "object",
         "properties" : {
           "hasMore" : {
-            "type" : "boolean"
+            "type" : "boolean",
+            "description" : "There is a next page"
           },
           "items" : {
             "type" : "array",
+            "description" : "Objects on this page",
             "items" : {
               "$ref" : "#/components/schemas/AccountResponse"
             }
@@ -599,19 +652,25 @@
         "type" : "object",
         "properties" : {
           "email" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "Used to sign in, unique regardless of case",
+            "maxLength" : 254
           },
           "name" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "First and last name, shown on documents",
+            "maxLength" : 200
           },
           "roles" : {
             "type" : "array",
+            "description" : "All roles of the account, at least one",
             "items" : {
               "$ref" : "#/components/schemas/Role"
             }
           },
           "temporaryPassword" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "The person must change it after signing in. The shortest length is a setting, the longest is 72 bytes"
           }
         },
         "required" : [ "email", "name", "roles", "temporaryPassword" ]
@@ -621,11 +680,13 @@
         "properties" : {
           "id" : {
             "type" : "string",
-            "format" : "uuid"
+            "format" : "uuid",
+            "description" : "Identifier of the new object"
           },
           "version" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Its first version"
           }
         },
         "required" : [ "id", "version" ]
@@ -634,26 +695,32 @@
         "type" : "object",
         "properties" : {
           "email" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "Used to sign in"
           },
           "id" : {
             "type" : "string",
-            "format" : "uuid"
+            "format" : "uuid",
+            "description" : "Identifier of the account"
           },
           "mustChangePassword" : {
-            "type" : "boolean"
+            "type" : "boolean",
+            "description" : "Until it changes, only this answer, the password change and signing out work"
           },
           "name" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "First and last name"
           },
           "permissions" : {
             "type" : "array",
+            "description" : "What the roles allow. Screens depend on these, not on roles",
             "items" : {
               "$ref" : "#/components/schemas/Permission"
             }
           },
           "roles" : {
             "type" : "array",
+            "description" : "Roles in alphabetical order",
             "items" : {
               "$ref" : "#/components/schemas/Role"
             }
@@ -670,18 +737,22 @@
         "description" : "The code is missing when status is 5xx",
         "properties" : {
           "code" : {
-            "$ref" : "#/components/schemas/RefusalCode"
+            "$ref" : "#/components/schemas/RefusalCode",
+            "description" : "Why it was refused"
           },
           "errors" : {
             "type" : "array",
+            "description" : "All wrong fields at once",
             "items" : {
               "type" : "object",
               "properties" : {
                 "code" : {
-                  "$ref" : "#/components/schemas/RefusalCode"
+                  "$ref" : "#/components/schemas/RefusalCode",
+                  "description" : "Why it was refused"
                 },
                 "field" : {
-                  "type" : "string"
+                  "type" : "string",
+                  "description" : "Name of the field in the request"
                 }
               },
               "required" : [ "code", "field" ]
@@ -689,10 +760,12 @@
           },
           "status" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "description" : "HTTP status"
           },
           "title" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "Name of the status"
           }
         },
         "required" : [ "status" ]
@@ -709,10 +782,12 @@
         "type" : "object",
         "properties" : {
           "email" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "E-mail of the account"
           },
           "password" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "Password"
           }
         },
         "required" : [ "email", "password" ]
@@ -721,11 +796,13 @@
         "type" : "object",
         "properties" : {
           "temporaryPassword" : {
-            "type" : "string"
+            "type" : "string",
+            "description" : "The person must change it after signing in. The shortest length is a setting, the longest is 72 bytes"
           },
           "version" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
           }
         },
         "required" : [ "temporaryPassword", "version" ]
@@ -735,7 +812,8 @@
         "properties" : {
           "version" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
           }
         },
         "required" : [ "version" ]
@@ -745,7 +823,8 @@
         "properties" : {
           "version" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "Version after the change. The same when nothing changed"
           }
         },
         "required" : [ "version" ]

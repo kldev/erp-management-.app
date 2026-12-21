@@ -14,6 +14,7 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -38,6 +39,7 @@ public class ApiDescription {
                     .forEach(schema ->
                             schema.setRequired(List.copyOf(schema.getProperties().keySet())));
 
+            describeChunks(api);
             addCodes(
                     api,
                     "RefusalCode",
@@ -65,6 +67,36 @@ public class ApiDescription {
         };
     }
 
+    /** Taken from the annotation that guards the endpoint, so it cannot say anything else. */
+    @Bean
+    OperationCustomizer describeAccess() {
+        return (operation, method) -> {
+            var permission = method.getMethodAnnotation(RequirePermission.class);
+            var access =
+                    permission != null
+                            ? "Requires `" + permission.value().code() + "`."
+                            : method.hasMethodAnnotation(PublicEndpoint.class)
+                                    ? "Needs no session."
+                                    : "Requires a session.";
+            var description = operation.getDescription();
+            operation.setDescription(description == null ? access : description + " " + access);
+            return operation;
+        };
+    }
+
+    /** The class belongs to the application layer, which knows nothing about descriptions. */
+    private static void describeChunks(OpenAPI api) {
+        api.getComponents()
+                .getSchemas()
+                .forEach((name, schema) -> {
+                    if (name.startsWith("Chunk")) {
+                        var properties = ((Schema<?>) schema).getProperties();
+                        properties.get("items").setDescription("Objects on this page");
+                        properties.get("hasMore").setDescription("There is a next page");
+                    }
+                });
+    }
+
     /** A named list of codes, so the front end gets one type for it. */
     public static void addCodes(OpenAPI api, String name, List<String> codes) {
         var schema = new StringSchema();
@@ -79,15 +111,20 @@ public class ApiDescription {
     private static Schema<?> problem() {
         var fieldError =
                 new ObjectSchema()
-                        .addProperty("field", new StringSchema())
-                        .addProperty("code", reference("RefusalCode"))
+                        .addProperty(
+                                "field",
+                                new StringSchema().description("Name of the field in the request"))
+                        .addProperty(
+                                "code", reference("RefusalCode").description("Why it was refused"))
                         .required(List.of("field", "code"));
         return new ObjectSchema()
                 .description("The code is missing when status is 5xx")
-                .addProperty("status", new IntegerSchema())
-                .addProperty("title", new StringSchema())
-                .addProperty("code", reference("RefusalCode"))
-                .addProperty("errors", new ArraySchema().items(fieldError))
+                .addProperty("status", new IntegerSchema().description("HTTP status"))
+                .addProperty("title", new StringSchema().description("Name of the status"))
+                .addProperty("code", reference("RefusalCode").description("Why it was refused"))
+                .addProperty(
+                        "errors",
+                        new ArraySchema().items(fieldError).description("All wrong fields at once"))
                 .required(List.of("status"));
     }
 }

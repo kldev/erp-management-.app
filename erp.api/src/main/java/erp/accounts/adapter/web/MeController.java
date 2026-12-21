@@ -5,6 +5,8 @@ import erp.accounts.domain.Role;
 import erp.shared.adapter.web.SignedIn;
 import erp.shared.application.Actor;
 import erp.shared.domain.Permission;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
@@ -18,12 +20,16 @@ import org.springframework.web.bind.annotation.RestController;
 class MeController {
 
     record MeResponse(
-            UUID id,
-            String email,
-            String name,
-            List<String> roles,
-            List<String> permissions,
-            boolean mustChangePassword) {}
+            @Schema(description = "Identifier of the account") UUID id,
+            @Schema(description = "Used to sign in") String email,
+            @Schema(description = "First and last name") String name,
+            @Schema(description = "Roles in alphabetical order") List<String> roles,
+            @Schema(description = "What the roles allow. Screens depend on these, not on roles")
+                    List<String> permissions,
+            @Schema(
+                            description =
+                                    "Until it changes, only this answer, the password change and signing out work")
+                    boolean mustChangePassword) {}
 
     private final Accounts accounts;
 
@@ -36,6 +42,7 @@ class MeController {
      */
     @GetMapping("/me")
     @SignedIn
+    @Operation(summary = "Get the signed-in person")
     MeResponse me() {
         var actor = Actor.current();
         var account = accounts.find(actor.id()).orElseThrow();

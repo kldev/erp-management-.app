@@ -55,7 +55,9 @@ class AccountsApiDescription {
     }
 
     private static void property(OpenAPI api, String schema, String name, Schema<?> value) {
-        api.getComponents().getSchemas().get(schema).getProperties().put(name, value);
+        var properties = api.getComponents().getSchemas().get(schema).getProperties();
+        value.setDescription(((Schema<?>) properties.get(name)).getDescription());
+        properties.put(name, value);
     }
 
     private static void parameter(OpenAPI api, String name, String codes) {
