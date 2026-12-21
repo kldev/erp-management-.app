@@ -1,8 +1,6 @@
-package erp.accounts.adapter.web;
+package erp.shared.adapter.web;
 
-import erp.accounts.domain.AccountStatus;
-import erp.accounts.domain.Role;
-import erp.shared.domain.Permission;
+import erp.shared.domain.GeneralErrors;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.ArraySchema;
@@ -14,32 +12,39 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.servers.Server;
-import java.util.Arrays;
 import java.util.List;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Adds what the description cannot learn from types: known codes and the shape of errors. */
+/** What is common to all modules: required fields, the shape of errors and their codes. */
 @Configuration
-class ApiDescription {
+public class ApiDescription {
 
     @Bean
-    OpenApiCustomizer describeErpApi() {
+    RefusalCodes generalRefusalCodes() {
+        return RefusalCodes.of(GeneralErrors.class);
+    }
+
+    @Bean
+    OpenApiCustomizer describeErpApi(List<RefusalCodes> refusalCodes) {
         return api -> {
             api.setInfo(new Info().title("ERP").version("1"));
             api.setServers(List.of(new Server().url("/")));
 
-            var permissions = Arrays.stream(Permission.values()).map(Permission::code).toList();
-            var roles = Arrays.stream(Role.values()).map(Role::code).toList();
-            var statuses = Arrays.stream(AccountStatus.values()).map(AccountStatus::code).toList();
-            property(api, "MeResponse", "permissions", codes(permissions));
-            for (var schema : List.of("MeResponse", "AccountResponse", "CreateRequest")) {
-                property(api, schema, "roles", codes(roles));
-            }
-            property(api, "RolesRequest", "roles", codes(roles));
-            property(api, "AccountResponse", "status", code(statuses));
+            // Responses always have all fields, and requests are refused without them.
+            api.getComponents().getSchemas().values().stream()
+                    .filter(schema -> schema.getProperties() != null)
+                    .forEach(schema ->
+                            schema.setRequired(List.copyOf(schema.getProperties().keySet())));
 
+            addCodes(
+                    api,
+                    "RefusalCode",
+                    refusalCodes.stream()
+                            .flatMap(codes -> codes.values().stream())
+                            .sorted()
+                            .toList());
             api.getComponents().addSchemas("Problem", problem());
             var error =
                     new ApiResponse()
@@ -60,21 +65,14 @@ class ApiDescription {
         };
     }
 
-    private static void property(OpenAPI api, String schema, String name, Schema<?> value) {
-        api.getComponents().getSchemas().get(schema).getProperties().put(name, value);
-    }
-
-    private static Schema<?> codes(List<String> values) {
-        return new ArraySchema().items(code(values));
-    }
-
-    private static Schema<?> code(List<String> values) {
+    /** A named list of codes, so the front end gets one type for it. */
+    public static void addCodes(OpenAPI api, String name, List<String> codes) {
         var schema = new StringSchema();
-        values.forEach(schema::addEnumItem);
-        return schema;
+        codes.forEach(schema::addEnumItem);
+        api.getComponents().addSchemas(name, schema);
     }
 
-    private static Schema<?> reference(String name) {
+    public static Schema<?> reference(String name) {
         return new Schema<>().$ref("#/components/schemas/" + name);
     }
 
@@ -82,12 +80,13 @@ class ApiDescription {
         var fieldError =
                 new ObjectSchema()
                         .addProperty("field", new StringSchema())
-                        .addProperty("code", new StringSchema())
+                        .addProperty("code", reference("RefusalCode"))
                         .required(List.of("field", "code"));
         return new ObjectSchema()
+                .description("The code is missing when status is 5xx")
                 .addProperty("status", new IntegerSchema())
                 .addProperty("title", new StringSchema())
-                .addProperty("code", new StringSchema().description("Missing when status is 5xx"))
+                .addProperty("code", reference("RefusalCode"))
                 .addProperty("errors", new ArraySchema().items(fieldError))
                 .required(List.of("status"));
     }

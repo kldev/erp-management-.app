@@ -23,14 +23,14 @@
           "name" : "status",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "$ref" : "#/components/schemas/AccountStatus"
           }
         }, {
           "in" : "query",
           "name" : "role",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "$ref" : "#/components/schemas/Role"
           }
         }, {
           "in" : "query",
@@ -58,7 +58,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ChunkAccountResponse"
                 }
@@ -92,15 +92,15 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
+          "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CreatedResponse"
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Created"
           },
           "default" : {
             "content" : {
@@ -131,7 +131,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AccountResponse"
                 }
@@ -176,7 +176,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/VersionResponse"
                 }
@@ -223,7 +223,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/VersionResponse"
                 }
@@ -270,7 +270,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/VersionResponse"
                 }
@@ -317,7 +317,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/VersionResponse"
                 }
@@ -364,7 +364,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/VersionResponse"
                 }
@@ -392,7 +392,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MeResponse"
                 }
@@ -428,8 +428,8 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
           },
           "default" : {
             "content" : {
@@ -459,8 +459,8 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
           },
           "default" : {
             "content" : {
@@ -480,8 +480,8 @@
       "post" : {
         "operationId" : "signOut",
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
           },
           "default" : {
             "content" : {
@@ -519,19 +519,22 @@
           "roles" : {
             "type" : "array",
             "items" : {
-              "type" : "string",
-              "enum" : [ "administrator", "sales", "warehouse", "purchasing", "finance", "hr" ]
+              "$ref" : "#/components/schemas/Role"
             }
           },
           "status" : {
-            "type" : "string",
-            "enum" : [ "active", "blocked" ]
+            "$ref" : "#/components/schemas/AccountStatus"
           },
           "version" : {
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "email", "id", "mustChangePassword", "name", "roles", "status", "version" ]
+      },
+      "AccountStatus" : {
+        "type" : "string",
+        "enum" : [ "active", "blocked" ]
       },
       "ChangePasswordRequest" : {
         "type" : "object",
@@ -542,7 +545,8 @@
           "newPassword" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "currentPassword", "newPassword" ]
       },
       "ChangeRequest" : {
         "type" : "object",
@@ -557,7 +561,8 @@
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "email", "name", "version" ]
       },
       "ChunkAccountResponse" : {
         "type" : "object",
@@ -571,7 +576,8 @@
               "$ref" : "#/components/schemas/AccountResponse"
             }
           }
-        }
+        },
+        "required" : [ "hasMore", "items" ]
       },
       "CreateRequest" : {
         "type" : "object",
@@ -585,14 +591,14 @@
           "roles" : {
             "type" : "array",
             "items" : {
-              "type" : "string",
-              "enum" : [ "administrator", "sales", "warehouse", "purchasing", "finance", "hr" ]
+              "$ref" : "#/components/schemas/Role"
             }
           },
           "temporaryPassword" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "email", "name", "roles", "temporaryPassword" ]
       },
       "CreatedResponse" : {
         "type" : "object",
@@ -605,7 +611,8 @@
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "id", "version" ]
       },
       "MeResponse" : {
         "type" : "object",
@@ -626,25 +633,28 @@
           "permissions" : {
             "type" : "array",
             "items" : {
-              "type" : "string",
-              "enum" : [ "accounts.manage", "catalog.read", "catalog.manage", "stock.adjust", "customers.read", "customers.manage", "orders.read", "orders.manage", "invoices.read", "invoices.manage", "suppliers.manage", "purchases.read", "purchases.manage", "purchases.approve", "purchases.receive" ]
+              "$ref" : "#/components/schemas/Permission"
             }
           },
           "roles" : {
             "type" : "array",
             "items" : {
-              "type" : "string",
-              "enum" : [ "administrator", "sales", "warehouse", "purchasing", "finance", "hr" ]
+              "$ref" : "#/components/schemas/Role"
             }
           }
-        }
+        },
+        "required" : [ "email", "id", "mustChangePassword", "name", "permissions", "roles" ]
+      },
+      "Permission" : {
+        "type" : "string",
+        "enum" : [ "accounts.manage", "catalog.read", "catalog.manage", "stock.adjust", "customers.read", "customers.manage", "orders.read", "orders.manage", "invoices.read", "invoices.manage", "suppliers.manage", "purchases.read", "purchases.manage", "purchases.approve", "purchases.receive" ]
       },
       "Problem" : {
         "type" : "object",
+        "description" : "The code is missing when status is 5xx",
         "properties" : {
           "code" : {
-            "type" : "string",
-            "description" : "Missing when status is 5xx"
+            "$ref" : "#/components/schemas/RefusalCode"
           },
           "errors" : {
             "type" : "array",
@@ -652,7 +662,7 @@
               "type" : "object",
               "properties" : {
                 "code" : {
-                  "type" : "string"
+                  "$ref" : "#/components/schemas/RefusalCode"
                 },
                 "field" : {
                   "type" : "string"
@@ -671,21 +681,29 @@
         },
         "required" : [ "status" ]
       },
+      "RefusalCode" : {
+        "type" : "string",
+        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long" ]
+      },
+      "Role" : {
+        "type" : "string",
+        "enum" : [ "administrator", "sales", "warehouse", "purchasing", "finance", "hr" ]
+      },
       "RolesRequest" : {
         "type" : "object",
         "properties" : {
           "roles" : {
             "type" : "array",
             "items" : {
-              "type" : "string",
-              "enum" : [ "administrator", "sales", "warehouse", "purchasing", "finance", "hr" ]
+              "$ref" : "#/components/schemas/Role"
             }
           },
           "version" : {
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "roles", "version" ]
       },
       "SignInRequest" : {
         "type" : "object",
@@ -696,7 +714,8 @@
           "password" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "email", "password" ]
       },
       "TemporaryPasswordRequest" : {
         "type" : "object",
@@ -708,7 +727,8 @@
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "temporaryPassword", "version" ]
       },
       "VersionRequest" : {
         "type" : "object",
@@ -717,7 +737,8 @@
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "version" ]
       },
       "VersionResponse" : {
         "type" : "object",
@@ -726,7 +747,8 @@
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "version" ]
       }
     }
   }

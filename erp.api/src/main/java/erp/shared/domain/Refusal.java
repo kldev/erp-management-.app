@@ -18,6 +18,6 @@ public record Refusal(String code, RefusalKind kind, List<FieldError> errors) {
 
     /** Invalid data is reported with all its errors at once. */
     public static Refusal invalidData(List<FieldError> errors) {
-        return new Refusal("general.invalid_data", RefusalKind.INVALID_DATA, errors);
+        return new Refusal(GeneralErrors.INVALID_DATA, RefusalKind.INVALID_DATA, errors);
     }
 }

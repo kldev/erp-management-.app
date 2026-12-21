@@ -3,6 +3,7 @@ package erp.accounts.adapter.web;
 import erp.accounts.application.ChangeOwnPassword;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.SignedIn;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +35,7 @@ class OwnPasswordController {
     /** The session that changes the password stays, the other sessions of the person end. */
     @PutMapping("/password")
     @SignedIn
+    @ApiResponse(responseCode = "204")
     ResponseEntity<Void> changePassword(
             @RequestBody ChangePasswordRequest body, HttpServletRequest request) {
         var result =

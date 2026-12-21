@@ -4,6 +4,7 @@ import erp.accounts.application.CreateAccount;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
 import erp.shared.domain.Permission;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.net.URI;
 import java.util.List;
@@ -38,6 +39,7 @@ class CreateAccountController {
 
     @PostMapping
     @RequirePermission(Permission.ACCOUNTS_MANAGE)
+    @ApiResponse(responseCode = "201", useReturnTypeSchema = true)
     ResponseEntity<CreatedResponse> create(@RequestBody CreateRequest request) {
         return Problems.respond(
                 createAccount.handle(

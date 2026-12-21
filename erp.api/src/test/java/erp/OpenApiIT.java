@@ -2,9 +2,14 @@ package erp;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import erp.shared.adapter.web.RefusalCodes;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 
 class OpenApiIT extends AccountsSupport {
 
@@ -28,16 +33,56 @@ class OpenApiIT extends AccountsSupport {
     void describesCodesAndErrors() throws Exception {
         var schemas = json(get("/v3/api-docs")).get("components").get("schemas");
 
-        assertThat(
-                        schemas.get("MeResponse")
-                                .get("properties")
-                                .get("permissions")
-                                .get("items")
-                                .get("enum")
-                                .size())
-                .isEqualTo(15);
+        assertThat(schemas.get("Permission").get("enum").size()).isEqualTo(15);
+        assertThat(schemas.get("Role").get("enum").size()).isEqualTo(6);
         assertThat(schemas.get("Problem").get("properties").has("errors")).isTrue();
         assertThat(json(get("/v3/api-docs")).get("paths").propertyNames())
                 .allMatch(path -> path.startsWith("/api/"));
+    }
+
+    /** Finds the classes by name, so a module that does not provide its codes fails here. */
+    @Test
+    void describesEveryRefusalCode() throws Exception {
+        var expected =
+                new ClassFileImporter()
+                                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                                .importPackages("erp")
+                                .stream()
+                                .filter(type -> type.getSimpleName().endsWith("Errors"))
+                                .flatMap(type -> RefusalCodes.of(type.reflect()).values().stream())
+                                .toList();
+
+        var described =
+                json(get("/v3/api-docs"))
+                        .get("components")
+                        .get("schemas")
+                        .get("RefusalCode")
+                        .get("enum")
+                        .valueStream()
+                        .map(JsonNode::asString)
+                        .toList();
+
+        assertThat(described).contains("general.invalid_data", "account.email_taken");
+        assertThat(described).containsExactlyInAnyOrderElementsOf(expected);
+    }
+
+    @Test
+    void describesStatusesAndRequiredFields() throws Exception {
+        var api = json(get("/v3/api-docs"));
+        var paths = api.get("paths");
+
+        assertThat(successOf(paths, "/api/accounts", "post")).containsExactly("201");
+        assertThat(successOf(paths, "/api/accounts", "get")).containsExactly("200");
+        assertThat(successOf(paths, "/api/auth/sign-in", "post")).containsExactly("204");
+        assertThat(successOf(paths, "/api/auth/sign-out", "post")).containsExactly("204");
+        assertThat(successOf(paths, "/api/auth/password", "put")).containsExactly("204");
+        assertThat(api.get("components").get("schemas").get("AccountResponse").get("required"))
+                .hasSize(7);
+    }
+
+    private static List<String> successOf(JsonNode paths, String path, String method) {
+        return paths.get(path).get(method).get("responses").propertyNames().stream()
+                .filter(status -> !status.equals("default"))
+                .toList();
     }
 }

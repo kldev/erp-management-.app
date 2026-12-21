@@ -7,6 +7,7 @@ import erp.shared.adapter.web.PublicEndpoint;
 import erp.shared.adapter.web.SignedIn;
 import erp.shared.domain.Result;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -46,6 +47,7 @@ class SignInController {
 
     @PostMapping("/sign-in")
     @PublicEndpoint
+    @ApiResponse(responseCode = "204")
     ResponseEntity<Void> signIn(@RequestBody SignInRequest request) {
         var result = signIn.handle(request.email(), request.password());
         var succeeded = result instanceof Result.Ok;
@@ -65,6 +67,7 @@ class SignInController {
 
     @PostMapping("/sign-out")
     @SignedIn
+    @ApiResponse(responseCode = "204")
     ResponseEntity<Void> signOut(HttpServletRequest request) {
         SessionCookie.read(request).ifPresent(sessions::end);
         return ResponseEntity.noContent()

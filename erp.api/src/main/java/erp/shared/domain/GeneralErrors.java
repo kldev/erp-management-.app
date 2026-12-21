@@ -13,6 +13,9 @@ public final class GeneralErrors {
     public static final Refusal STALE_VERSION =
             Refusal.of("general.stale_version", RefusalKind.CONFLICT);
 
+    /** Code of the whole answer, with the fields listed next to it. */
+    public static final String INVALID_DATA = "general.invalid_data";
+
     public static final String REQUIRED = "general.required";
     public static final String TOO_LONG = "general.too_long";
     public static final String INVALID_FORMAT = "general.invalid_format";
