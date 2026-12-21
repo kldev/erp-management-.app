@@ -14,6 +14,7 @@ import { Alert, AlertTitle } from "#/components/ui/alert";
 import { buttonVariants } from "#/components/ui/button";
 import { AccountAccess } from "#/features/accounts/AccountAccess";
 import { AccountDetailsForm } from "#/features/accounts/AccountDetailsForm";
+import { AccountPassword } from "#/features/accounts/AccountPassword";
 import { AccountRolesForm, OwnRoles } from "#/features/accounts/AccountRolesForm";
 import { AccountStatusMark } from "#/features/accounts/AccountStatusMark";
 import { accountQuery, isNextVersion, useIsChanging } from "#/features/accounts/accountQueries";
@@ -88,24 +89,21 @@ function AccountCard({ current, loading, onLoad }: CardProps) {
 		onStale: () => setStale(true),
 	};
 
+	const load = async () => {
+		const newest = await onLoad();
+		if (newest) {
+			setSeen(newest);
+			setStale(false);
+			setRolesTyped(false);
+			setLoads(loads + 1);
+		}
+		return newest !== undefined;
+	};
+
 	return (
 		// On a wide screen longer fields would only be harder to read.
 		<div className="grid max-w-268 gap-4">
-			{stale && (
-				<StaleNotice
-					typed={typed}
-					loading={loading}
-					onLoad={async () => {
-						const newest = await onLoad();
-						if (newest) {
-							setSeen(newest);
-							setStale(false);
-							setRolesTyped(false);
-							setLoads(loads + 1);
-						}
-					}}
-				/>
-			)}
+			{stale && <StaleNotice typed={typed} loading={loading} onLoad={load} />}
 			{own && (
 				<Alert role="note" className="bg-accent px-4 py-3">
 					<Info aria-hidden />
@@ -115,12 +113,9 @@ function AccountCard({ current, loading, onLoad }: CardProps) {
 					</AlertTitle>
 				</Alert>
 			)}
-			{/* Loaded data replaces everything entered, also when only the version is different. */}
-			<div
-				key={loads}
-				className="grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]"
-			>
-				<div className="grid min-w-0 gap-8">
+			<div className="grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+				{/* Loaded data replaces everything entered, also when only the version is different. */}
+				<div key={loads} className="grid min-w-0 gap-8">
 					<AccountDetailsForm {...part} account={seen} onTyping={setDetailsTyped} />
 					{own ? (
 						<OwnRoles roles={seen.roles} />
@@ -128,7 +123,21 @@ function AccountCard({ current, loading, onLoad }: CardProps) {
 						<AccountRolesForm {...part} account={seen} onTyping={setRolesTyped} />
 					)}
 				</div>
-				{own ? <OwnPassword /> : <AccountAccess {...part} account={seen} />}
+				{own ? (
+					<OwnPassword />
+				) : (
+					<div className="grid min-w-0 gap-8">
+						<AccountAccess {...part} account={seen} />
+						<AccountPassword
+							busy={part.busy}
+							onSaved={part.onSaved}
+							account={seen}
+							typed={typed}
+							loading={loading}
+							onLoad={load}
+						/>
+					</div>
+				)}
 			</div>
 		</div>
 	);

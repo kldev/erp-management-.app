@@ -5,6 +5,7 @@ import {
 	type ChangeAccountRequest,
 	type CreateAccountRequest,
 	Role,
+	type TemporaryPasswordRequest,
 } from "#/api/generated/models";
 import { pageSchema } from "#/api/page";
 import { refusalText } from "#/texts/refusals";
@@ -32,8 +33,12 @@ export const accountDetailsSchema = z.object({
 
 const rolesSchema = z.array(z.enum(Role)).min(1, refusalText("account.role_required"));
 
-export const newAccountSchema = accountDetailsSchema.extend({
+export const temporaryPasswordSchema = z.object({
 	temporaryPassword: z.string().min(1, required),
+});
+
+export const newAccountSchema = accountDetailsSchema.extend({
+	...temporaryPasswordSchema.shape,
 	roles: rolesSchema,
 }) satisfies z.ZodType<CreateAccountRequest>;
 
@@ -48,6 +53,10 @@ export const rolesChangeSchema = z.object({
 	roles: rolesSchema,
 	version: z.int(),
 }) satisfies z.ZodType<AccountRolesRequest>;
+
+export const passwordChangeSchema = temporaryPasswordSchema.extend({
+	version: z.int(),
+}) satisfies z.ZodType<TemporaryPasswordRequest>;
 
 export const statusChangeSchema = z.object({ status: z.enum(AccountStatus), version: z.int() });
 
