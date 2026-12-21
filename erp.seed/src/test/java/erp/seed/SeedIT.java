@@ -101,6 +101,8 @@ class SeedIT {
                 .containsExactly("System");
         assertThat(query("select from audit.change_log where operation = 'insert'"))
                 .hasSize(8 + 9 + 6 + 24);
+        assertThat(query("select distinct created_by_name, reason from app.stock_movement_list"))
+                .containsExactly("System|Opening stock");
     }
 
     @Test
@@ -114,7 +116,9 @@ class SeedIT {
                 update app.categories set name = 'Oświetlenie' where name = 'Lampy';
                 update app.categories set active = true where name = 'Dywany';
                 update app.products set sku = 'LAMPA', price = 139.99 where sku = 'LMP-001';
-                update app.products set name = 'Fotel', active = false where sku = 'KRZ-002'
+                update app.products set name = 'Fotel', active = false where sku = 'KRZ-002';
+                call app.stock_adjust(gen_random_uuid(), '00000000-0000-7000-8000-000000000302', -18, 'Sold');
+                call app.stock_adjust(gen_random_uuid(), '00000000-0000-7000-8000-000000000301', 7, 'Found')
                 """);
         var before = everything();
         var changes = query("select id from audit.change_log");
@@ -124,7 +128,9 @@ class SeedIT {
 
         assertThat(text(out))
                 .contains(
-                        "Accounts: 0 added, 8 already there", "Catalog: 0 added, 30 already there");
+                        "Accounts: 0 added, 8 already there",
+                        "Catalog: 0 added, 30 already there",
+                        "Stock: 0 added, 20 already there");
         assertThat(everything()).isEqualTo(before);
         assertThat(query("select id from audit.change_log")).isEqualTo(changes);
     }
@@ -160,6 +166,47 @@ class SeedIT {
                                 from app.product_list where sku = 'LMP-001'
                                 """))
                 .containsExactly("Lampa biurkowa|Lampy|129.99|PLN|80.00|PLN|standard|20|t");
+    }
+
+    @Test
+    void someGoodsAreInStockSomeAreLowAndSomeAreMissing() throws Exception {
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out)).contains("Stock: 20 added, 0 already there", "+ BIU-001 1250");
+        assertThat(query("select sku from app.product_list where stock = 0 order by sku"))
+                .containsExactly("DYW-004", "KRZ-004", "KSI-003", "LMP-001");
+        assertThat(
+                        query(
+                                """
+                                select sku, stock, low_stock_threshold from app.product_list
+                                where low_stock and stock > 0 order by sku
+                                """))
+                .containsExactly("BEZ-002|12|12", "BIU-003|45|80", "KRZ-002|2|3", "KSI-002|4|10");
+    }
+
+    @Test
+    void leavesTheStockThatSomebodyHasCounted() throws Exception {
+        execute(
+                """
+                call app.category_create('00000000-0000-7000-8000-000000000201', 'Lampy');
+                call app.product_create('00000000-0000-7000-8000-000000000302', 'LMP-002', 'Lampa', '',
+                    '00000000-0000-7000-8000-000000000201', 1, 'PLN', 1, 'PLN', 'zero', 0);
+                call app.stock_adjust(gen_random_uuid(), '00000000-0000-7000-8000-000000000302', 5, 'Count');
+                call app.stock_adjust(gen_random_uuid(), '00000000-0000-7000-8000-000000000302', -5, 'Sold');
+                call app.product_create(gen_random_uuid(), 'LMP-003', 'Mine', '',
+                    '00000000-0000-7000-8000-000000000201', 1, 'PLN', 1, 'PLN', 'zero', 0)
+                """);
+
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out)).contains("Stock: 18 added, 1 already there");
+        assertThat(
+                        query(
+                                """
+                                select sku, stock from app.product_list
+                                where sku in ('LMP-002', 'LMP-003') order by sku
+                                """))
+                .containsExactly("LMP-002|0", "LMP-003|0");
     }
 
     @Test
@@ -309,6 +356,8 @@ class SeedIT {
                 select accounts::text from app.accounts
                 union all select categories::text from app.categories
                 union all select products::text from app.products
+                union all select stock_items::text from app.stock_items
+                union all select stock_movements::text from app.stock_movements
                 order by 1
                 """);
     }
