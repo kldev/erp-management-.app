@@ -4,6 +4,7 @@ import static erp.shared.adapter.web.Changes.version;
 
 import erp.sales.application.ChangeCustomer;
 import erp.sales.domain.CustomerDetails;
+import erp.sales.domain.CustomerIdentity;
 import erp.shared.adapter.web.AddressBody;
 import erp.shared.adapter.web.Changes;
 import erp.shared.adapter.web.Changes.VersionResponse;
@@ -33,7 +34,7 @@ class CustomerDetailsController {
             @Schema(description = "A company or a private person") String kind,
             @Schema(
                             description = "Name of the company, or the first and last name",
-                            maxLength = CustomerDetails.MAX_NAME)
+                            maxLength = CustomerIdentity.MAX_NAME)
                     String name,
             @Schema(description = "Required for a company, null for a person")
                     TaxNumberBody taxNumber,

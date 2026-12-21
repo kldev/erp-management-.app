@@ -84,7 +84,17 @@ class CustomerIT extends AccountsSupport {
                     "address.country general.unknown_country"
                 };
         assertInvalid(call(key, "POST", "/api/customers", wrong.toString()), errors);
-        assertInvalid(call(key, "PUT", path(created(company())), wrong.toString()), errors);
+        var customer = path(created(company()));
+        assertInvalid(call(key, "PUT", customer, wrong.toString()), errors);
+        assertInvalid(
+                call(key, "PUT", customer + "/details", wrong.toString()),
+                "name general.too_long",
+                "taxNumber.number general.invalid_tax_number");
+        assertInvalid(
+                call(key, "PUT", customer + "/details", "{}"),
+                "version general.required",
+                "kind general.required",
+                "name general.required");
     }
 
     @Test
@@ -98,6 +108,18 @@ class CustomerIT extends AccountsSupport {
         assertInvalid(
                 call(key, "POST", "/api/customers", personWith.toString()),
                 "taxNumber.number customer.tax_number_not_allowed");
+
+        var details = path(created(company())) + "/details";
+        assertInvalid(
+                call(key, "PUT", details, companyWithout.put("version", 1).toString()),
+                "taxNumber.number customer.tax_number_required");
+        assertInvalid(
+                call(key, "PUT", details, personWith.put("version", 1).toString()),
+                "taxNumber.number customer.tax_number_not_allowed");
+        personWith.set("taxNumber", taxNumber("XX", "1"));
+        assertInvalid(
+                call(key, "PUT", details, personWith.put("kind", "company").toString()),
+                "taxNumber.country general.unknown_country");
     }
 
     /** Also the number of an inactive customer stays taken, however it is typed. */
@@ -113,8 +135,12 @@ class CustomerIT extends AccountsSupport {
                 call(key, "POST", "/api/customers", same.toString()),
                 409,
                 "customer.tax_number_taken");
-        assertRefused(
-                call(key, "PUT", path(second), same.toString()), 409, "customer.tax_number_taken");
+        for (var operation : List.of("", "/details")) {
+            assertRefused(
+                    call(key, "PUT", path(second) + operation, same.toString()),
+                    409,
+                    "customer.tax_number_taken");
+        }
     }
 
     @Test
@@ -188,6 +214,43 @@ class CustomerIT extends AccountsSupport {
                 .isEqualTo(piotr);
     }
 
+    /** A person and back, with everything else as it was. */
+    @Test
+    void changesWhoTheCustomerIs() throws Exception {
+        var customer = created(company());
+        var before = (ObjectNode) json(call(key, "GET", path(customer)));
+        var person =
+                "{\"version\":1,\"kind\":\"person\",\"name\":\" Jan Nowak \",\"taxNumber\":null}";
+
+        assertVersion(call(key, "PUT", path(customer) + "/details", person), 2);
+        // The same once more, with the version from before the change.
+        assertVersion(call(key, "PUT", path(customer) + "/details", person), 2);
+
+        var after = (ObjectNode) json(call(key, "GET", path(customer)));
+        assertThat(after.get("kind").asString()).isEqualTo("person");
+        assertThat(after.get("name").asString()).isEqualTo("Jan Nowak");
+        assertThat(after.get("taxNumber").isNull()).isTrue();
+        var changed = List.of("kind", "name", "taxNumber", "version");
+        assertThat(after.without(changed)).isEqualTo(before.deepCopy().without(changed));
+        assertThat(lastChange(customer))
+                .isEqualTo(
+                        """
+                        {"kind": {"new": "person", "old": "company"}, \
+                        "name": {"new": "Jan Nowak", "old": "Biuro Plus"}, \
+                        "tax_number": {"new": null, "old": "1234563218"}, \
+                        "tax_country": {"new": null, "old": "PL"}}\
+                        """);
+
+        var company =
+                """
+                {"version":2,"kind":"company","name":"Biuro Plus",
+                 "taxNumber":{"country":"PL","number":"PL 123-456-32-18"}}\
+                """;
+        assertVersion(call(key, "PUT", path(customer) + "/details", company), 3);
+        assertThat(((ObjectNode) json(call(key, "GET", path(customer)))).without("version"))
+                .isEqualTo(before.without("version"));
+    }
+
     @Test
     void aWrongPartIsRefused() throws Exception {
         var path = path(created(company()));
@@ -227,6 +290,7 @@ class CustomerIT extends AccountsSupport {
     @ParameterizedTest
     @CsvSource({
         "PUT, ''",
+        "PUT, /details",
         "PUT, /email",
         "PUT, /phone",
         "PUT, /address",
@@ -239,7 +303,12 @@ class CustomerIT extends AccountsSupport {
         ADMIN.sql("update app.customers set active = ?")
                 .param(!operation.equals("/activate"))
                 .update();
-        var other = company().put("version", 7).put("email", "inny@example.com").put("phone", "1");
+        var other =
+                company()
+                        .put("version", 7)
+                        .put("name", "Biuro Minus")
+                        .put("email", "inny@example.com")
+                        .put("phone", "1");
         other.set("address", address("Krótka 2", "80-001", "Gdańsk", "PL"));
         var body = other.toString();
 
@@ -335,7 +404,7 @@ class CustomerIT extends AccountsSupport {
         assertRefused(call(olga, "GET", path), 403, "general.not_allowed");
         for (var person : List.of(ewa, olga)) {
             assertRefused(call(person, "POST", "/api/customers", body), 403, "general.not_allowed");
-            for (var part : List.of("", "/email", "/phone", "/address")) {
+            for (var part : List.of("", "/details", "/email", "/phone", "/address")) {
                 assertRefused(call(person, "PUT", path + part, body), 403, "general.not_allowed");
             }
             for (var status : List.of("/deactivate", "/activate")) {
@@ -344,7 +413,9 @@ class CustomerIT extends AccountsSupport {
             }
         }
         assertRefused(call(null, "GET", path), 401, "general.not_signed_in");
-        assertRefused(call(null, "PUT", path + "/email", body), 401, "general.not_signed_in");
+        for (var part : List.of("/details", "/email")) {
+            assertRefused(call(null, "PUT", path + part, body), 401, "general.not_signed_in");
+        }
     }
 
     private static ObjectNode company() {

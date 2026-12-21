@@ -15,7 +15,6 @@ public record CustomerDetails(
         String phone,
         Address address) {
 
-    public static final int MAX_NAME = 200;
     public static final int MAX_PHONE = 30;
     private static final Pattern PHONE = Pattern.compile("[0-9 +()-]+");
 
@@ -30,11 +29,12 @@ public record CustomerDetails(
 
     /** The result is valid only when no check failed. */
     public static CustomerDetails check(Checks checks, Input input) {
-        var kind = CustomerKind.check(checks, "kind", input.kind()).orElse(null);
+        var identity =
+                CustomerIdentity.check(checks, input.kind(), input.name(), input.taxNumber());
         return new CustomerDetails(
-                kind,
-                checks.text("name", input.name(), MAX_NAME),
-                checkTaxNumber(checks, kind, input.taxNumber()),
+                identity.kind(),
+                identity.name(),
+                identity.taxNumber(),
                 checkEmail(checks, input.email()),
                 checkPhone(checks, input.phone()),
                 checkAddress(checks, input.address()));
@@ -54,6 +54,11 @@ public record CustomerDetails(
         return Address.check(checks, "address", address);
     }
 
+    CustomerDetails withIdentity(CustomerIdentity identity) {
+        return new CustomerDetails(
+                identity.kind(), identity.name(), identity.taxNumber(), email, phone, address);
+    }
+
     CustomerDetails withEmail(String newEmail) {
         return new CustomerDetails(kind, name, taxNumber, newEmail, phone, address);
     }
@@ -64,28 +69,6 @@ public record CustomerDetails(
 
     CustomerDetails withAddress(Address newAddress) {
         return new CustomerDetails(kind, name, taxNumber, email, phone, newAddress);
-    }
-
-    /** Without a known kind it is not clear whether the number is needed, so it is not checked. */
-    private static TaxNumber checkTaxNumber(
-            Checks checks, CustomerKind kind, TaxNumber.Input input) {
-        var missing = input == null || TaxNumber.withoutSeparators(input.number()).isEmpty();
-        return switch (kind) {
-            case COMPANY -> {
-                if (missing) {
-                    checks.add("taxNumber.number", SalesErrors.TAX_NUMBER_REQUIRED);
-                    yield null;
-                }
-                yield TaxNumber.check(checks, "taxNumber", input);
-            }
-            case PERSON -> {
-                if (!missing) {
-                    checks.add("taxNumber.number", SalesErrors.TAX_NUMBER_NOT_ALLOWED);
-                }
-                yield null;
-            }
-            case null -> null;
-        };
     }
 
     private static boolean isBlank(String text) {

@@ -23,6 +23,8 @@ public interface Customers {
 
     long saveDetails(Customer customer, long expectedVersion);
 
+    long saveIdentity(Customer customer, long expectedVersion);
+
     long saveEmail(Customer customer, long expectedVersion);
 
     long savePhone(Customer customer, long expectedVersion);

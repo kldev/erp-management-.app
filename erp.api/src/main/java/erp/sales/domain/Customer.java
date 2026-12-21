@@ -18,6 +18,10 @@ public record Customer(UUID id, CustomerDetails details, boolean active, long ve
         return Result.ok(new Customer(id, newDetails, active, version));
     }
 
+    public Result<Customer> changeIdentity(CustomerIdentity identity) {
+        return change(details.withIdentity(identity));
+    }
+
     public Result<Customer> changeEmail(String email) {
         return change(details.withEmail(email));
     }

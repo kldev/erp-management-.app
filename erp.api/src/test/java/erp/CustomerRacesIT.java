@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
+import tools.jackson.databind.JsonNode;
 
 class CustomerRacesIT extends AccountsSupport {
 
@@ -55,6 +56,46 @@ class CustomerRacesIT extends AccountsSupport {
 
         assertOneWon(responses, 200, "general.stale_version");
         assertThat(json(call(piotr, "GET", path)).get("version").asLong()).isEqualTo(2);
+    }
+
+    /** Two companies cannot take the same number either, when both change at once. */
+    @RepeatedTest(5)
+    void twoCustomersTakeTheSameTaxNumber() throws Exception {
+        var first = json(call(piotr, "POST", "/api/customers", company("0001000114")));
+        var second = json(call(piotr, "POST", "/api/customers", company("0001000226")));
+        var body =
+                """
+                {"version":1,"kind":"company","name":"Biuro",
+                 "taxNumber":{"country":"PL","number":"1234563218"}}\
+                """;
+
+        var responses =
+                together(
+                        () -> call(piotr, "PUT", details(first), body),
+                        () -> call(adam, "PUT", details(second), body));
+
+        assertOneWon(responses, 200, "customer.tax_number_taken");
+    }
+
+    @RepeatedTest(5)
+    void twoPeopleChangeTheDetailsFromTheSameVersion() throws Exception {
+        var created = json(call(piotr, "POST", "/api/customers", company("1234563218")));
+
+        var responses =
+                together(
+                        () -> call(piotr, "PUT", details(created), person("Jan")),
+                        () -> call(adam, "PUT", details(created), person("Ewa")));
+
+        assertOneWon(responses, 200, "general.stale_version");
+    }
+
+    private static String details(JsonNode customer) {
+        return "/api/customers/" + customer.get("id").asString() + "/details";
+    }
+
+    private static String person(String name) {
+        return "{\"version\":1,\"kind\":\"person\",\"name\":\"%s\",\"taxNumber\":null}"
+                .formatted(name);
     }
 
     private static String company(String taxNumber) {

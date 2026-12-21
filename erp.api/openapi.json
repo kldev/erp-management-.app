@@ -1108,6 +1108,56 @@
         "tags" : [ "customers" ]
       }
     },
+    "/api/customers/{id}/details" : {
+      "put" : {
+        "description" : "Documents already sent keep the old ones. Requires `customers.manage`.",
+        "operationId" : "changeCustomerDetails",
+        "parameters" : [ {
+          "description" : "Customer to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeCustomerDetailsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Change the kind, the name and the tax number of a customer",
+        "tags" : [ "customers" ]
+      }
+    },
     "/api/customers/{id}/email" : {
       "put" : {
         "description" : "An empty text removes it. Requires `customers.manage`.",
@@ -1803,6 +1853,34 @@
           }
         },
         "required" : [ "address", "version" ]
+      },
+      "ChangeCustomerDetailsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "$ref" : "#/components/schemas/CustomerKind",
+            "description" : "A company or a private person"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name of the company, or the first and last name",
+            "maxLength" : 200
+          },
+          "taxNumber" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TaxNumberBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Required for a company, null for a person"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "kind", "name", "taxNumber", "version" ]
       },
       "ChangeCustomerEmailRequest" : {
         "type" : "object",

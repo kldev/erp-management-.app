@@ -84,6 +84,19 @@ class DbCustomers implements Customers {
     }
 
     @Override
+    public long saveIdentity(Customer customer, long expectedVersion) {
+        var details = customer.details();
+        return newVersion(
+                "call app.customer_change_details(?, ?, ?, ?, ?, ?)",
+                customer.id(),
+                expectedVersion,
+                details.kind().code(),
+                details.name(),
+                taxCountry(details),
+                taxNumber(details));
+    }
+
+    @Override
     public long saveEmail(Customer customer, long expectedVersion) {
         return newVersion(
                 "call app.customer_change_email(?, ?, ?)",

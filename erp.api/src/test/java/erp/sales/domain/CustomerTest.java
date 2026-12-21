@@ -155,6 +155,25 @@ class CustomerTest {
     }
 
     @Test
+    void theIdentityChangesAlone() {
+        var details = office.details();
+        var person = CustomerIdentity.check(checks, "person", " Jan Nowak ", null);
+        var same = CustomerIdentity.check(checks, "company", "Biuro Plus", TAX_NUMBER);
+
+        assertThat(checks.failed()).isFalse();
+        assertThat(value(office.changeIdentity(person)).details())
+                .isEqualTo(
+                        new CustomerDetails(
+                                CustomerKind.PERSON,
+                                "Jan Nowak",
+                                null,
+                                details.email(),
+                                details.phone(),
+                                details.address()));
+        assertThat(office.changeIdentity(same)).isEqualTo(Result.ok(office));
+    }
+
+    @Test
     void theContactAndTheAddressChangeAlone() {
         var details = office.details();
         var address = new Address("Krótka 2", "80-001", "Gdańsk", CountryCode.POLAND);
