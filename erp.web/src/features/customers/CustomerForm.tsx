@@ -54,6 +54,7 @@ type Props = {
 	refused: Partial<Record<(typeof FIELDS)[number], string>>;
 };
 
+/** Without the contact, which has windows of its own on the page of a customer. */
 export function CustomerFields({ form, refused }: Props) {
 	/** Most companies have the tax number of the country of their address. A number already typed keeps its own. */
 	const changeCountry = (country: CountryCode) => {
@@ -172,37 +173,45 @@ export function CustomerFields({ form, refused }: Props) {
 					/>
 				)}
 			</form.Field>
-			<form.Field name="email">
-				{({ state, handleChange }) => (
-					<TextField
-						label="E-mail"
-						name="email"
-						hint="Optional"
-						inputMode="email"
-						autoComplete="off"
-						spellCheck={false}
-						value={state.value}
-						onChange={(event) => handleChange(event.target.value)}
-						error={state.meta.errors[0]?.message ?? refused.email}
-					/>
-				)}
-			</form.Field>
-			<form.Field name="phone">
-				{({ state, handleChange }) => (
-					<TextField
-						label="Phone"
-						name="phone"
-						hint="Optional. Digits, spaces and + - ( )"
-						inputMode="tel"
-						autoComplete="off"
-						value={state.value}
-						onChange={(event) => handleChange(event.target.value)}
-						error={state.meta.errors[0]?.message ?? refused.phone}
-					/>
-				)}
-			</form.Field>
 		</>
 	);
 }
+
+export function CustomerContactFields({ form, refused }: Props) {
+	return CONTACT_PARTS.map((part) => (
+		<form.Field key={part} name={part}>
+			{({ state, handleChange }) => (
+				<TextField
+					{...CONTACT_FIELDS[part]}
+					name={part}
+					value={state.value}
+					onChange={(event) => handleChange(event.target.value)}
+					error={state.meta.errors[0]?.message ?? refused[part]}
+				/>
+			)}
+		</form.Field>
+	));
+}
+
+const CONTACT_PARTS = ["email", "phone"] as const;
+
+export type ContactPart = (typeof CONTACT_PARTS)[number];
+
+/** The same in the window of a new customer and in the window of a change. */
+export const CONTACT_FIELDS = {
+	email: {
+		label: "E-mail",
+		hint: "Optional",
+		inputMode: "email",
+		autoComplete: "off",
+		spellCheck: false,
+	},
+	phone: {
+		label: "Phone",
+		hint: "Optional. Digits, spaces and + - ( )",
+		inputMode: "tel",
+		autoComplete: "off",
+	},
+} as const;
 
 const KIND_OPTIONS = Object.entries(CUSTOMER_KIND_NAMES).map(([value, name]) => ({ value, name }));

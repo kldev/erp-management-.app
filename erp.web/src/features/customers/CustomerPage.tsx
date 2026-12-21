@@ -9,6 +9,7 @@ import { NotFoundPage } from "#/components/NotFoundPage";
 import { Page } from "#/components/Page";
 import { StaleNotice } from "#/components/StaleNotice";
 import { useCan } from "#/features/auth/authQueries";
+import { CustomerContact } from "#/features/customers/CustomerContact";
 import { CustomerDetails } from "#/features/customers/CustomerDetails";
 import { CustomerDetailsForm } from "#/features/customers/CustomerDetailsForm";
 import { CustomerStatus } from "#/features/customers/CustomerStatus";
@@ -57,17 +58,17 @@ type CardProps = {
 	onLoad: () => Promise<CustomerResponse | undefined>;
 };
 
-/** What both parts of the card get. */
+/** What the parts of the card get. */
 export type CustomerPartProps = {
 	/** The data the person has seen. The version goes back with the change. */
 	customer: CustomerResponse;
-	/** The other part is saving. */
+	/** Another part is saving. */
 	busy: boolean;
 	onSaved: (change: Partial<CustomerResponse>, version: number) => void;
 	onStale: () => void;
 };
 
-/** The details and the status save on their own, but share one version. */
+/** The details, the contact and the status save on their own, but share one version. */
 function CustomerCard({ current, loading, onLoad }: CardProps) {
 	const [typed, setTyped] = useState(false);
 	const { seen, stale, loads, load, onSaved, onStale } = useSeen({ current, typed, onLoad });
@@ -77,7 +78,10 @@ function CustomerCard({ current, loading, onLoad }: CardProps) {
 		<div className="grid gap-4">
 			{stale && <StaleNotice typed={typed} loading={loading} onLoad={load} />}
 			<div className={COLUMNS}>
-				<CustomerDetailsForm key={loads} {...part} onTyping={setTyped} />
+				<div className="grid gap-8">
+					<CustomerDetailsForm key={loads} {...part} onTyping={setTyped} />
+					<CustomerContact customer={seen} busy={busy} onSaved={onSaved} onRead={onLoad} />
+				</div>
 				<CustomerStatus {...part} />
 			</div>
 		</div>

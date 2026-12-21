@@ -4,6 +4,8 @@ import { activeChangeSchema } from "#/api/activeChange";
 import {
 	activateCustomer,
 	changeCustomer,
+	changeCustomerEmail,
+	changeCustomerPhone,
 	createCustomer,
 	deactivateCustomer,
 	getCustomer,
@@ -12,8 +14,10 @@ import {
 import { pageParams } from "#/api/page";
 import {
 	customerChangeSchema,
+	customerEmailChangeSchema,
 	customerFiltersSchema,
 	customerIdSchema,
+	customerPhoneChangeSchema,
 	customerSchema,
 } from "#/features/customers/schemas";
 
@@ -39,6 +43,14 @@ export const getCustomerFn = createServerFn({ method: "GET" })
 export const changeCustomerFn = createServerFn({ method: "POST" })
 	.validator(z.object({ id: customerIdSchema, body: customerChangeSchema }))
 	.handler(({ data: { id, body } }) => changeCustomer(id, body));
+
+export const changeCustomerEmailFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: customerIdSchema, body: customerEmailChangeSchema }))
+	.handler(({ data: { id, body } }) => changeCustomerEmail(id, body));
+
+export const changeCustomerPhoneFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: customerIdSchema, body: customerPhoneChangeSchema }))
+	.handler(({ data: { id, body } }) => changeCustomerPhone(id, body));
 
 export const changeCustomerActiveFn = createServerFn({ method: "POST" })
 	.validator(z.object({ id: customerIdSchema, body: activeChangeSchema }))
