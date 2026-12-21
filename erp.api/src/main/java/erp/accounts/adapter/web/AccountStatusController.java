@@ -1,10 +1,10 @@
 package erp.accounts.adapter.web;
 
-import static erp.accounts.adapter.web.AccountResponses.version;
+import static erp.shared.adapter.web.Changes.version;
 
-import erp.accounts.adapter.web.AccountResponses.VersionRequest;
-import erp.accounts.adapter.web.AccountResponses.VersionResponse;
 import erp.accounts.application.ChangeAccountStatus;
+import erp.shared.adapter.web.Changes.VersionRequest;
+import erp.shared.adapter.web.Changes.VersionResponse;
 import erp.shared.adapter.web.RequirePermission;
 import erp.shared.domain.Permission;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,14 +29,14 @@ class AccountStatusController {
 
     @PostMapping("/{id}/block")
     @RequirePermission(Permission.ACCOUNTS_MANAGE)
-    ResponseEntity<VersionResponse> block(
+    ResponseEntity<VersionResponse> blockAccount(
             @PathVariable UUID id, @RequestBody VersionRequest request) {
         return version(changeAccountStatus.block(id, request.version()));
     }
 
     @PostMapping("/{id}/unblock")
     @RequirePermission(Permission.ACCOUNTS_MANAGE)
-    ResponseEntity<VersionResponse> unblock(
+    ResponseEntity<VersionResponse> unblockAccount(
             @PathVariable UUID id, @RequestBody VersionRequest request) {
         return version(changeAccountStatus.unblock(id, request.version()));
     }

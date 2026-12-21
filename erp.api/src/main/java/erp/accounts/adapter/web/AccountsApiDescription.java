@@ -41,7 +41,11 @@ class AccountsApiDescription {
 
             property(api, "MeResponse", "permissions", listOf("Permission"));
             for (var schema :
-                    List.of("MeResponse", "AccountResponse", "CreateRequest", "RolesRequest")) {
+                    List.of(
+                            "MeResponse",
+                            "AccountResponse",
+                            "CreateAccountRequest",
+                            "AccountRolesRequest")) {
                 property(api, schema, "roles", listOf("Role"));
             }
             property(api, "AccountResponse", "status", reference("AccountStatus"));

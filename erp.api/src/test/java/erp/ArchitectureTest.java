@@ -42,6 +42,8 @@ class ArchitectureTest {
         "MODULES_HAVE_NO_CYCLES, stock.application.UsesOrdersInside",
         "REPOSITORIES_CANNOT_SAVE, orders.adapter.db.SavingRepository",
         "ENDPOINTS_SAY_WHO_MAY_CALL_THEM, orders.adapter.web.UnmarkedEndpoint",
+        "API_NAMES_ARE_UNIQUE, stock.adapter.web.RepeatedNames.open",
+        "API_NAMES_ARE_UNIQUE, stock.adapter.web.RepeatedNames$ChangeRequest",
     })
     void brokenCodeIsFound(ArchitectureRules rule, String brokenClass) {
         var broken = new ClassFileImporter().importPackages("broken");

@@ -6,6 +6,7 @@ import erp.probe.application.ProbeStock;
 import erp.probe.domain.ProbeDocument;
 import erp.probe.domain.ProbeStatus;
 import erp.probe.domain.StockLine;
+import erp.shared.adapter.web.Changes.VersionResponse;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.PublicEndpoint;
 import erp.shared.application.Chunk;
@@ -42,8 +43,6 @@ class ProbeController {
     record IssueLine(@NotBlank String product, @NotNull @Positive Integer quantity) {}
 
     record IssueRequest(@NotEmpty List<@Valid IssueLine> lines) {}
-
-    record VersionResponse(long version) {}
 
     private final ChangeProbeDocument change;
     private final ProbeDocuments documents;

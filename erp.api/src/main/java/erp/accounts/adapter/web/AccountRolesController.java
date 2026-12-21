@@ -1,9 +1,9 @@
 package erp.accounts.adapter.web;
 
-import static erp.accounts.adapter.web.AccountResponses.version;
+import static erp.shared.adapter.web.Changes.version;
 
-import erp.accounts.adapter.web.AccountResponses.VersionResponse;
 import erp.accounts.application.ChangeAccountRoles;
+import erp.shared.adapter.web.Changes.VersionResponse;
 import erp.shared.adapter.web.RequirePermission;
 import erp.shared.domain.Permission;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 class AccountRolesController {
 
     /** The whole set of roles, not a change of one. */
-    record RolesRequest(Long version, List<String> roles) {}
+    record AccountRolesRequest(Long version, List<String> roles) {}
 
     private final ChangeAccountRoles changeAccountRoles;
 
@@ -32,8 +32,8 @@ class AccountRolesController {
 
     @PutMapping("/{id}/roles")
     @RequirePermission(Permission.ACCOUNTS_MANAGE)
-    ResponseEntity<VersionResponse> changeRoles(
-            @PathVariable UUID id, @RequestBody RolesRequest request) {
+    ResponseEntity<VersionResponse> changeAccountRoles(
+            @PathVariable UUID id, @RequestBody AccountRolesRequest request) {
         return version(changeAccountRoles.handle(id, request.version(), request.roles()));
     }
 }

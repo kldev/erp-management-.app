@@ -1,6 +1,5 @@
 package erp.accounts.adapter.web;
 
-import erp.accounts.adapter.web.AccountResponses.AccountResponse;
 import erp.accounts.application.Accounts;
 import erp.accounts.domain.Account;
 import erp.accounts.domain.AccountErrors;
@@ -37,7 +36,7 @@ class AccountReadController {
 
     @GetMapping
     @RequirePermission(Permission.ACCOUNTS_MANAGE)
-    ResponseEntity<Chunk<AccountResponse>> list(
+    ResponseEntity<Chunk<AccountResponse>> listAccounts(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String role,
@@ -52,7 +51,7 @@ class AccountReadController {
 
     @GetMapping("/{id}")
     @RequirePermission(Permission.ACCOUNTS_MANAGE)
-    ResponseEntity<AccountResponse> get(@PathVariable UUID id) {
+    ResponseEntity<AccountResponse> getAccount(@PathVariable UUID id) {
         Result<Account> found =
                 accounts.find(id)
                         .map(Result::ok)

@@ -1,9 +1,9 @@
 package erp.accounts.adapter.web;
 
-import static erp.accounts.adapter.web.AccountResponses.version;
+import static erp.shared.adapter.web.Changes.version;
 
-import erp.accounts.adapter.web.AccountResponses.VersionResponse;
 import erp.accounts.application.GiveTemporaryPassword;
+import erp.shared.adapter.web.Changes.VersionResponse;
 import erp.shared.adapter.web.RequirePermission;
 import erp.shared.domain.Permission;
 import io.swagger.v3.oas.annotations.tags.Tag;

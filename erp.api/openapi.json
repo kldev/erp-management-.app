@@ -10,7 +10,7 @@
   "paths" : {
     "/api/accounts" : {
       "get" : {
-        "operationId" : "list",
+        "operationId" : "listAccounts",
         "parameters" : [ {
           "in" : "query",
           "name" : "search",
@@ -80,12 +80,12 @@
         "tags" : [ "accounts" ]
       },
       "post" : {
-        "operationId" : "create",
+        "operationId" : "createAccount",
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/CreateRequest"
+                "$ref" : "#/components/schemas/CreateAccountRequest"
               }
             }
           },
@@ -118,7 +118,7 @@
     },
     "/api/accounts/{id}" : {
       "get" : {
-        "operationId" : "get",
+        "operationId" : "getAccount",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -153,7 +153,7 @@
         "tags" : [ "accounts" ]
       },
       "put" : {
-        "operationId" : "change",
+        "operationId" : "changeAccount",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -167,7 +167,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ChangeRequest"
+                "$ref" : "#/components/schemas/ChangeAccountRequest"
               }
             }
           },
@@ -200,7 +200,7 @@
     },
     "/api/accounts/{id}/block" : {
       "post" : {
-        "operationId" : "block",
+        "operationId" : "blockAccount",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -247,7 +247,7 @@
     },
     "/api/accounts/{id}/roles" : {
       "put" : {
-        "operationId" : "changeRoles",
+        "operationId" : "changeAccountRoles",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -261,7 +261,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/RolesRequest"
+                "$ref" : "#/components/schemas/AccountRolesRequest"
               }
             }
           },
@@ -341,7 +341,7 @@
     },
     "/api/accounts/{id}/unblock" : {
       "post" : {
-        "operationId" : "unblock",
+        "operationId" : "unblockAccount",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -532,23 +532,27 @@
         },
         "required" : [ "email", "id", "mustChangePassword", "name", "roles", "status", "version" ]
       },
+      "AccountRolesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Role"
+            }
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "roles", "version" ]
+      },
       "AccountStatus" : {
         "type" : "string",
         "enum" : [ "active", "blocked" ]
       },
-      "ChangePasswordRequest" : {
-        "type" : "object",
-        "properties" : {
-          "currentPassword" : {
-            "type" : "string"
-          },
-          "newPassword" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "currentPassword", "newPassword" ]
-      },
-      "ChangeRequest" : {
+      "ChangeAccountRequest" : {
         "type" : "object",
         "properties" : {
           "email" : {
@@ -563,6 +567,18 @@
           }
         },
         "required" : [ "email", "name", "version" ]
+      },
+      "ChangePasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "currentPassword" : {
+            "type" : "string"
+          },
+          "newPassword" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "currentPassword", "newPassword" ]
       },
       "ChunkAccountResponse" : {
         "type" : "object",
@@ -579,7 +595,7 @@
         },
         "required" : [ "hasMore", "items" ]
       },
-      "CreateRequest" : {
+      "CreateAccountRequest" : {
         "type" : "object",
         "properties" : {
           "email" : {
@@ -688,22 +704,6 @@
       "Role" : {
         "type" : "string",
         "enum" : [ "administrator", "sales", "warehouse", "purchasing", "finance", "hr" ]
-      },
-      "RolesRequest" : {
-        "type" : "object",
-        "properties" : {
-          "roles" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Role"
-            }
-          },
-          "version" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        },
-        "required" : [ "roles", "version" ]
       },
       "SignInRequest" : {
         "type" : "object",

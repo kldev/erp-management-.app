@@ -1,9 +1,9 @@
 package erp.accounts.adapter.web;
 
-import static erp.accounts.adapter.web.AccountResponses.version;
+import static erp.shared.adapter.web.Changes.version;
 
-import erp.accounts.adapter.web.AccountResponses.VersionResponse;
 import erp.accounts.application.ChangeAccountDetails;
+import erp.shared.adapter.web.Changes.VersionResponse;
 import erp.shared.adapter.web.RequirePermission;
 import erp.shared.domain.Permission;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "accounts")
 class AccountDetailsController {
 
-    record ChangeRequest(Long version, String email, String name) {}
+    record ChangeAccountRequest(Long version, String email, String name) {}
 
     private final ChangeAccountDetails changeAccountDetails;
 
@@ -30,8 +30,8 @@ class AccountDetailsController {
 
     @PutMapping("/{id}")
     @RequirePermission(Permission.ACCOUNTS_MANAGE)
-    ResponseEntity<VersionResponse> change(
-            @PathVariable UUID id, @RequestBody ChangeRequest request) {
+    ResponseEntity<VersionResponse> changeAccount(
+            @PathVariable UUID id, @RequestBody ChangeAccountRequest request) {
         return version(
                 changeAccountDetails.handle(
                         id, request.version(), request.email(), request.name()));

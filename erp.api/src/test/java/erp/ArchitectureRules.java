@@ -10,6 +10,11 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 /** The onion inside a module and the borders between modules, for any root package. */
@@ -124,6 +129,16 @@ enum ArchitectureRules {
                     .orShould()
                     .beAnnotatedWith("erp.shared.adapter.web.RequirePermission");
         }
+    },
+    /** The API description knows only simple names, so a repeated one replaces the other. */
+    API_NAMES_ARE_UNIQUE {
+        @Override
+        ArchRule in(String root) {
+            return classes()
+                    .that()
+                    .resideInAPackage(root + "..adapter.web..")
+                    .should(haveUniqueApiNames());
+        }
     };
 
     abstract ArchRule in(String root);
@@ -144,6 +159,46 @@ enum ArchitectureRules {
                                 SimpleConditionEvent.violated(source, dependency.getDescription()));
                     }
                 }
+            }
+        };
+    }
+
+    /** Names of records and of endpoint methods, collected from all modules. */
+    private static ArchCondition<JavaClass> haveUniqueApiNames() {
+        return new ArchCondition<>("have names not repeated in the API") {
+            private final Map<String, Set<String>> owners = new HashMap<>();
+
+            @Override
+            public void init(Collection<JavaClass> all) {
+                all.forEach(type ->
+                        namesOf(type)
+                                .forEach((owner, name) ->
+                                        owners.computeIfAbsent(name, _ -> new TreeSet<>())
+                                                .add(owner)));
+            }
+
+            @Override
+            public void check(JavaClass type, ConditionEvents events) {
+                namesOf(type).values().stream()
+                        .filter(name -> owners.get(name).size() > 1)
+                        .forEach(name ->
+                                events.add(
+                                        SimpleConditionEvent.violated(
+                                                type, name + " is used by " + owners.get(name))));
+            }
+
+            private Map<String, String> namesOf(JavaClass type) {
+                var names = new HashMap<String, String>();
+                if (type.isRecord()) {
+                    names.put(type.getName(), "Schema " + type.getSimpleName());
+                }
+                type.getMethods().stream()
+                        .filter(method -> method.isMetaAnnotatedWith(RequestMapping.class))
+                        .forEach(method ->
+                                names.put(
+                                        type.getName() + "." + method.getName(),
+                                        "Operation " + method.getName()));
+                return names;
             }
         };
     }
