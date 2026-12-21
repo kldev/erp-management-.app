@@ -7,6 +7,7 @@ import static erp.shared.adapter.web.ApiDescription.reference;
 
 import erp.sales.domain.CustomerKind;
 import erp.sales.domain.OrderErrors;
+import erp.sales.domain.OrderStatus;
 import erp.sales.domain.SalesErrors;
 import erp.shared.adapter.web.RefusalCodes;
 import erp.shared.domain.CountryCode;
@@ -38,6 +39,14 @@ class SalesApiDescription {
                     api,
                     "CustomerKind",
                     Arrays.stream(CustomerKind.values()).map(CustomerKind::code).toList());
+
+            addCodes(
+                    api,
+                    "OrderStatus",
+                    Arrays.stream(OrderStatus.values()).map(OrderStatus::code).toList());
+            property(api, "OrderSummaryResponse", "status", reference("OrderStatus"));
+            property(api, "OrderResponse", "status", reference("OrderStatus"));
+            property(api, "OrderLineResponse", "vatCategory", reference("VatCategory"));
 
             property(api, "AddressBody", "country", reference("CountryCode"));
             property(api, "TaxNumberBody", "country", reference("CountryCode"));

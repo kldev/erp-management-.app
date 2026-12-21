@@ -8,6 +8,7 @@ import erp.sales.domain.Order;
 import erp.sales.domain.OrderLine;
 import erp.sales.domain.OrderStatus;
 import erp.shared.application.Actor;
+import erp.shared.application.Chunk;
 import erp.shared.domain.Address;
 import erp.shared.domain.CountryCode;
 import erp.shared.domain.Currency;
@@ -18,8 +19,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -55,6 +59,35 @@ class DbOrders implements Orders {
     }
 
     @Override
+    public Optional<Order> find(UUID id) {
+        return rows.findById(id).map(this::toDomain);
+    }
+
+    @Override
+    public Optional<Shown> show(UUID id) {
+        return rows.findById(id)
+                .map(row ->
+                        new Shown(
+                                toDomain(row),
+                                row.customerName,
+                                new Money(row.netTotal, Currency.valueOf(row.currency)),
+                                row.createdAt,
+                                row.createdByName,
+                                row.shippedAt,
+                                row.deliveredAt,
+                                row.cancelledAt));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Chunk<Summary> list(Filter filter, int page, int size) {
+        var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        var slice = rows.findBy(OrderListView.matching(filter), query -> query.slice(pageable));
+        return new Chunk<>(
+                slice.getContent().stream().map(DbOrders::toSummary).toList(), slice.hasNext());
+    }
+
+    @Override
     public Optional<Order> findByRequestKey(UUID requestKey) {
         return rows.findByCreatedByAndRequestKey(Actor.current().id(), requestKey)
                 .map(this::toDomain);
@@ -79,6 +112,37 @@ class DbOrders implements Orders {
                         toJson(order.lines()))
                 .query(String.class)
                 .single();
+    }
+
+    @Override
+    public long saveShipped(Order order, long expectedVersion) {
+        return newVersion("call app.order_ship(?, ?)", order.id(), expectedVersion);
+    }
+
+    @Override
+    public long saveDelivered(Order order, long expectedVersion) {
+        return newVersion("call app.order_deliver(?, ?)", order.id(), expectedVersion);
+    }
+
+    @Override
+    public long saveCancelled(Order order, long expectedVersion) {
+        return newVersion("call app.order_cancel(?, ?)", order.id(), expectedVersion);
+    }
+
+    /** Procedures take the expected version and give back the new one in the same parameter. */
+    private long newVersion(String call, Object... parameters) {
+        return db.sql(call).params(parameters).query(Long.class).single();
+    }
+
+    private static Summary toSummary(OrderListRow row) {
+        return new Summary(
+                row.id,
+                row.number,
+                row.createdAt,
+                row.customerId,
+                row.customerName,
+                OrderStatus.of(row.status).orElseThrow(),
+                new Money(row.netTotal, Currency.valueOf(row.currency)));
     }
 
     private static String toJson(List<OrderLine> lines) {
