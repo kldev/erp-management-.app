@@ -8,6 +8,7 @@
 export * from './accountResponse.ts';
 export * from './accountRolesRequest.ts';
 export * from './accountStatus.ts';
+export * from './adjustStockRequest.ts';
 export * from './categoryResponse.ts';
 export * from './changeAccountRequest.ts';
 export * from './changePasswordRequest.ts';
@@ -31,6 +32,7 @@ export * from './refusalCode.ts';
 export * from './renameCategoryRequest.ts';
 export * from './role.ts';
 export * from './signInRequest.ts';
+export * from './stockAdjustedResponse.ts';
 export * from './temporaryPasswordRequest.ts';
 export * from './vatCategory.ts';
 export * from './versionRequest.ts';

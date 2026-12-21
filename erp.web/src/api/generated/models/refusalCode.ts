@@ -35,5 +35,7 @@ export const RefusalCode = {
   generalunknown_reference: 'general.unknown_reference',
   productcategory_inactive: 'product.category_inactive',
   productsku_taken: 'product.sku_taken',
+  stocknot_enough: 'stock.not_enough',
+  stockreason_required: 'stock.reason_required',
   taxunknown_category: 'tax.unknown_category',
 } as const;

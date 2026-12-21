@@ -1058,6 +1058,56 @@
         "summary" : "Deactivate a product",
         "tags" : [ "catalog" ]
       }
+    },
+    "/api/stock/{productId}/adjustments" : {
+      "post" : {
+        "description" : "Sent twice, it changes the stock twice. Requires `stock.adjust`.",
+        "operationId" : "adjustStock",
+        "parameters" : [ {
+          "description" : "Product to adjust, also an inactive one",
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdjustStockRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockAdjustedResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Adjust the stock of a product",
+        "tags" : [ "inventory" ]
+      }
     }
   },
   "components" : {
@@ -1122,6 +1172,24 @@
       "AccountStatus" : {
         "type" : "string",
         "enum" : [ "active", "blocked" ]
+      },
+      "AdjustStockRequest" : {
+        "type" : "object",
+        "properties" : {
+          "change" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Difference in pieces, below zero when they are missing, never zero",
+            "maximum" : 1000000,
+            "minimum" : -1000000
+          },
+          "reason" : {
+            "type" : "string",
+            "description" : "Why the stock is different, in one line",
+            "maxLength" : 200
+          }
+        },
+        "required" : [ "change", "reason" ]
       },
       "CategoryResponse" : {
         "type" : "object",
@@ -1527,7 +1595,7 @@
       },
       "RefusalCode" : {
         "type" : "string",
-        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_reference", "product.category_inactive", "product.sku_taken", "tax.unknown_category" ]
+        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_reference", "product.category_inactive", "product.sku_taken", "stock.not_enough", "stock.reason_required", "tax.unknown_category" ]
       },
       "RenameCategoryRequest" : {
         "type" : "object",
@@ -1562,6 +1630,17 @@
           }
         },
         "required" : [ "email", "password" ]
+      },
+      "StockAdjustedResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the movement"
+          }
+        },
+        "required" : [ "id" ]
       },
       "TemporaryPasswordRequest" : {
         "type" : "object",

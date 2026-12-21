@@ -15,6 +15,6 @@ class ProbeDatabaseRefusals {
 
     @Bean
     DatabaseRefusal probeNotEnough() {
-        return DatabaseRefusal.forState("ER003", ProbeErrors.NOT_ENOUGH);
+        return DatabaseRefusal.forState("ER903", ProbeErrors.NOT_ENOUGH);
     }
 }

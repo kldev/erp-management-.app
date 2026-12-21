@@ -18,7 +18,7 @@ begin
         left join app.probe_stock stock using (product)
         where coalesce(stock.quantity, 0) < wanted.quantity
     ) then
-        raise exception 'Not enough stock' using errcode = 'ER003';
+        raise exception 'Not enough stock' using errcode = 'ER903';
     end if;
 
     update app.probe_stock stock
