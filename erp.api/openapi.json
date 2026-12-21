@@ -1258,6 +1258,96 @@
         "tags" : [ "customers" ]
       }
     },
+    "/api/orders" : {
+      "post" : {
+        "description" : "Takes the goods from stock at once, all of them or none. The same request sent again with the same key gives the same answer and creates nothing. Requires `orders.manage`.",
+        "operationId" : "createOrder",
+        "parameters" : [ {
+          "description" : "Created by the caller, one for each new order. Keep it when repeating the request",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedOrderResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Create an order",
+        "tags" : [ "orders" ]
+      }
+    },
+    "/api/orders/preview" : {
+      "post" : {
+        "description" : "Prices, the total and the stock at this moment. An order saved later takes the prices of that later moment. Requires `orders.manage`.",
+        "operationId" : "previewOrder",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PreviewOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreviewOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Count an order without saving it",
+        "tags" : [ "orders" ]
+      }
+    },
     "/api/products" : {
       "get" : {
         "description" : "A page sorted by name and the information whether there is another one, without the total. Requires `catalog.read`.",
@@ -2167,6 +2257,36 @@
         },
         "required" : [ "address", "email", "kind", "name", "phone", "taxNumber" ]
       },
+      "CreateOrderRequest" : {
+        "type" : "object",
+        "properties" : {
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Active customer"
+          },
+          "deliveryAddress" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AddressBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Address in Poland. Not read for a pickup"
+          },
+          "lines" : {
+            "type" : "array",
+            "description" : "From 1 to 100 lines",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLineRequest"
+            }
+          },
+          "pickup" : {
+            "type" : "boolean",
+            "description" : "The customer takes the goods from the warehouse"
+          }
+        },
+        "required" : [ "customerId", "deliveryAddress", "lines", "pickup" ]
+      },
       "CreateProductRequest" : {
         "type" : "object",
         "properties" : {
@@ -2211,6 +2331,31 @@
           }
         },
         "required" : [ "categoryId", "cost", "description", "lowStockThreshold", "name", "price", "sku", "vatCategory" ]
+      },
+      "CreatedOrderResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the order"
+          },
+          "netTotal" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Total with the prices taken when the order was saved"
+          },
+          "number" : {
+            "type" : "string",
+            "description" : "Number for people",
+            "example" : "SO-2026-00001"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Its first version"
+          }
+        },
+        "required" : [ "id", "netTotal", "number", "version" ]
       },
       "CreatedResponse" : {
         "type" : "object",
@@ -2340,9 +2485,98 @@
         "type" : "string",
         "enum" : [ "receipt", "issue", "return", "adjustment" ]
       },
+      "OrderLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "discount" : {
+            "type" : "string",
+            "description" : "Percent from 0 to 100 with at most two decimal places. Empty means no discount",
+            "example" : "10"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Product, at most once in an order"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Whole pieces",
+            "maximum" : 1000000,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "discount", "productId", "quantity" ]
+      },
       "Permission" : {
         "type" : "string",
         "enum" : [ "accounts.manage", "catalog.read", "catalog.manage", "stock.adjust", "customers.read", "customers.manage", "orders.read", "orders.manage", "invoices.read", "invoices.manage", "suppliers.manage", "purchases.read", "purchases.manage", "purchases.approve", "purchases.receive" ]
+      },
+      "PreviewLineResponse" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean",
+            "description" : "Only an active product can be ordered"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net amount of the line after the discount"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Product"
+          },
+          "productName" : {
+            "type" : "string",
+            "description" : "Name of the product"
+          },
+          "sku" : {
+            "type" : "string",
+            "description" : "Code of the product"
+          },
+          "stock" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Pieces in stock now"
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net price of one piece before the discount"
+          }
+        },
+        "required" : [ "active", "net", "productId", "productName", "sku", "stock", "unitPrice" ]
+      },
+      "PreviewOrderRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "description" : "From 1 to 100 lines",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLineRequest"
+            }
+          }
+        },
+        "required" : [ "lines" ]
+      },
+      "PreviewOrderResponse" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "description" : "Lines in the same order as in the request",
+            "items" : {
+              "$ref" : "#/components/schemas/PreviewLineResponse"
+            }
+          },
+          "netTotal" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Sum of the lines"
+          }
+        },
+        "required" : [ "lines", "netTotal" ]
       },
       "Problem" : {
         "type" : "object",
