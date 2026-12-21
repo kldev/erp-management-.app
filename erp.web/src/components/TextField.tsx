@@ -8,30 +8,31 @@ type Props = Omit<ComponentProps<"input">, "id"> & {
 	error?: string;
 };
 
-/** A labelled input. A screen reader hears the hint and the error together with the field. */
+/** A labelled input. The label is at the side when the form has room for it. A screen reader hears the hint and the error together with the field. */
 export function TextField({ label, hint, error, ...input }: Props) {
 	const id = useId();
 	const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
 	return (
-		<div className="grid gap-1.5">
-			<Label htmlFor={id}>{label}</Label>
-			<Input
-				{...input}
-				id={id}
-				aria-invalid={error ? true : undefined}
-				aria-describedby={described || undefined}
-				className="h-10 bg-card"
-			/>
-			{hint && (
-				<p id={`${id}-hint`} className="text-sm text-muted-foreground">
-					{hint}
-				</p>
-			)}
-			{error && (
-				<p id={`${id}-error`} className="text-sm font-medium text-destructive">
-					{error}
-				</p>
-			)}
+		<div className="@container">
+			<div className="grid gap-x-2 gap-y-1.5 @md:grid-cols-[9rem_1fr] @md:*:not-first:col-start-2">
+				<Label htmlFor={id}>{label}</Label>
+				<Input
+					{...input}
+					id={id}
+					aria-invalid={error ? true : undefined}
+					aria-describedby={described || undefined}
+				/>
+				{hint && (
+					<p id={`${id}-hint`} className="text-sm text-muted-foreground">
+						{hint}
+					</p>
+				)}
+				{error && (
+					<p id={`${id}-error`} className="text-sm font-medium text-destructive">
+						{error}
+					</p>
+				)}
+			</div>
 		</div>
 	);
 }

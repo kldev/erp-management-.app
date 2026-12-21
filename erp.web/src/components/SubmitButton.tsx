@@ -9,15 +9,7 @@ export function SubmitButton({
 	...button
 }: ComponentProps<typeof Button> & { saving: boolean }) {
 	return (
-		<Button
-			{...button}
-			type="submit"
-			size="lg"
-			disabled={saving}
-			focusableWhenDisabled
-			aria-busy={saving}
-			className="h-10 px-4"
-		>
+		<Button {...button} type="submit" disabled={saving} focusableWhenDisabled aria-busy={saving}>
 			{saving && <LoaderCircle className="animate-spin" aria-hidden />}
 			{children}
 		</Button>

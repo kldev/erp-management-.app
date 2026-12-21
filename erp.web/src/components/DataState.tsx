@@ -26,18 +26,14 @@ export function DataState<T>({ query, isEmpty, empty, children }: Props<T>) {
 		return (
 			<div role="status" className="grid gap-2">
 				<span className="sr-only">Loading</span>
-				<Skeleton className="h-10 bg-border" />
-				<Skeleton className="h-10 bg-border" />
-				<Skeleton className="h-10 bg-border" />
+				<Skeleton className="h-8" />
+				<Skeleton className="h-8" />
+				<Skeleton className="h-8" />
 			</div>
 		);
 	}
 	if (isEmpty?.(query.data)) {
-		return (
-			<div className="rounded-lg border border-dashed border-input px-4 py-10 text-center text-muted-foreground">
-				{empty}
-			</div>
-		);
+		return <div className="border-y px-2.5 py-6 text-muted-foreground">{empty}</div>;
 	}
 	return children(query.data);
 }

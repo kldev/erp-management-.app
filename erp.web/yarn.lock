@@ -611,24 +611,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource-variable/bricolage-grotesque@npm:^5.3.2":
-  version: 5.3.2
-  resolution: "@fontsource-variable/bricolage-grotesque@npm:5.3.2"
-  checksum: 10c0/8dc0deb464127dc9c61d4479eda2a534d7f8752ffad29d8a388b51418ffeb42a348ca9f929835046c8c8bacbfacb760506ffc242d166543b2189ba5b3cad8b38
-  languageName: node
-  linkType: hard
-
-"@fontsource-variable/geist-mono@npm:^5.3.1":
+"@fontsource-variable/archivo@npm:^5.3.1":
   version: 5.3.1
-  resolution: "@fontsource-variable/geist-mono@npm:5.3.1"
-  checksum: 10c0/cba6ea25010edf12d17ca6a70470b1590589612042ba071d9af31e6af8be071279cdf3dbeaf290a46c0d220e8e31e7f8d6c6b952669abff3affdffa87c9d5ba0
-  languageName: node
-  linkType: hard
-
-"@fontsource-variable/geist@npm:^5.3.1":
-  version: 5.3.1
-  resolution: "@fontsource-variable/geist@npm:5.3.1"
-  checksum: 10c0/ece06014113901c9e8d2a7cbd6325459596647f1f2b69c824073591c38312ad18cac80d3bf3c57178931e1b90ce07e6b0dd72e72c80eb2edb5b73a8e3fa30147
+  resolution: "@fontsource-variable/archivo@npm:5.3.1"
+  checksum: 10c0/1e1a996bf90f06bdf207bf5c40fb4aae839445403481787c1324f2be5abec407845ebcf62cdb767edfe08ba9d5abfe3e8778f581746c20f5375858cb5a139142
   languageName: node
   linkType: hard
 
@@ -2316,9 +2302,7 @@ __metadata:
   dependencies:
     "@base-ui/react": "npm:^1.10.0"
     "@biomejs/biome": "npm:^2.6.11"
-    "@fontsource-variable/bricolage-grotesque": "npm:^5.3.2"
-    "@fontsource-variable/geist": "npm:^5.3.1"
-    "@fontsource-variable/geist-mono": "npm:^5.3.1"
+    "@fontsource-variable/archivo": "npm:^5.3.1"
     "@tailwindcss/vite": "npm:^4.3.5"
     "@tanstack/react-router": "npm:^1.171.0"
     "@tanstack/react-start": "npm:^1.170.1"

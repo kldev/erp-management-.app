@@ -6,7 +6,7 @@ import { errorText } from "#/texts/refusals";
 /** Why something failed, in words. The action, e.g. a retry, is below the text. */
 export function ErrorAlert({ error, children }: { error: unknown; children?: ReactNode }) {
 	return (
-		<Alert variant="destructive" className="border-destructive/40 px-4 py-3">
+		<Alert variant="destructive" className="px-4 py-3">
 			<CircleAlert aria-hidden />
 			<AlertTitle>{errorText(error)}</AlertTitle>
 			{children && <div className="col-start-2 mt-2">{children}</div>}
