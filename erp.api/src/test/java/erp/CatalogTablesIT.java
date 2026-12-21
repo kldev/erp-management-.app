@@ -1,5 +1,7 @@
 package erp;
 
+import static erp.CatalogRows.addCategory;
+import static erp.CatalogRows.addProduct;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -16,8 +18,6 @@ import org.springframework.dao.DuplicateKeyException;
 
 /** What the catalog expects from the database itself, without the application in between. */
 class CatalogTablesIT extends DatabaseSupport {
-
-    private static final UUID SYSTEM = UUID.fromString("00000000-0000-7000-8000-000000000001");
 
     record Change(String operation, String changes) {}
 
@@ -134,28 +134,6 @@ class CatalogTablesIT extends DatabaseSupport {
                                 .query(UUID.class)
                                 .list())
                 .containsExactly(EWA);
-    }
-
-    private static UUID addCategory(String name) {
-        var id = UUID.randomUUID();
-        ADMIN.sql("insert into app.categories (id, name, created_by) values (?, ?, ?)")
-                .params(id, name, SYSTEM)
-                .update();
-        return id;
-    }
-
-    private static UUID addProduct(String sku, String name, UUID category) {
-        var id = UUID.randomUUID();
-        ADMIN.sql(
-                        """
-                        insert into app.products (id, sku, name, description, category_id,
-                            price, price_currency, cost, cost_currency, vat_category,
-                            low_stock_threshold, created_by)
-                        values (?, ?, ?, '', ?, 129.99, 'PLN', 80, 'PLN', 'standard', 20, ?)
-                        """)
-                .params(id, sku, name, category, SYSTEM)
-                .update();
-        return id;
     }
 
     private static List<Change> changesOf(String table, UUID id) {
