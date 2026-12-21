@@ -296,7 +296,7 @@ class CatalogSeed implements SeedStep {
     }
 
     /** The identifiers never change, so other sample data can point at these goods. */
-    private static UUID id(int number) {
+    static UUID id(int number) {
         return UUID.fromString("00000000-0000-7000-8000-%012d".formatted(number));
     }
 }
