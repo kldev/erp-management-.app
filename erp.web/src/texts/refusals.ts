@@ -1,0 +1,42 @@
+import { ApiError } from "#/api/ApiError";
+import type { RefusalCode } from "#/api/generated/models";
+
+/** Every code of the API needs a text here, a missing one does not compile. */
+const REFUSALS: Record<RefusalCode, string> = {
+	"account.email_taken": "Another account already uses this e-mail.",
+	"account.invalid_credentials":
+		"Sign-in failed. Check the e-mail and password. After several wrong attempts wait 15 minutes or ask an administrator.",
+	"account.last_administrator": "At least one active administrator must stay.",
+	"account.own_password":
+		"You cannot give yourself a temporary password. Change your password instead.",
+	"account.own_roles": "You cannot change your own roles.",
+	"account.own_status": "You cannot block or unblock your own account.",
+	"account.password_change_required": "Change your temporary password first.",
+	"account.role_required": "Choose at least one role.",
+	"account.unknown_role": "There is no such role.",
+	"account.weak_password": "Too short, too long or the same as the current password.",
+	"account.wrong_current_password": "This is not your current password.",
+	"general.foreign_origin":
+		"The request did not come from this application. Reload the page and try again.",
+	"general.invalid_data": "Some fields need a correction.",
+	"general.invalid_format": "This value has a wrong format.",
+	"general.not_allowed": "You are not allowed to do this.",
+	"general.not_found": "This no longer exists or never did.",
+	"general.not_signed_in": "Your session has ended. Sign in again.",
+	"general.out_of_range": "This value is out of the allowed range.",
+	"general.required": "This field is required.",
+	"general.stale_version":
+		"Someone changed this in the meantime. Load the current data and try again.",
+	"general.too_long": "This text is too long.",
+};
+
+const FAILURE = "Something went wrong. Try again in a moment.";
+
+export function refusalText(code: RefusalCode): string {
+	return REFUSALS[code];
+}
+
+/** A text for any error, also one that is not a refusal. */
+export function errorText(error: unknown): string {
+	return error instanceof ApiError && error.code ? refusalText(error.code) : FAILURE;
+}

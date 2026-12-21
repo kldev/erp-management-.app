@@ -4,6 +4,7 @@ dist/
 .nitro/
 .tanstack/
 *.tsbuildinfo
+src/api/generated-check/
 
 # Yarn 4 comes from Corepack, so it is not kept here
 .yarn/*

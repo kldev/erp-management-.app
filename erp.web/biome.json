@@ -6,7 +6,7 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		"includes": ["**", "!**/src/routeTree.gen.ts"]
+		"includes": ["**", "!**/src/routeTree.gen.ts", "!**/src/api/generated"]
 	},
 	"formatter": {
 		"enabled": true,
@@ -32,5 +32,92 @@
 		"formatter": {
 			"quoteStyle": "double"
 		}
-	}
+	},
+	"plugins": ["./biome/deprecated-query-client.grit"],
+	"overrides": [
+		{
+			"includes": ["src/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"**/api/generated/endpoints",
+											"**/api/generated/endpoints/**",
+											"**/api/client",
+											"**/api/callApi"
+										],
+										"message": "Only server functions (*.functions.ts) call the API."
+									},
+									{
+										"group": ["**/*.functions"],
+										"message": "Screens use the queries of the area (*Queries.ts), and only those import server functions."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/**/*Queries.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"**/api/generated/endpoints",
+											"**/api/generated/endpoints/**",
+											"**/api/client",
+											"**/api/callApi"
+										],
+										"message": "Only server functions (*.functions.ts) call the API."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/**/*.functions.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["**/*.functions"],
+										"message": "Screens use the queries of the area (*Queries.ts), and only those import server functions."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/api/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": "off"
+					}
+				}
+			}
+		}
+	]
 }
