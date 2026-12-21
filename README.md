@@ -83,7 +83,7 @@ You need Docker. The commands are for PowerShell 7.
 ```powershell
 ./infrastructure/start.ps1 -InitEnv   # once: creates infrastructure/.env with local passwords
 ./infrastructure/start.ps1 -Dev       # the database, the API and the front end; the first start downloads what it needs
-./infrastructure/start.ps1 -Seed      # sample people, one for each role; safe to run again
+./infrastructure/start.ps1 -Seed      # sample people, one for each role, and products; safe to run again
 ```
 
 Open <http://localhost:3000> and sign in as `admin@local.io` with the password `erp512`. The development server fills them in
@@ -119,7 +119,7 @@ yarn dev                              # http://localhost:3000
 ```
 
 ```powershell
-cd erp.seed                           # sample people, after the API has started once
+cd erp.seed                           # sample data, after the API has started once
 ./mvnw.cmd package -DskipTests
 java -jar target/erp-seed.jar         # reads infrastructure/.env, needs ERP_SEED_PASSWORD there
 ```
