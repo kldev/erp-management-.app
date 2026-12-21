@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+	type AccountRolesRequest,
 	AccountStatus,
 	type ChangeAccountRequest,
 	type CreateAccountRequest,
@@ -29,9 +30,11 @@ export const accountDetailsSchema = z.object({
 	email: z.string().trim().min(1, required),
 });
 
+const rolesSchema = z.array(z.enum(Role)).min(1, refusalText("account.role_required"));
+
 export const newAccountSchema = accountDetailsSchema.extend({
 	temporaryPassword: z.string().min(1, required),
-	roles: z.array(z.enum(Role)).min(1, refusalText("account.role_required")),
+	roles: rolesSchema,
 }) satisfies z.ZodType<CreateAccountRequest>;
 
 /** The client puts it in the path of the API, so nothing like "../" may pass. */
@@ -40,3 +43,12 @@ export const accountIdSchema = z.guid();
 export const accountChangeSchema = accountDetailsSchema.extend({
 	version: z.int(),
 }) satisfies z.ZodType<ChangeAccountRequest>;
+
+export const rolesChangeSchema = z.object({
+	roles: rolesSchema,
+	version: z.int(),
+}) satisfies z.ZodType<AccountRolesRequest>;
+
+export const statusChangeSchema = z.object({ status: z.enum(AccountStatus), version: z.int() });
+
+export type StatusChange = z.infer<typeof statusChangeSchema>;
