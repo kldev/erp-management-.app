@@ -38,6 +38,14 @@ export function customersQuery(filters: CustomerFilters) {
 	});
 }
 
+/** Only active customers, because others cannot have new documents. */
+export function customerChoiceQuery(search: string | undefined) {
+	return {
+		queryKey: [...CUSTOMERS_KEY, "choice", search],
+		queryFn: () => listCustomersFn({ data: { search, status: "active" } }),
+	};
+}
+
 export function customerQuery(id: string) {
 	return queryOptions({
 		queryKey: [...CUSTOMERS_KEY, "one", id],

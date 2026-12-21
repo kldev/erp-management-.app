@@ -9,9 +9,13 @@ import { openUserMenu, SignInScreen } from "./SignInScreen";
 import { ADMIN } from "./settings";
 
 /** Overlays are drawn outside the landmarks on purpose: focus moves into them by itself. */
-async function check(page: Page, name: string, overlay = false) {
+async function check(page: Page, name: string, overlay: boolean | "choices" = false) {
 	await test.step(name, async () => {
-		const axe = new AxeBuilder({ page }).disableRules(overlay ? ["region"] : []);
+		const axe = new AxeBuilder({ page }).disableRules([
+			...(overlay ? ["region"] : []),
+			// Open choices hide the rest of the page from a screen reader, and leaving the field closes them.
+			...(overlay === "choices" ? ["aria-hidden-focus", "page-has-heading-one"] : []),
+		]);
 		const { violations } = await axe.analyze();
 		const found = violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html)}`);
 		expect.soft(found, name).toEqual([]);
@@ -158,6 +162,21 @@ for (const [device, width] of [
 				await page.setViewportSize({ width: middle, height: 760 });
 				await check(page, `orders at ${middle}`);
 			}
+		});
+
+		test("a choice with a search is accessible", async ({ page }) => {
+			const name = `Biuro ${randomUUID()} ${"long-".repeat(25)}`;
+			await addCustomer({ name });
+			await addCustomer({ name: `${name}2` });
+			await page.goto("/orders/new");
+			await new SignInScreen(page).signIn(ADMIN);
+			const field = page.getByRole("combobox", { name: "Customer" });
+			await field.fill(name.slice(0, 40));
+			await expect(page.getByRole("option")).toHaveCount(2);
+			await check(page, "choices", "choices");
+			await field.fill(randomUUID());
+			await expect(page.getByText("Nothing found.")).toBeVisible();
+			await check(page, "no choices", "choices");
 		});
 
 		test("the order page is accessible", async ({ page }) => {
