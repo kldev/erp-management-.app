@@ -33,6 +33,8 @@ async function open(page: Page, role: Role) {
 }
 
 test("a warehouse keeper adds a product", async ({ page }) => {
+	// Wide enough for all the columns of the list.
+	await page.setViewportSize({ width: 1440, height: 760 });
 	const lamps = await addCategory({ name: ownName("Lampy") });
 	const product = { sku: `LMP-${randomUUID().slice(0, 8)}`, name: ownName("Lampa biurkowa") };
 	const { dialog, vat, threshold, ...fields } = window(page);
@@ -60,6 +62,7 @@ test("a warehouse keeper adds a product", async ({ page }) => {
 		product.sku,
 		product.name,
 		lamps.name,
+		"Low0",
 		"1,249.99 PLN",
 		"80.50 PLN",
 		"Reduced",

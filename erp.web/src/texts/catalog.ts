@@ -8,4 +8,6 @@ export const VAT_CATEGORY_NAMES: Record<VatCategory, string> = {
 	zero: "Zero",
 };
 
+export const STOCK_NAMES = { low: "Low" };
+
 export const ACTIVE_NAMES = { active: "Active", inactive: "Inactive" };

@@ -10,6 +10,7 @@ import { MoneyText } from "#/components/MoneyText";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
 import { SearchField } from "#/components/SearchField";
+import { StockText } from "#/components/StockText";
 import { SuccessAlert } from "#/components/SuccessAlert";
 import { Table } from "#/components/Table";
 import { Button } from "#/components/ui/button";
@@ -17,7 +18,7 @@ import { useCan } from "#/features/auth/authQueries";
 import { categoriesQuery, productsQuery } from "#/features/catalog/catalogQueries";
 import { type NewProduct, NewProductDialog } from "#/features/catalog/NewProductDialog";
 import { type ProductFilters, SEARCH_LENGTH } from "#/features/catalog/schemas";
-import { ACTIVE_NAMES, VAT_CATEGORY_NAMES } from "#/texts/catalog";
+import { ACTIVE_NAMES, STOCK_NAMES, VAT_CATEGORY_NAMES } from "#/texts/catalog";
 
 type Props = {
 	filters: ProductFilters;
@@ -25,7 +26,7 @@ type Props = {
 	onFilter: (change: ProductFilters, options?: { replace: boolean }) => void;
 };
 
-const NO_FILTERS = { search: undefined, category: undefined, status: undefined };
+const NO_FILTERS = { search: undefined, category: undefined, status: undefined, stock: undefined };
 
 export function ProductsPage({ filters, onFilter }: Props) {
 	const products = useQuery(productsQuery(filters));
@@ -67,6 +68,12 @@ export function ProductsPage({ filters, onFilter }: Props) {
 					value={filters.status}
 					names={ACTIVE_NAMES}
 					onChange={(status) => onFilter({ status })}
+				/>
+				<FilterSelect
+					label="Stock"
+					value={filters.stock}
+					names={STOCK_NAMES}
+					onChange={(stock) => onFilter({ stock })}
 				/>
 			</search>
 			{/* When both have failed, one message is enough. */}
@@ -119,14 +126,16 @@ function categoryNames(categories: CategoryResponse[] = []): Record<string, stri
 /** Next to the menu there is no room for all columns. The page of a product has everything. */
 const FROM_LARGE = "max-lg:hidden";
 const FROM_WIDE = "max-xl:hidden";
+const FROM_WIDEST = "max-[90rem]:hidden";
 
 const COLUMNS = [
 	"SKU",
 	"Name",
-	{ name: "Category", className: FROM_LARGE },
-	{ name: "Price", className: "text-right" },
-	{ name: "Cost", className: `text-right ${FROM_WIDE}` },
-	{ name: "VAT", className: FROM_WIDE },
+	{ name: "Category", className: FROM_WIDE },
+	{ name: "Stock", className: "text-right" },
+	{ name: "Price", className: `text-right ${FROM_LARGE}` },
+	{ name: "Cost", className: `text-right ${FROM_WIDEST}` },
+	{ name: "VAT", className: FROM_WIDEST },
 	"Status",
 ];
 
@@ -141,16 +150,19 @@ function ProductTable({ products }: { products: ProductResponse[] }) {
 					<td className="w-full max-w-0 truncate" title={product.name}>
 						{product.name}
 					</td>
-					<td className={`max-w-48 truncate ${FROM_LARGE}`} title={product.categoryName}>
+					<td className={`max-w-48 truncate ${FROM_WIDE}`} title={product.categoryName}>
 						{product.categoryName}
 					</td>
 					<td className="text-right">
+						<StockText stock={product.stock} low={product.lowStock} />
+					</td>
+					<td className={`text-right ${FROM_LARGE}`}>
 						<MoneyText value={product.price} />
 					</td>
-					<td className={`text-right ${FROM_WIDE}`}>
+					<td className={`text-right ${FROM_WIDEST}`}>
 						<MoneyText value={product.cost} />
 					</td>
-					<td className={`whitespace-nowrap ${FROM_WIDE}`}>
+					<td className={`whitespace-nowrap ${FROM_WIDEST}`}>
 						{VAT_CATEGORY_NAMES[product.vatCategory]}
 					</td>
 					<td>
@@ -174,6 +186,10 @@ function ProductCards({ products }: { products: ProductResponse[] }) {
 					<div className="flex items-start justify-between gap-3">
 						<span className="wrap-anywhere text-muted-foreground">{product.sku}</span>
 						<MoneyText value={product.price} />
+					</div>
+					<div className="flex items-start justify-between gap-3">
+						<span className="text-muted-foreground">Stock</span>
+						<StockText stock={product.stock} low={product.lowStock} />
 					</div>
 				</li>
 			))}
