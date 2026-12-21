@@ -38,6 +38,13 @@ export async function changeRoles(person: { email: string }, ...roles: Role[]) {
 	await send(admin, "PUT", `/api/accounts/${id}/roles`, { roles, version });
 }
 
+/** Another administrator blocks this person. */
+export async function block(person: { email: string }) {
+	const { admin, account } = await find(person);
+	const { id, version } = account;
+	await send(admin, "POST", `/api/accounts/${id}/block`, { version });
+}
+
 /** Another administrator changes the name of this person. */
 export async function rename(person: { email: string }, name: string) {
 	const { admin, account } = await find(person);

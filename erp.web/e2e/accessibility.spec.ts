@@ -77,12 +77,26 @@ for (const [device, width] of [
 			await check(page, "question", true);
 		});
 
+		test("the own account page is accessible", async ({ page }) => {
+			const adam = await addPerson("administrator");
+			await page.goto(`/accounts?search=${adam.email}`);
+			await new SignInScreen(page).signIn(adam);
+			// Narrow screens show the list twice, as a table and as cards.
+			await page.getByRole("link", { name: adam.name }).filter({ visible: true }).click();
+			await expect(page.getByRole("note")).toBeVisible();
+			await check(page, "own account");
+		});
+
 		test("the account page is accessible", async ({ page }) => {
 			const account = await addAccount({ name: `Ewa ${"Nowak-".repeat(20)}`, roles: ["hr"] });
 			await page.goto(`/accounts/${account.id}`);
 			await new SignInScreen(page).signIn(ADMIN);
 			await expect(page.getByRole("heading", { level: 1 })).toHaveText(account.name);
 			await check(page, "account");
+			await page.getByRole("button", { name: "Block account" }).click();
+			await expect(page.getByRole("alertdialog")).toBeVisible();
+			await check(page, "question before blocking");
+			await page.getByRole("button", { name: "Keep active" }).click();
 
 			await rename(account, "Ewa Kowalska");
 			await page.getByRole("textbox", { name: "Name" }).fill("Ewa");

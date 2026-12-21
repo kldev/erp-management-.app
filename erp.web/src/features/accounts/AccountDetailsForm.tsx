@@ -6,6 +6,7 @@ import { ErrorAlert } from "#/components/ErrorAlert";
 import { Section } from "#/components/Section";
 import { SubmitButton } from "#/components/SubmitButton";
 import { TextField } from "#/components/TextField";
+import type { AccountPartProps } from "#/features/accounts/AccountPage";
 import { useChangeAccount } from "#/features/accounts/accountQueries";
 import { accountDetailsSchema } from "#/features/accounts/schemas";
 
@@ -17,15 +18,13 @@ const FIELDS = [
 const place = (error: unknown) =>
 	placeErrors(error, ["name", "email"], { places: { "account.email_taken": "email" } });
 
-type Props = {
+type Props = AccountPartProps & {
 	/** The data the person has seen. The version goes back with the change. */
 	account: AccountResponse;
 	onTyping: (typed: boolean) => void;
-	onSaved: (account: AccountResponse) => void;
-	onStale: () => void;
 };
 
-export function AccountDetailsForm({ account, onTyping, onSaved, onStale }: Props) {
+export function AccountDetailsForm({ account, busy, onTyping, onSaved, onStale }: Props) {
 	const { name, email } = account;
 	const change = useChangeAccount(account.id);
 	const element = useRef<HTMLFormElement>(null);
@@ -42,7 +41,7 @@ export function AccountDetailsForm({ account, onTyping, onSaved, onStale }: Prop
 			const details = accountDetailsSchema.parse(value);
 			try {
 				const { version } = await change.mutateAsync({ ...details, version: account.version });
-				onSaved({ ...account, ...details, version });
+				onSaved(details, version);
 			} catch (error) {
 				if (isStale(error)) {
 					onStale();
@@ -91,7 +90,7 @@ export function AccountDetailsForm({ account, onTyping, onSaved, onStale }: Prop
 					</p>
 					<form.Subscribe selector={(state) => state.isSubmitting}>
 						{(saving) => (
-							<SubmitButton saving={saving} disabled={!typed}>
+							<SubmitButton saving={saving} disabled={!typed || busy}>
 								Save details
 							</SubmitButton>
 						)}

@@ -16,7 +16,8 @@ const card = (page: Page) => ({
 async function open(page: Page, address: string) {
 	await page.goto(address);
 	await new SignInScreen(page).signIn(ADMIN);
-	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+	// Not a heading: the sign-in page has one too.
+	await expect(page.locator("#content")).toBeVisible();
 }
 
 test("opens from the list, changes the details and goes back to the same list", async ({

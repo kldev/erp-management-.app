@@ -1,10 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
+	blockAccount,
 	changeAccount,
+	changeAccountRoles,
 	createAccount,
 	getAccount,
 	listAccounts,
+	unblockAccount,
 } from "#/api/generated/endpoints/accounts/accounts";
 import { pageParams } from "#/api/page";
 import {
@@ -12,6 +15,8 @@ import {
 	accountFiltersSchema,
 	accountIdSchema,
 	newAccountSchema,
+	rolesChangeSchema,
+	statusChangeSchema,
 } from "#/features/accounts/schemas";
 
 export const listAccountsFn = createServerFn({ method: "GET" })
@@ -29,3 +34,14 @@ export const getAccountFn = createServerFn({ method: "GET" })
 export const changeAccountFn = createServerFn({ method: "POST" })
 	.validator(z.object({ id: accountIdSchema, body: accountChangeSchema }))
 	.handler(({ data: { id, body } }) => changeAccount(id, body));
+
+export const changeRolesFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: accountIdSchema, body: rolesChangeSchema }))
+	.handler(({ data: { id, body } }) => changeAccountRoles(id, body));
+
+export const changeStatusFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: accountIdSchema, body: statusChangeSchema }))
+	.handler(({ data: { id, body } }) => {
+		const { status, version } = body;
+		return status === "blocked" ? blockAccount(id, { version }) : unblockAccount(id, { version });
+	});
