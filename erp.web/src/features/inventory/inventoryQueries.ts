@@ -3,7 +3,9 @@ import type { AdjustStockRequest } from "#/api/generated/models";
 import { PRODUCTS_KEY } from "#/features/catalog/catalogQueries";
 import { adjustStockFn, listMovementsFn } from "#/features/inventory/inventory.functions";
 
-const movementsKey = (productId: string) => ["inventory", "movements", productId];
+export const MOVEMENTS_KEY = ["inventory", "movements"];
+
+const movementsKey = (productId: string) => [...MOVEMENTS_KEY, productId];
 
 export function movementsQuery(productId: string, page: number | undefined) {
 	return queryOptions({

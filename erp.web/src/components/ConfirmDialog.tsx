@@ -10,12 +10,23 @@ type Props = {
 	/** Names of what each button does, not "Yes" and "No". */
 	keep: string;
 	confirm: string;
+	/** For something a person does every day, even though it cannot be undone. */
+	ordinary?: boolean;
 	onKeep: () => void;
 	onConfirm: () => void;
 };
 
 /** A question before something that cannot be undone. Enter pressed by habit does no harm: the safe button has the focus. */
-export function ConfirmDialog({ open, title, children, keep, confirm, onKeep, onConfirm }: Props) {
+export function ConfirmDialog({
+	open,
+	title,
+	children,
+	keep,
+	confirm,
+	ordinary,
+	onKeep,
+	onConfirm,
+}: Props) {
 	const safe = useRef<HTMLButtonElement>(null);
 	return (
 		<AlertDialog.Root open={open} onOpenChange={(next) => next || onKeep()}>
@@ -35,7 +46,7 @@ export function ConfirmDialog({ open, title, children, keep, confirm, onKeep, on
 						<Button ref={safe} variant="outline" onClick={onKeep}>
 							{keep}
 						</Button>
-						<Button variant="destructive" onClick={onConfirm}>
+						<Button variant={ordinary ? "default" : "destructive"} onClick={onConfirm}>
 							{confirm}
 						</Button>
 					</div>

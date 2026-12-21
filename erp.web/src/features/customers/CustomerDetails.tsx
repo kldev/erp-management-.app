@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { CustomerResponse } from "#/api/generated/models";
 import { AddressText } from "#/components/AddressText";
+import { DetailRow } from "#/components/DetailRow";
 import { Section } from "#/components/Section";
 import { TaxNumberText } from "#/components/TaxNumberText";
 import { CUSTOMER_KIND_NAMES, type CustomerPart } from "#/texts/customers";
@@ -18,22 +19,22 @@ export function CustomerDetails({ customer, actions, children }: Props) {
 		<Section title="Details">
 			<div className="divide-y border-b">
 				<Part action={actions?.details}>
-					<Row name="Kind">{CUSTOMER_KIND_NAMES[customer.kind]}</Row>
-					<Row name="Name">{customer.name}</Row>
-					<Row name="Tax number">
+					<DetailRow name="Kind">{CUSTOMER_KIND_NAMES[customer.kind]}</DetailRow>
+					<DetailRow name="Name">{customer.name}</DetailRow>
+					<DetailRow name="Tax number">
 						<TaxNumberText value={customer.taxNumber} />
-					</Row>
+					</DetailRow>
 				</Part>
 				<Part action={actions?.address}>
-					<Row name="Address">
+					<DetailRow name="Address">
 						<AddressText value={customer.address} />
-					</Row>
+					</DetailRow>
 				</Part>
 				<Part action={actions?.email}>
-					<Row name="E-mail">{customer.email || "–"}</Row>
+					<DetailRow name="E-mail">{customer.email || "–"}</DetailRow>
 				</Part>
 				<Part action={actions?.phone}>
-					<Row name="Phone">{customer.phone || "–"}</Row>
+					<DetailRow name="Phone">{customer.phone || "–"}</DetailRow>
 				</Part>
 			</div>
 			{children}
@@ -47,15 +48,6 @@ function Part({ action, children }: { action: ReactNode; children: ReactNode }) 
 		<div className="grid gap-2 py-2.5 sm:flex sm:items-start sm:justify-between">
 			<dl className="grid min-w-0 gap-2">{children}</dl>
 			{action}
-		</div>
-	);
-}
-
-function Row({ name, children }: { name: string; children: ReactNode }) {
-	return (
-		<div className="grid gap-x-2 sm:grid-cols-[9rem_1fr]">
-			<dt className="text-muted-foreground">{name}</dt>
-			<dd className="min-w-0 wrap-anywhere">{children}</dd>
 		</div>
 	);
 }
