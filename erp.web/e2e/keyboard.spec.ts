@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { addPerson } from "./accounts";
+import { newTaxNumber } from "./customers";
 import { SignInScreen } from "./SignInScreen";
 import { ADMIN } from "./settings";
 
@@ -150,6 +151,54 @@ test("adds a category and a product and changes them without a mouse", async ({ 
 	await keyboard.press("Enter");
 	await expect(button("Activate product")).toBeFocused();
 	await expect(button("Activate product")).toBeEnabled();
+	await expect(page.getByText("Inactive", { exact: true })).toHaveCount(2);
+});
+
+test("adds a customer and changes it without a mouse", async ({ page }) => {
+	const { keyboard } = page;
+	const button = (name: string) => page.getByRole("button", { name });
+	const field = (name: string) => page.getByRole("dialog").getByLabel(name, { exact: true });
+	const customer = `Büro ${randomUUID()}`;
+	const { number } = newTaxNumber();
+	await page.goto("/customers");
+	await new SignInScreen(page).signIn(await addPerson("sales"));
+	await tabTo(page, button("New customer"));
+	await keyboard.press("Enter");
+	await expect(field("Name")).toBeFocused();
+	await keyboard.type(customer);
+	await keyboard.press("Tab");
+	await expect(field("Tax country")).toBeFocused();
+	await keyboard.type("Germany");
+	await expect(field("Tax country")).toHaveValue("DE");
+	await keyboard.press("Tab");
+	await keyboard.type(number);
+	await keyboard.press("Tab");
+	await keyboard.type("Hafenstraße 12");
+	await keyboard.press("Tab");
+	await keyboard.type("10115");
+	await keyboard.press("Tab");
+	await keyboard.type("Berlin");
+	await keyboard.press("Tab");
+	await keyboard.type("Germany");
+	await expect(field("Country")).toHaveValue("DE");
+	await keyboard.press("Tab");
+	await keyboard.press("Enter");
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(button("New customer")).toBeFocused();
+
+	await tabTo(page, page.getByRole("status").getByRole("link", { name: customer }));
+	await keyboard.press("Enter");
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(customer);
+	await tabTo(page, page.getByRole("textbox", { name: "City" }));
+	await keyboard.press("ControlOrMeta+a");
+	await keyboard.type("Hamburg");
+	await keyboard.press("Enter");
+	await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+
+	await tabTo(page, button("Deactivate customer"));
+	await keyboard.press("Enter");
+	await expect(button("Activate customer")).toBeFocused();
+	await expect(button("Activate customer")).toBeEnabled();
 	await expect(page.getByText("Inactive", { exact: true })).toHaveCount(2);
 });
 

@@ -4,9 +4,9 @@
 Receiving a purchase raises the stock, a customer order lowers it at once, and an invoice takes its lines from the
 order, so nobody types the same data twice.
 
-> **Status: stock.** People sign in and see the pages their roles allow. Administrators manage accounts. The warehouse keeps
-> categories, products with prices and their stock, and sales and purchasing look them up. The other pages are still empty:
-> customers and orders come next. This page describes the solution being built.
+> **Status: customers.** People sign in and see the pages their roles allow. Administrators manage accounts. The warehouse keeps
+> categories, products with prices and their stock, and sales and purchasing look them up. Sales keeps the customers, and
+> finance sees them. The other pages are still empty: orders come next. This page describes the solution being built.
 
 | | |
 |---|---|
@@ -18,6 +18,8 @@ order, so nobody types the same data twice.
 | **Products**: low stock is marked with a word, not only a colour, and has its own filter. | **Product**: the details, the stock and the status save on their own, and none of them takes what is typed in another. |
 | <img src="screenshots/movements.png" alt="Product page of a person from sales, with the stock and its movements" /> | <img src="screenshots/adjustment.png" alt="Window with a change of the stock and its reason" /> |
 | **Movements**: each change of the stock with its reason and author. People who may only read see the same without the form. | **Adjustment**: a person types the difference and sees the result before saving. |
+| <img src="screenshots/customers.png" alt="List of customers with their tax numbers and filters above it" /> | <img src="screenshots/customer.png" alt="Customer page with the tax number, address and status" /> |
+| **Customers**: the search finds a tax number typed with spaces, dashes or the country prefix. | **Customer**: a tax number has the format of its country, and two customers never share one. |
 
 ## The flow
 
@@ -87,7 +89,7 @@ You need Docker. The commands are for PowerShell 7.
 ```powershell
 ./infrastructure/start.ps1 -InitEnv   # once: creates infrastructure/.env with local passwords
 ./infrastructure/start.ps1 -Dev       # the database, the API and the front end; the first start downloads what it needs
-./infrastructure/start.ps1 -Seed      # sample people, one for each role, and products with stock; safe to run again
+./infrastructure/start.ps1 -Seed      # sample people, one for each role, customers, and products with stock; safe to run again
 ```
 
 Open <http://localhost:3000> and sign in as `admin@local.io` with the password `erp512`. The development server fills them in
@@ -96,7 +98,8 @@ for you. Use `localhost`, not `127.0.0.1`: the API accepts changes only from thi
 The sample people have the same password, unless `ERP_SEED_PASSWORD` says otherwise: `piotr.wrona@example.com` works in sales,
 `ewa.nowak@example.com` in finance, and `zofia.lis@example.com` has to change the password first. The administrator sees all of
 them under Accounts. A separate program, [`erp.seed`](erp.seed), adds them through the same procedures as the API, on behalf of
-a system account that nobody can sign in to.
+a system account that nobody can sign in to. All sample data is made up, also the tax numbers, which only have
+a correct format.
 
 The first start creates this administrator. The credentials are for local work only. Elsewhere set `ERP_ADMIN_EMAIL`,
 `ERP_ADMIN_PASSWORD`, `ERP_PUBLIC_ORIGIN` and `ERP_PASSWORD_MIN_LENGTH=12`.
