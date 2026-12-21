@@ -50,7 +50,7 @@ class AccountManagementIT extends AccountsSupport {
                 call(key, "POST", "/api/accounts", newAccount("EWA@example.com", "sales")),
                 409,
                 "account.email_taken");
-        assertThat(ADMIN.sql("select count(*) from app.accounts").query(Long.class).single())
+        assertThat(ADMIN.sql("select count(*) from app.account_list").query(Long.class).single())
                 .isEqualTo(2);
     }
 

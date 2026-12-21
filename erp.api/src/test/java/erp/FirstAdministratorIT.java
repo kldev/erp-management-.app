@@ -69,6 +69,6 @@ class FirstAdministratorIT extends AccountsSupport {
     }
 
     private static long accounts() {
-        return ADMIN.sql("select count(*) from app.accounts").query(Long.class).single();
+        return ADMIN.sql("select count(*) from app.account_list").query(Long.class).single();
     }
 }
