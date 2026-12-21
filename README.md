@@ -4,8 +4,14 @@
 Receiving a purchase raises the stock, a customer order lowers it at once, and an invoice takes its lines from the
 order, so nobody types the same data twice.
 
-> **Status: accounts.** People sign in, and an administrator manages accounts and roles. Catalog, stock and orders come
-> next. This page describes the solution being built.
+> **Status: sign-in and the menu.** People sign in, change their password and see the pages their roles allow. Those pages
+> are still empty. Accounts and roles are managed through the API, their screen comes next, then the catalog, stock and
+> orders. This page describes the solution being built.
+
+| | |
+|---|---|
+| <img src="screenshots/sign-in.jpg" alt="Sign-in page with a picture of a warehouse" /> | <img src="screenshots/home.png" alt="Home page with the menu at the side" /> |
+| **Sign-in**: every refusal has the same text, so it does not say which accounts exist. | **Home**: the menu shows only what the roles of this person allow. |
 
 ## The flow
 
@@ -47,6 +53,8 @@ flowchart LR
 - **Procedures write.** The application calls them over JDBC in short transactions. They guard what only the database
   can settle between concurrent requests: versions, stock and uniqueness.
 - **JPA reads, only from views.** Each view fits a screen, without lazy loading and N+1 queries.
+- **The browser never calls the API.** It calls small functions of the front-end server, and those call the API. The session
+  key stays in an `HttpOnly` cookie, and calls from foreign pages are refused twice.
 - **Two HikariCP pools with separate database users.** One may only read views, the other may only call procedures.
   How the users, privileges and `security definer` work: [database users](infrastructure/postgres/README.md).
 - **Closed by default.** Every endpoint says who may call it, and a test fails when one does not. Roles are read with each
@@ -68,45 +76,63 @@ flowchart LR
 
 ## Run it
 
-You need Java 25 and Docker. The commands are for PowerShell 7.
+You need Docker. The commands are for PowerShell 7.
 
 ```powershell
 ./infrastructure/start.ps1 -InitEnv   # once: creates infrastructure/.env with local passwords
+./infrastructure/start.ps1 -Dev       # the database, the API and the front end; the first start downloads what it needs
+```
+
+Open <http://localhost:3000> and sign in as `admin@local.io` with the password `erp512`. The development server fills them in
+for you. Use `localhost`, not `127.0.0.1`: the API accepts changes only from this address.
+
+The first start creates this administrator. The credentials are for local work only. Elsewhere set `ERP_ADMIN_EMAIL`,
+`ERP_ADMIN_PASSWORD`, `ERP_PUBLIC_ORIGIN` and `ERP_PASSWORD_MIN_LENGTH=12`.
+
+In bash use `./infrastructure/start.sh --init-env` and `./infrastructure/start.sh --dev`. Both scripts can also show the state
+and the logs, stop everything or remove it with all data: see `Get-Help ./infrastructure/start.ps1 -Full` or
+`./infrastructure/start.sh --help`.
+
+### Without containers for the code
+
+You also need Java 25 and Node 24. Only the database runs in Docker.
+
+```powershell
 ./infrastructure/start.ps1            # PostgreSQL on port 7499 and its users
 cd erp.api
 ./mvnw.cmd spring-boot:run            # applies migrations and starts on port 8080
 ```
 
-<http://127.0.0.1:8080/actuator/health/readiness> answers `{"status":"UP"}` when both database users can connect.
-
-The first start creates an administrator: `admin@local.io` with the password `erp512`. Sign in and see who you are:
-
 ```powershell
-$api = 'http://127.0.0.1:8080/api'
-$own = @{ 'Sec-Fetch-Site' = 'same-origin' }   # a browser adds it, changes from foreign pages are refused
-$body = @{ email = 'admin@local.io'; password = 'erp512' } | ConvertTo-Json
-$signIn = Invoke-WebRequest "$api/auth/sign-in" -Method Post -Headers $own -ContentType application/json -Body $body
-$cookie = "$($signIn.Headers['Set-Cookie'])".Split(';')[0]
-Invoke-RestMethod "$api/auth/me" -Headers @{ Cookie = $cookie }
+cd erp.web                            # in another terminal
+corepack enable                       # once: provides Yarn in the right version
+yarn install
+yarn dev                              # http://localhost:3000
 ```
 
-These credentials are for local work only. Elsewhere set `ERP_ADMIN_EMAIL`, `ERP_ADMIN_PASSWORD`, `ERP_PUBLIC_ORIGIN` and
-`ERP_PASSWORD_MIN_LENGTH=12`. All endpoints are described in [`erp.api/openapi.json`](erp.api/openapi.json).
-
-In bash use `./infrastructure/start.sh --init-env`, `./infrastructure/start.sh` and `./mvnw`. Both scripts can also show
-the state and the log, stop the database or remove it with all data: see `Get-Help ./infrastructure/start.ps1 -Full` or
-`./infrastructure/start.sh --help`.
+<http://127.0.0.1:8080/actuator/health/readiness> answers `{"status":"UP"}` when both database users can connect. All endpoints
+are described in [`erp.api/openapi.json`](erp.api/openapi.json), and the front end generates its client from this file.
 
 ## Tests
 
 ```powershell
 cd erp.api
-./mvnw.cmd test             # seconds, without Docker: domain rules, architecture, SQL in the sources
-./mvnw.cmd verify           # everything, on a real PostgreSQL in a container
-./mvnw.cmd spotless:apply   # formats the code
+./mvnw.cmd test                       # seconds, without Docker: domain rules, architecture, SQL in the sources
+./mvnw.cmd verify                     # everything, on a real PostgreSQL in a container
+./mvnw.cmd spotless:apply             # formats the code
 ```
 
-The architecture checks also run on deliberately broken code, so a check that finds nothing fails.
+```powershell
+cd erp.web
+yarn check                            # formatting, types and whether the API client is up to date
+yarn test                             # unit tests
+yarn playwright install chromium      # once
+yarn e2e                              # the screens in a browser, on the real API with an empty database in a container
+```
+
+- The architecture checks also run on deliberately broken code, so a check that finds nothing fails.
+- The tests of the screens cover every role, work without a mouse, accessibility and a 360 px wide phone. They need Java 25
+  and Docker, and do not touch local data.
 
 ## License
 
