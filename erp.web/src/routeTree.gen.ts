@@ -15,6 +15,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
 import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
+import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
 import { Route as AppCustomersRouteImport } from './routes/_app/customers'
 import { Route as AppInvoicesRouteImport } from './routes/_app/invoices'
 import { Route as AppOrdersRouteImport } from './routes/_app/orders'
@@ -50,6 +51,11 @@ const AppSplatRoute = AppSplatRouteImport.update({
 const AppAccountsRoute = AppAccountsRouteImport.update({
   id: '/accounts',
   path: '/accounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCategoriesRoute = AppCategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCustomersRoute = AppCustomersRouteImport.update({
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/$': typeof AppSplatRoute
   '/accounts': typeof AppAccountsRoute
+  '/categories': typeof AppCategoriesRoute
   '/customers': typeof AppCustomersRoute
   '/invoices': typeof AppInvoicesRoute
   '/orders': typeof AppOrdersRoute
@@ -107,6 +114,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/$': typeof AppSplatRoute
   '/accounts': typeof AppAccountsRoute
+  '/categories': typeof AppCategoriesRoute
   '/customers': typeof AppCustomersRoute
   '/invoices': typeof AppInvoicesRoute
   '/orders': typeof AppOrdersRoute
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/_app/$': typeof AppSplatRoute
   '/_app/accounts': typeof AppAccountsRoute
+  '/_app/categories': typeof AppCategoriesRoute
   '/_app/customers': typeof AppCustomersRoute
   '/_app/invoices': typeof AppInvoicesRoute
   '/_app/orders': typeof AppOrdersRoute
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/$'
     | '/accounts'
+    | '/categories'
     | '/customers'
     | '/invoices'
     | '/orders'
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/$'
     | '/accounts'
+    | '/categories'
     | '/customers'
     | '/invoices'
     | '/orders'
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/_app/$'
     | '/_app/accounts'
+    | '/_app/categories'
     | '/_app/customers'
     | '/_app/invoices'
     | '/_app/orders'
@@ -228,6 +240,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAccountsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/categories': {
+      id: '/_app/categories'
+      path: '/categories'
+      fullPath: '/categories'
+      preLoaderRoute: typeof AppCategoriesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/customers': {
       id: '/_app/customers'
       path: '/customers'
@@ -283,6 +302,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppSplatRoute: typeof AppSplatRoute
   AppAccountsRoute: typeof AppAccountsRoute
+  AppCategoriesRoute: typeof AppCategoriesRoute
   AppCustomersRoute: typeof AppCustomersRoute
   AppInvoicesRoute: typeof AppInvoicesRoute
   AppOrdersRoute: typeof AppOrdersRoute
@@ -296,6 +316,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppSplatRoute: AppSplatRoute,
   AppAccountsRoute: AppAccountsRoute,
+  AppCategoriesRoute: AppCategoriesRoute,
   AppCustomersRoute: AppCustomersRoute,
   AppInvoicesRoute: AppInvoicesRoute,
   AppOrdersRoute: AppOrdersRoute,

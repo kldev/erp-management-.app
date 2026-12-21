@@ -87,12 +87,12 @@ export async function addPerson(...roles: Role[]): Promise<Person> {
 }
 
 /** Returns the session cookie. */
-async function signIn(credentials: SignInRequest) {
+export async function signIn(credentials: SignInRequest) {
 	const response = await send("", "POST", "/api/auth/sign-in", credentials);
 	return response.headers.getSetCookie().map((cookie) => cookie.split(";")[0])[0] ?? "";
 }
 
-async function send(cookie: string, method: string, path: string, body: object) {
+export async function send(cookie: string, method: string, path: string, body: object) {
 	const response = await fetch(API_URL + path, {
 		method,
 		headers: {
