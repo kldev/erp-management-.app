@@ -4,6 +4,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { addAccount, addNewcomer, addPerson, rename } from "./accounts";
 import { addCategory, addProduct, adjustStock, changeProduct, renameCategory } from "./catalog";
 import { addCustomer, changeCustomer } from "./customers";
+import { addOrder } from "./orders";
 import { openUserMenu, SignInScreen } from "./SignInScreen";
 import { ADMIN } from "./settings";
 
@@ -135,6 +136,27 @@ for (const [device, width] of [
 			for (const middle of width > 768 ? [768, 1024, 1280] : []) {
 				await page.setViewportSize({ width: middle, height: 760 });
 				await check(page, `customers at ${middle}`);
+			}
+		});
+
+		test("the orders are accessible", async ({ page }) => {
+			const name = `Biuro ${randomUUID()} ${"long-".repeat(25)}`;
+			const customer = await addCustomer({ name });
+			const category = await addCategory({ name: `Lamps ${randomUUID()}` });
+			const product = await addProduct({ name: "Lamp", category, price: "99999.99", stock: 1000 });
+			const lines = [{ productId: product.id, quantity: 1000, discount: "" }];
+			await addOrder({ customer, lines });
+			for (const status of ["shipped", "delivered", "cancelled"] as const) {
+				await addOrder({ customer, status });
+			}
+			await page.goto(`/orders?customerId=${customer.id}`);
+			await new SignInScreen(page).signIn(ADMIN);
+			await expect(page.getByText("99,999,990.00").filter({ visible: true })).toBeVisible();
+			await check(page, "orders");
+
+			for (const middle of width > 768 ? [768, 1024, 1280] : []) {
+				await page.setViewportSize({ width: middle, height: 760 });
+				await check(page, `orders at ${middle}`);
 			}
 		});
 
