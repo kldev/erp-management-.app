@@ -1969,6 +1969,7 @@ __metadata:
     typescript: "npm:^7.1.2"
     vite: "npm:^8.4.4"
     vitest: "npm:^5.1.2"
+    zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
 
