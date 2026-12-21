@@ -1,0 +1,255 @@
+package erp.seed;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.MountableFile;
+
+/**
+ * Runs the whole program on a database with the real users and the migrations of the API, so a
+ * changed procedure fails here at once.
+ */
+class SeedIT {
+
+    private static final String SECRET = "test-database";
+    private static final String PASSWORD = "common password";
+    private static final String MIGRATIONS =
+            "filesystem:../erp.api/src/main/resources/db/migration";
+
+    private static final PostgreSQLContainer POSTGRES =
+            new PostgreSQLContainer("postgres:18.7")
+                    .withUsername("postgres")
+                    .withPassword(SECRET)
+                    .withCopyFileToContainer(
+                            MountableFile.forHostPath("../infrastructure/postgres/roles.sh"),
+                            "/roles.sh");
+
+    private final ByteArrayOutputStream out = new ByteArrayOutputStream();
+    private final ByteArrayOutputStream err = new ByteArrayOutputStream();
+
+    @BeforeAll
+    static void start() {
+        POSTGRES.start();
+    }
+
+    /** Each test starts with a new database, as empty as after the first start of the API. */
+    @BeforeEach
+    void database() throws Exception {
+        try (var admin = connect("postgres");
+                var statement = admin.createStatement()) {
+            statement.execute("drop database if exists erp with (force)");
+        }
+        createDatabase();
+        migrate();
+    }
+
+    @Test
+    void addsPeopleReadyToWork() throws Exception {
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out)).contains("Accounts: 8 added, 0 already there", "+ ewa.nowak@");
+        assertThat(
+                        query(
+                                """
+                                select name, array_to_string(roles, '+'), status, must_change_password
+                                from app.account_list order by id
+                                """))
+                .containsExactly(
+                        "Anna Zięba|administrator|active|f",
+                        "Piotr Wrona|sales|active|f",
+                        "Olga Sowa|warehouse|active|f",
+                        "Jan Bielecki|purchasing|active|f",
+                        "Ewa Nowak|finance|active|f",
+                        "Zofia Lis|hr|active|t",
+                        "Marek Dudek|finance+sales|active|f",
+                        "Tomasz Gil|warehouse|blocked|t");
+        var encoder = new BCryptPasswordEncoder();
+        var hashes = query("select password_hash from app.accounts where kind = 'person'");
+        assertThat(hashes)
+                .doesNotHaveDuplicates()
+                .allMatch(hash -> encoder.matches(PASSWORD, hash));
+    }
+
+    @Test
+    void theSystemCreatesTheAccounts() throws Exception {
+        run(settings());
+
+        assertThat(
+                        query(
+                                """
+                                select distinct author.name
+                                from audit.change_log change
+                                join app.accounts author on author.id = change.actor_id
+                                where change.operation = 'insert' and change.row_id <> author.id
+                                """))
+                .containsExactly("System");
+        assertThat(query("select from audit.change_log where operation = 'insert'")).hasSize(8 + 9);
+    }
+
+    @Test
+    void theSecondRunChangesNothingEvenAfterManualChanges() throws Exception {
+        run(settings());
+        execute(
+                """
+                update app.accounts set name = 'Ewa Kowalska', email = 'ewa@example.com'
+                where email = 'ewa.nowak@example.com';
+                update app.accounts set status = 'blocked' where email = 'olga.sowa@example.com'
+                """);
+        var before = query("select accounts::text from app.accounts order by id");
+        var changes = query("select id from audit.change_log");
+        out.reset();
+
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out)).contains("Accounts: 0 added, 8 already there");
+        assertThat(query("select accounts::text from app.accounts order by id")).isEqualTo(before);
+        assertThat(query("select id from audit.change_log")).isEqualTo(changes);
+    }
+
+    @Test
+    void leavesAnAccountThatSomebodyCreatedWithTheSameEmail() throws Exception {
+        execute(
+                """
+                insert into app.accounts (id, email, name, password_hash, must_change_password)
+                values (gen_random_uuid(), 'EWA.Nowak@example.com', 'Mine', 'hash', false)
+                """);
+
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out)).contains("Accounts: 7 added, 1 already there");
+        assertThat(query("select name from app.accounts where lower(email) like 'ewa%'"))
+                .containsExactly("Mine");
+    }
+
+    @Test
+    void aFailureLeavesNoHalfOfAnAccount() throws Exception {
+        // Fails in the second step of the first person.
+        execute("drop procedure app.account_password_change");
+
+        assertThat(run(settings())).isEqualTo(1);
+
+        assertThat(text(err)).startsWith("The database refused: ");
+        assertThat(query("select from app.accounts where kind = 'person'")).isEmpty();
+    }
+
+    @Test
+    void saysThatTheApiHasToStartFirst() throws Exception {
+        try (var admin = connect("postgres");
+                var statement = admin.createStatement()) {
+            statement.execute("drop database erp with (force)");
+        }
+        createDatabase();
+
+        assertThat(run(settings())).isEqualTo(1);
+
+        assertThat(text(err)).contains("Start the API once");
+    }
+
+    @Test
+    void doesNotShowPasswords() throws Exception {
+        run(settings());
+        var wrong = new HashMap<>(settings());
+        wrong.put("DB_APP_PASSWORD", "wrong-secret");
+        assertThat(run(wrong)).isEqualTo(1);
+
+        assertThat(text(err)).startsWith("Cannot connect to jdbc:postgresql://");
+        assertThat(text(out) + text(err)).doesNotContain(PASSWORD, SECRET, "wrong-secret", "$2a$");
+    }
+
+    private int run(Map<String, String> values) {
+        return SeedApplication.run(
+                () -> Settings.from(values),
+                new PrintStream(out, true, StandardCharsets.UTF_8),
+                new PrintStream(err, true, StandardCharsets.UTF_8));
+    }
+
+    private static String text(ByteArrayOutputStream stream) {
+        return stream.toString(StandardCharsets.UTF_8);
+    }
+
+    private static Map<String, String> settings() {
+        return Map.of(
+                "DB_HOST", POSTGRES.getHost(),
+                "DB_PORT", POSTGRES.getMappedPort(5432).toString(),
+                "DB_APP_PASSWORD", SECRET,
+                "DB_READER_PASSWORD", SECRET,
+                "ERP_SEED_PASSWORD", PASSWORD);
+    }
+
+    private static void createDatabase() throws IOException, InterruptedException {
+        var result =
+                POSTGRES.execInContainer(
+                        "env",
+                        "PGHOST=127.0.0.1",
+                        "PGUSER=postgres",
+                        "PGPASSWORD=" + SECRET,
+                        "DB_NAME=erp",
+                        "DB_OWNER_PASSWORD=" + SECRET,
+                        "DB_APP_PASSWORD=" + SECRET,
+                        "DB_READER_PASSWORD=" + SECRET,
+                        "bash",
+                        "/roles.sh");
+        assertThat(result.getExitCode()).as(result.getStderr()).isZero();
+    }
+
+    private static void migrate() {
+        Flyway.configure()
+                .dataSource(url("erp"), "erp_owner", SECRET)
+                .defaultSchema("migrations")
+                .locations(MIGRATIONS)
+                .load()
+                .migrate();
+    }
+
+    private static String url(String database) {
+        return "jdbc:postgresql://%s:%d/%s"
+                .formatted(POSTGRES.getHost(), POSTGRES.getMappedPort(5432), database);
+    }
+
+    /** The superuser prepares data and checks results behind the back of the program. */
+    private static Connection connect(String database) throws SQLException {
+        return DriverManager.getConnection(url(database), "postgres", SECRET);
+    }
+
+    private static void execute(String sql) throws SQLException {
+        try (var admin = connect("erp");
+                var statement = admin.createStatement()) {
+            // Audit triggers need an author.
+            statement.execute("set erp.actor_id = '%s'".formatted(Database.SYSTEM));
+            statement.execute(sql);
+        }
+    }
+
+    /** Each row as its values with a bar between them. */
+    private static List<String> query(String sql) throws SQLException {
+        try (var admin = connect("erp");
+                var statement = admin.createStatement();
+                var rows = statement.executeQuery(sql)) {
+            var found = new ArrayList<String>();
+            while (rows.next()) {
+                var values = new ArrayList<String>();
+                for (int i = 1; i <= rows.getMetaData().getColumnCount(); i++) {
+                    values.add(rows.getString(i));
+                }
+                found.add(String.join("|", values));
+            }
+            return found;
+        }
+    }
+}
