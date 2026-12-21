@@ -63,6 +63,11 @@ test("shows each refusal at its field and then changes the password", async ({ p
 	await expect(replacement).toBeFocused();
 
 	await change(page, ewa.password, ewa.password);
+	// The text is the same as before, so it does not say that the answer has come.
+	await expect(page.getByRole("button", { name: "Change password" })).not.toHaveAttribute(
+		"aria-busy",
+		"true",
+	);
 	await expect(replacement).toHaveAccessibleDescription(WEAK);
 
 	await change(page, "wrong", "my-own-password");
