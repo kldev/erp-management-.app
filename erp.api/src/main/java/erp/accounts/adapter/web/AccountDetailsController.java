@@ -7,6 +7,7 @@ import erp.accounts.domain.AccountDetails;
 import erp.shared.adapter.web.Changes;
 import erp.shared.adapter.web.Changes.VersionResponse;
 import erp.shared.adapter.web.RequirePermission;
+import erp.shared.domain.Email;
 import erp.shared.domain.Permission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -29,7 +30,7 @@ class AccountDetailsController {
             @Schema(description = Changes.VERSION) Long version,
             @Schema(
                             description = "Used to sign in, unique regardless of case",
-                            maxLength = AccountDetails.MAX_EMAIL)
+                            maxLength = Email.MAX_LENGTH)
                     String email,
             @Schema(
                             description = "First and last name, shown on documents",
