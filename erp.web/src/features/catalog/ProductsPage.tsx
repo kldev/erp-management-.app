@@ -36,6 +36,7 @@ export function ProductsPage({ filters, onFilter }: Props) {
 	return (
 		<Page
 			title="Products"
+			narrow
 			actions={
 				canManage && (
 					<NewProductDialog onOpen={() => setCreated(undefined)} onCreated={setCreated} />

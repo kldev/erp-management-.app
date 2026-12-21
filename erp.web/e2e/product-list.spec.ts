@@ -113,3 +113,16 @@ test("on a phone each product is a card", async ({ page }) => {
 		await expect(card).toContainText(text);
 	}
 });
+
+test("a very wide screen does not pull the columns apart", async ({ page }) => {
+	await page.setViewportSize({ width: 2560, height: 1000 });
+	const category = await addCategory({ name: `Lampy ${randomUUID()}` });
+	const lamp = await addProduct({ name: "Lampa", category });
+	await page.goto(`/products?search=${lamp.sku}`);
+	await new SignInScreen(page).signIn(await addPerson("warehouse"));
+	const table = await page.getByRole("table", { name: "Products" }).boundingBox();
+	const add = await page.getByRole("button", { name: "New product" }).boundingBox();
+	expect(table?.width).toBeLessThanOrEqual(1280);
+	// The button ends where the table does.
+	expect((add?.x ?? 0) + (add?.width ?? 0)).toBeCloseTo((table?.x ?? 0) + (table?.width ?? 0), 0);
+});
