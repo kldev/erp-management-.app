@@ -33,7 +33,6 @@
 			"quoteStyle": "double"
 		}
 	},
-	"plugins": ["./biome/deprecated-query-client.grit"],
 	"overrides": [
 		{
 			"includes": ["src/**"],
