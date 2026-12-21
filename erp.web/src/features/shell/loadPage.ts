@@ -1,0 +1,23 @@
+import type { QueryClient } from "@tanstack/react-query";
+import type { Permission } from "#/api/generated/models";
+import { meQuery } from "#/features/auth/authQueries";
+
+/**
+ * Starts reading the data of a page. The server waits for it, so the page comes with the data. The browser does not
+ * wait: the page opens at once and shows that it is loading.
+ */
+export async function loadPage(
+	queryClient: QueryClient,
+	permission: Permission,
+	load: () => Promise<unknown>,
+) {
+	const { permissions } = await queryClient.query(meQuery);
+	if (!permissions.includes(permission)) {
+		return;
+	}
+	// The page asks again and shows the error itself.
+	const loading = load().catch(() => {});
+	if (import.meta.env.SSR) {
+		await loading;
+	}
+}
