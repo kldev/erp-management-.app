@@ -48,14 +48,14 @@ export function useCustomerForm(
 	});
 }
 
-type Props = {
+export type CustomerFieldsProps = {
 	form: ReturnType<typeof useCustomerForm>;
 	/** Refusals of the API at the fields. */
 	refused: Partial<Record<(typeof FIELDS)[number], string>>;
 };
 
-/** Without the address and the contact, which have windows of their own on the page of a customer. */
-export function CustomerFields({ form, refused }: Props) {
+/** The kind, the name and the tax number. They go together, because only a company has a number. */
+export function CustomerDetailsFields({ form, refused }: CustomerFieldsProps) {
 	return (
 		<>
 			<form.Field name="kind">
@@ -120,7 +120,7 @@ export function CustomerFields({ form, refused }: Props) {
 	);
 }
 
-export function CustomerAddressFields({ form, refused }: Props) {
+export function CustomerAddressFields({ form, refused }: CustomerFieldsProps) {
 	/** Most companies have the tax number of the country of their address. A number already typed keeps its own. */
 	const changeCountry = (country: CountryCode) => {
 		const { address, taxNumber } = form.state.values;
@@ -132,20 +132,43 @@ export function CustomerAddressFields({ form, refused }: Props) {
 
 	return (
 		<>
-			{ADDRESS_PARTS.map((part) => (
-				<form.Field key={part} name={`address.${part}`}>
-					{({ state, handleChange }) => (
-						<TextField
-							{...ADDRESS_FIELDS[part]}
-							name={`address.${part}`}
-							autoComplete="off"
-							value={state.value}
-							onChange={(event) => handleChange(event.target.value)}
-							error={state.meta.errors[0]?.message ?? refused[`address.${part}`]}
-						/>
-					)}
-				</form.Field>
-			))}
+			<form.Field name="address.street">
+				{({ state, handleChange }) => (
+					<TextField
+						label="Street"
+						name="address.street"
+						hint="With the number of the building"
+						autoComplete="off"
+						value={state.value}
+						onChange={(event) => handleChange(event.target.value)}
+						error={state.meta.errors[0]?.message ?? refused["address.street"]}
+					/>
+				)}
+			</form.Field>
+			<form.Field name="address.postalCode">
+				{({ state, handleChange }) => (
+					<TextField
+						label="Postal code"
+						name="address.postalCode"
+						autoComplete="off"
+						value={state.value}
+						onChange={(event) => handleChange(event.target.value)}
+						error={state.meta.errors[0]?.message ?? refused["address.postalCode"]}
+					/>
+				)}
+			</form.Field>
+			<form.Field name="address.city">
+				{({ state, handleChange }) => (
+					<TextField
+						label="City"
+						name="address.city"
+						autoComplete="off"
+						value={state.value}
+						onChange={(event) => handleChange(event.target.value)}
+						error={state.meta.errors[0]?.message ?? refused["address.city"]}
+					/>
+				)}
+			</form.Field>
 			<form.Field name="address.country">
 				{({ state }) => (
 					<CountryField
@@ -161,50 +184,43 @@ export function CustomerAddressFields({ form, refused }: Props) {
 	);
 }
 
-export function CustomerContactFields({ form, refused }: Props) {
-	return CONTACT_PARTS.map((part) => (
-		<form.Field key={part} name={part}>
+export function CustomerEmailField({ form, refused }: CustomerFieldsProps) {
+	return (
+		<form.Field name="email">
 			{({ state, handleChange }) => (
 				<TextField
-					{...CONTACT_FIELDS[part]}
-					name={part}
+					label="E-mail"
+					name="email"
+					hint="Optional"
+					inputMode="email"
+					autoComplete="off"
+					spellCheck={false}
 					value={state.value}
 					onChange={(event) => handleChange(event.target.value)}
-					error={state.meta.errors[0]?.message ?? refused[part]}
+					error={state.meta.errors[0]?.message ?? refused.email}
 				/>
 			)}
 		</form.Field>
-	));
+	);
 }
 
-/** The texts of an address. The country is a choice. */
-export const ADDRESS_PARTS = ["street", "postalCode", "city"] as const;
-
-/** The same in the window of a new customer and in the window of a change. */
-export const ADDRESS_FIELDS = {
-	street: { label: "Street", hint: "With the number of the building" },
-	postalCode: { label: "Postal code" },
-	city: { label: "City" },
-} as const;
-
-const CONTACT_PARTS = ["email", "phone"] as const;
-
-export type ContactPart = (typeof CONTACT_PARTS)[number];
-
-export const CONTACT_FIELDS = {
-	email: {
-		label: "E-mail",
-		hint: "Optional",
-		inputMode: "email",
-		autoComplete: "off",
-		spellCheck: false,
-	},
-	phone: {
-		label: "Phone",
-		hint: "Optional. Digits, spaces and + - ( )",
-		inputMode: "tel",
-		autoComplete: "off",
-	},
-} as const;
+export function CustomerPhoneField({ form, refused }: CustomerFieldsProps) {
+	return (
+		<form.Field name="phone">
+			{({ state, handleChange }) => (
+				<TextField
+					label="Phone"
+					name="phone"
+					hint="Optional. Digits, spaces and + - ( )"
+					inputMode="tel"
+					autoComplete="off"
+					value={state.value}
+					onChange={(event) => handleChange(event.target.value)}
+					error={state.meta.errors[0]?.message ?? refused.phone}
+				/>
+			)}
+		</form.Field>
+	);
+}
 
 const KIND_OPTIONS = Object.entries(CUSTOMER_KIND_NAMES).map(([value, name]) => ({ value, name }));

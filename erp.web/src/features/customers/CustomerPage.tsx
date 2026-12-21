@@ -2,16 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ApiError } from "#/api/ApiError";
 import type { CustomerResponse } from "#/api/generated/models";
-import { useSeen } from "#/api/useSeen";
 import { ActiveMark } from "#/components/ActiveMark";
 import { DataState } from "#/components/DataState";
 import { NotFoundPage } from "#/components/NotFoundPage";
 import { Page } from "#/components/Page";
 import { StaleNotice } from "#/components/StaleNotice";
 import { useCan } from "#/features/auth/authQueries";
+import { ChangeableDetails } from "#/features/customers/ChangeableDetails";
 import { CustomerDetails } from "#/features/customers/CustomerDetails";
-import { CustomerDetailsForm } from "#/features/customers/CustomerDetailsForm";
-import { CustomerParts } from "#/features/customers/CustomerParts";
 import { CustomerStatus } from "#/features/customers/CustomerStatus";
 import { customerQuery, useIsChangingCustomer } from "#/features/customers/customerQueries";
 
@@ -34,15 +32,17 @@ export function CustomerPage({ id }: { id: string }) {
 					<div className="max-w-268">
 						{canManage ? (
 							<CustomerCard
-								current={current}
+								customer={current}
 								loading={customer.isFetching}
-								onLoad={async () => {
+								onRead={async () => {
 									const { data, isError } = await customer.refetch();
 									return isError ? undefined : data;
 								}}
 							/>
 						) : (
-							<CustomerDetails customer={current} />
+							<div className="max-w-160">
+								<CustomerDetails customer={current} />
+							</div>
 						)}
 					</div>
 				)}
@@ -52,37 +52,28 @@ export function CustomerPage({ id }: { id: string }) {
 }
 
 type CardProps = {
-	/** The newest known data. */
-	current: CustomerResponse;
-	loading: boolean;
-	onLoad: () => Promise<CustomerResponse | undefined>;
-};
-
-/** What the parts of the card get. */
-export type CustomerPartProps = {
-	/** The data the person has seen. The version goes back with the change. */
 	customer: CustomerResponse;
-	/** Another part is saving. */
-	busy: boolean;
-	onSaved: (change: Partial<CustomerResponse>, version: number) => void;
-	onStale: () => void;
+	loading: boolean;
+	onRead: () => Promise<CustomerResponse | undefined>;
 };
 
-/** The details, the contact and the status save on their own, but share one version. */
-function CustomerCard({ current, loading, onLoad }: CardProps) {
-	const [typed, setTyped] = useState(false);
-	const { seen, stale, loads, load, onSaved, onStale } = useSeen({ current, typed, onLoad });
-	const busy = useIsChangingCustomer(current.id);
-	const part: CustomerPartProps = { customer: seen, busy, onSaved, onStale };
+/** Each part changes on its own, but all of them share one version. */
+function CustomerCard({ customer, loading, onRead }: CardProps) {
+	/** The version with which a change of the status was refused. Newer data takes the notice away. */
+	const [refused, setRefused] = useState<number>();
+	const busy = useIsChangingCustomer(customer.id);
 	return (
 		<div className="grid gap-4">
-			{stale && <StaleNotice typed={typed} loading={loading} onLoad={load} />}
+			{refused === customer.version && (
+				<StaleNotice typed={false} loading={loading} onLoad={onRead} />
+			)}
 			<div className={COLUMNS}>
-				<div className="grid gap-8">
-					<CustomerDetailsForm key={loads} {...part} onTyping={setTyped} />
-					<CustomerParts customer={seen} busy={busy} onSaved={onSaved} onRead={onLoad} />
-				</div>
-				<CustomerStatus {...part} />
+				<ChangeableDetails customer={customer} busy={busy} onRead={onRead} />
+				<CustomerStatus
+					customer={customer}
+					busy={busy}
+					onStale={() => setRefused(customer.version)}
+				/>
 			</div>
 		</div>
 	);
