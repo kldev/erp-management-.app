@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { addAccount, addNewcomer, addPerson, rename } from "./accounts";
-import { addCategory, renameCategory } from "./catalog";
+import { addCategory, addProduct, renameCategory } from "./catalog";
 import { openUserMenu, SignInScreen } from "./SignInScreen";
 import { ADMIN } from "./settings";
 
@@ -96,6 +96,26 @@ for (const [device, width] of [
 			await page.getByRole("button", { name: "Save name" }).click();
 			await expect(page.getByRole("alert")).toContainText("in the meantime");
 			await check(page, "outdated category", true);
+		});
+
+		test("the products are accessible", async ({ page }) => {
+			const category = await addCategory({ name: `Lamps ${randomUUID()} ${"long-".repeat(10)}` });
+			const product = await addProduct({
+				name: `Lamp ${"long-".repeat(30)}`,
+				sku: randomUUID() + "-X".repeat(2),
+				category,
+				price: "9999999.99",
+			});
+			await page.goto(`/products?search=${product.sku}&category=${category.id}`);
+			await new SignInScreen(page).signIn(ADMIN);
+			await expect(page.getByText(product.sku).filter({ visible: true })).toBeVisible();
+			await check(page, "products");
+
+			// Between a phone and a wide screen the table has fewer columns.
+			for (const middle of width > 768 ? [768, 1024, 1280] : []) {
+				await page.setViewportSize({ width: middle, height: 760 });
+				await check(page, `products at ${middle}`);
+			}
 		});
 
 		test("the own account page is accessible", async ({ page }) => {

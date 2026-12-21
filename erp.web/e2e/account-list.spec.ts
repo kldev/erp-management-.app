@@ -126,6 +126,7 @@ test("an administrator who lost the role in the meantime loses the page", async 
 		"Customers",
 		"Invoices",
 		"Products",
+		"Categories",
 	]);
 });
 

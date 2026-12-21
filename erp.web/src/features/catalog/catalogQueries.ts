@@ -1,12 +1,13 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CreateCategoryRequest, RenameCategoryRequest } from "#/api/generated/models";
 import {
 	changeCategoryActiveFn,
 	createCategoryFn,
 	listCategoriesFn,
+	listProductsFn,
 	renameCategoryFn,
 } from "#/features/catalog/catalog.functions";
-import type { ActiveChange } from "#/features/catalog/schemas";
+import type { ActiveChange, ProductFilters } from "#/features/catalog/schemas";
 
 /** Every query of the catalog starts with it: products show the names of categories, so they change together. */
 const CATALOG_KEY = ["catalog"];
@@ -17,6 +18,16 @@ export const categoriesQuery = queryOptions({
 	// The browser does not ask again for what has just come with the page.
 	staleTime: 5_000,
 });
+
+export function productsQuery(filters: ProductFilters) {
+	return queryOptions({
+		queryKey: [...CATALOG_KEY, "products", "list", filters],
+		queryFn: () => listProductsFn({ data: filters }),
+		// The rows stay in place until the next ones come.
+		placeholderData: keepPreviousData,
+		staleTime: 5_000,
+	});
+}
 
 export function useCreateCategory() {
 	return useCategoryChange((data: CreateCategoryRequest) => createCategoryFn({ data }));
