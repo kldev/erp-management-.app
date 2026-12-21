@@ -1,6 +1,7 @@
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { NotFoundPage } from "#/components/NotFoundPage";
+import appCss from "#/styles/app.css?url";
 
 export const Route = createRootRoute({
 	head: () => ({
@@ -9,6 +10,7 @@ export const Route = createRootRoute({
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
 			{ title: "ERP" },
 		],
+		links: [{ rel: "stylesheet", href: appCss }],
 	}),
 	shellComponent: RootDocument,
 	notFoundComponent: NotFoundPage,
