@@ -20,6 +20,9 @@ public final class GeneralErrors {
     public static final String TOO_LONG = "general.too_long";
     public static final String INVALID_FORMAT = "general.invalid_format";
     public static final String OUT_OF_RANGE = "general.out_of_range";
+    public static final String UNKNOWN_REFERENCE = "general.unknown_reference";
+    public static final String CURRENCY_NOT_SUPPORTED = "general.currency_not_supported";
+    public static final String UNKNOWN_VAT_CATEGORY = "tax.unknown_category";
 
     private GeneralErrors() {}
 }

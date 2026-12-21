@@ -16,6 +16,8 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"account.unknown_role": "There is no such role.",
 	"account.weak_password": "Too short, too long or the same as the current password.",
 	"account.wrong_current_password": "This is not your current password.",
+	"category.name_taken": "Another category already has this name.",
+	"general.currency_not_supported": "This currency is not supported.",
 	"general.foreign_origin":
 		"The request did not come from this application. Reload the page and try again.",
 	"general.invalid_data": "Some fields need a correction.",
@@ -28,6 +30,10 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"general.stale_version":
 		"Someone changed this in the meantime. Load the current data and try again.",
 	"general.too_long": "This text is too long.",
+	"general.unknown_reference": "This choice no longer exists.",
+	"product.category_inactive": "This category is inactive. Choose another one.",
+	"product.sku_taken": "Another product already has this SKU.",
+	"tax.unknown_category": "There is no such VAT category.",
 };
 
 const FAILURE = "Something went wrong. Try again in a moment.";
