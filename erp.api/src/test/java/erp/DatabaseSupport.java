@@ -79,6 +79,8 @@ abstract class DatabaseSupport {
     @BeforeEach
     void clean() {
         ADMIN.sql("truncate app.probe_document, app.probe_stock").update();
+        // Before the accounts, which are their authors.
+        ADMIN.sql("truncate app.products, app.categories").update();
         ADMIN.sql("truncate app.account_roles, app.sessions").update();
         // The system account comes from a migration, so every database has it.
         ADMIN.sql("delete from app.accounts where kind = 'person'").update();
