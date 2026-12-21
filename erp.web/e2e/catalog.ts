@@ -55,10 +55,14 @@ export async function addProduct({ name, category, inactive, stock, ...given }: 
 		await send(admin, "POST", `/api/products/${id}/deactivate`, { version });
 	}
 	if (stock) {
-		const adjustment: AdjustStockRequest = { change: stock, reason: "Opening stock" };
-		await send(admin, "POST", `/api/stock/${id}/adjustments`, adjustment);
+		await adjustStock({ id }, stock, "Opening stock");
 	}
 	return { id, sku, name };
+}
+
+export async function adjustStock({ id }: { id: string }, change: number, reason: string) {
+	const adjustment: AdjustStockRequest = { change, reason };
+	await send(await signIn(ADMIN), "POST", `/api/stock/${id}/adjustments`, adjustment);
 }
 
 /** Somebody else changes the name. */

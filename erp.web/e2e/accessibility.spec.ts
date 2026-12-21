@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { addAccount, addNewcomer, addPerson, rename } from "./accounts";
-import { addCategory, addProduct, changeProduct, renameCategory } from "./catalog";
+import { addCategory, addProduct, adjustStock, changeProduct, renameCategory } from "./catalog";
 import { openUserMenu, SignInScreen } from "./SignInScreen";
 import { ADMIN } from "./settings";
 
@@ -131,11 +131,14 @@ for (const [device, width] of [
 		test("the product page is accessible", async ({ page }) => {
 			const category = await addCategory({ name: `Lamps ${randomUUID()} ${"long-".repeat(10)}` });
 			const product = await addProduct({ name: `Lamp ${"long-".repeat(30)}`, category });
+			await adjustStock(product, 1_000_000, "a".repeat(200));
+			await adjustStock(product, -999_990, "Broken in transport");
 			await category.deactivate();
 			await page.goto(`/products/${product.id}`);
 			await new SignInScreen(page).signIn(ADMIN);
 			const price = page.getByRole("textbox", { name: "Price" });
 			await expect(price).toBeVisible();
+			await expect(page.getByText("Broken in transport").filter({ visible: true })).toBeVisible();
 			await check(page, "product");
 
 			await changeProduct(product, { name: "Another lamp" });
