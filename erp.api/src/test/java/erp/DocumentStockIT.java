@@ -25,6 +25,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
+import org.postgresql.util.PSQLException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 
@@ -85,6 +86,33 @@ class DocumentStockIT extends DatabaseSupport {
         assertNotEnough(new Line(lamp, 1), new Line(chair, 1));
 
         assertThat(quantities()).isEqualTo(Map.of(lamp, 100, chair, 0));
+    }
+
+    @Test
+    void theDatabaseNamesEveryMissingProduct() {
+        fill(lamp, 2);
+        var enough = addProduct("BIU-001", "Biurko", addCategory("Meble"));
+        fill(enough, 10);
+
+        assertThatThrownBy(() ->
+                        ADMIN.sql("call app.stock_issue('order', ?, 'SO-2026-00001', ?, ?, ?)")
+                                .params(
+                                        UUID.randomUUID(),
+                                        new UUID[] {
+                                            UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
+                                        },
+                                        new UUID[] {lamp, enough, chair},
+                                        new Integer[] {5, 10, 1})
+                                .update())
+                .rootCause()
+                .isInstanceOfSatisfying(
+                        PSQLException.class,
+                        refused -> {
+                            assertThat(refused.getSQLState()).isEqualTo("ER003");
+                            assertThat(refused.getServerErrorMessage().getDetail())
+                                    .contains(shortage(lamp, 5, 2), shortage(chair, 1, 0))
+                                    .doesNotContain(enough.toString());
+                        });
     }
 
     @Test
@@ -182,6 +210,11 @@ class DocumentStockIT extends DatabaseSupport {
     private void assertNotEnough(Line... lines) {
         var refused = catchThrowableOfType(RefusedException.class, () -> issue(document(1), lines));
         assertThat(refused.refusal().code()).isEqualTo("stock.not_enough");
+    }
+
+    private static String shortage(UUID product, int requested, int available) {
+        return "{\"available\": %d, \"productId\": \"%s\", \"requested\": %d}"
+                .formatted(available, product, requested);
     }
 
     private Map<UUID, Integer> quantities() {
