@@ -3033,7 +3033,7 @@
           },
           "errors" : {
             "type" : "array",
-            "description" : "All wrong fields at once",
+            "description" : "All fields that caused the refusal, at once",
             "items" : {
               "type" : "object",
               "properties" : {
@@ -3044,6 +3044,11 @@
                 "field" : {
                   "type" : "string",
                   "description" : "Name of the field in the request"
+                },
+                "limit" : {
+                  "type" : "integer",
+                  "format" : "int32",
+                  "description" : "The largest number that would be accepted now, only where the caller cannot know it"
                 }
               },
               "required" : [ "code", "field" ]

@@ -11,8 +11,9 @@ import erp.inventory.DocumentStock;
 import erp.inventory.DocumentStock.Document;
 import erp.inventory.DocumentStock.DocumentType;
 import erp.inventory.DocumentStock.Line;
+import erp.inventory.NotEnoughStockException;
+import erp.inventory.NotEnoughStockException.Shortage;
 import erp.shared.application.Actor;
-import erp.shared.application.RefusedException;
 import erp.shared.application.WriteSession;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -208,8 +209,12 @@ class DocumentStockIT extends DatabaseSupport {
     }
 
     private void assertNotEnough(Line... lines) {
-        var refused = catchThrowableOfType(RefusedException.class, () -> issue(document(1), lines));
+        var refused =
+                catchThrowableOfType(
+                        NotEnoughStockException.class, () -> issue(document(1), lines));
         assertThat(refused.refusal().code()).isEqualTo("stock.not_enough");
+        // In both cases only the chair is missing.
+        assertThat(refused.shortages()).extracting(Shortage::productId).containsExactly(chair);
     }
 
     private static String shortage(UUID product, int requested, int available) {

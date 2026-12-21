@@ -1,5 +1,6 @@
 package erp.shared.adapter.web;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import erp.shared.application.RefusedException;
 import erp.shared.domain.FieldError;
 import erp.shared.domain.GeneralErrors;
@@ -35,6 +36,15 @@ public class Problems extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(Problems.class);
 
+    /** The limit is left out where there is none, instead of a null in every error. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private record ErrorBody(String field, String code, Integer limit) {
+
+        static ErrorBody of(FieldError error) {
+            return new ErrorBody(error.field(), error.code(), error.limit());
+        }
+    }
+
     /** Response for a refusal returned by an operation. */
     public static ResponseEntity<Object> of(Refusal refusal) {
         var status =
@@ -48,7 +58,7 @@ public class Problems extends ResponseEntityExceptionHandler {
         var problem = ProblemDetail.forStatus(status);
         problem.setProperty("code", refusal.code());
         if (!refusal.errors().isEmpty()) {
-            problem.setProperty("errors", refusal.errors());
+            problem.setProperty("errors", refusal.errors().stream().map(ErrorBody::of).toList());
         }
         return ResponseEntity.of(problem).build();
     }

@@ -135,6 +135,24 @@ class OrderIT extends OrdersSupport {
     }
 
     @Test
+    void aRefusalNamesEveryLineThatIsMissingAndWhatIsLeft() throws Exception {
+        var never =
+                CatalogRows.addProduct("NEW-001", "Never in stock", CatalogRows.addCategory("New"));
+
+        var response =
+                create(order(line(chair, 6, null), line(lamp, 100, null), line(never, 1, null)));
+
+        assertRefused(response, 409, "stock.not_enough");
+        assertThat(json(response).get("errors").toString())
+                .isEqualTo(
+                        """
+                        [{"field":"lines[0].quantity","code":"stock.not_enough","limit":5},\
+                        {"field":"lines[2].quantity","code":"stock.not_enough","limit":0}]\
+                        """);
+        assertNothingHappened();
+    }
+
+    @Test
     void aRepeatedRequestGivesTheSameAnswerWhateverHasHappenedSince() throws Exception {
         var requestKey = newKey();
         var body = order(line(lamp, 30, "10"), line(chair, 5, null)).toString();

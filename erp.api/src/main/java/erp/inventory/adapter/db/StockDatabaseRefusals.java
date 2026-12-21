@@ -11,6 +11,6 @@ class StockDatabaseRefusals {
 
     @Bean
     DatabaseRefusal notEnoughStock() {
-        return DatabaseRefusal.forState("ER003", StockErrors.NOT_ENOUGH);
+        return DatabaseRefusal.forState(DbDocumentStock.NOT_ENOUGH, StockErrors.NOT_ENOUGH);
     }
 }

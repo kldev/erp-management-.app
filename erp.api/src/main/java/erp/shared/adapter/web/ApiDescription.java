@@ -129,6 +129,11 @@ public class ApiDescription {
                                 new StringSchema().description("Name of the field in the request"))
                         .addProperty(
                                 "code", reference("RefusalCode").description("Why it was refused"))
+                        .addProperty(
+                                "limit",
+                                new IntegerSchema()
+                                        .description(
+                                                "The largest number that would be accepted now, only where the caller cannot know it"))
                         .required(List.of("field", "code"));
         return new ObjectSchema()
                 .description("The code is missing when status is 5xx")
@@ -137,7 +142,9 @@ public class ApiDescription {
                 .addProperty("code", reference("RefusalCode").description("Why it was refused"))
                 .addProperty(
                         "errors",
-                        new ArraySchema().items(fieldError).description("All wrong fields at once"))
+                        new ArraySchema()
+                                .items(fieldError)
+                                .description("All fields that caused the refusal, at once"))
                 .required(List.of("status"));
     }
 }
