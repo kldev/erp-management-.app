@@ -9,6 +9,8 @@ Runs the local database, with -Dev also the API and the front end. Keep the comm
 ./start.ps1
 .EXAMPLE
 ./start.ps1 -Dev
+.EXAMPLE
+./start.ps1 -Seed
 #>
 [CmdletBinding(DefaultParameterSetName = 'Up')]
 param(
@@ -16,6 +18,8 @@ param(
     [Parameter(ParameterSetName = 'InitEnv')][switch]$InitEnv,
     # Start the database, the API and the front end, which reloads after each change.
     [Parameter(ParameterSetName = 'Dev')][switch]$Dev,
+    # Add sample people, when -Dev has already run once. Data that is already there does not change.
+    [Parameter(ParameterSetName = 'Seed')][switch]$Seed,
     # Show the containers.
     [Parameter(ParameterSetName = 'Status')][switch]$Status,
     # Follow the logs.
@@ -65,5 +69,6 @@ switch ($PSCmdlet.ParameterSetName) {
         Invoke-Compose @('up', '-d', '--wait', 'api', 'web')
         Write-Host 'The application: http://localhost:3000'
     }
+    'Seed' { Invoke-Compose @('run', '--rm', 'seed') }
 }
 exit 0
