@@ -36,10 +36,20 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"general.too_long": "This text is too long.",
 	"general.unknown_country": "There is no such country.",
 	"general.unknown_reference": "This choice no longer exists.",
+	"order.customer_inactive": "This customer is inactive. Choose another one.",
+	"order.duplicate_product": "This product is already on the order.",
+	"order.invalid_discount": "A discount is from 0 to 100 percent, with at most two decimal places.",
+	"order.key_already_used":
+		"This order was already saved with other data. Look for it on the list of orders.",
+	"order.no_lines": "Add at least one product.",
+	"order.not_pending": "This order no longer waits to be shipped.",
+	"order.not_shipped": "This order is not on its way.",
+	"order.product_inactive": "One of the products is no longer sold.",
 	"product.category_inactive": "This category is inactive. Choose another one.",
 	"product.sku_taken": "Another product already has this SKU.",
 	"stock.not_enough": "There are not that many pieces in stock.",
 	"stock.reason_required": "Write why the stock is different.",
+	"tax.country_not_supported": "We do not deliver to this country yet.",
 	"tax.unknown_category": "There is no such VAT category.",
 };
 

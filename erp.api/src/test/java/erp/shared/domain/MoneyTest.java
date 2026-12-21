@@ -82,6 +82,22 @@ class MoneyTest {
                 .isInstanceOf(ArithmeticException.class);
     }
 
+    @ParameterizedTest
+    @CsvSource({"10.00, 0.1005, 1.01", "10.00, 0.1004, 1.00", "0.01, 0.5, 0.01", "3.33, 3, 9.99"})
+    void aProductIsRoundedWithHalvesUp(String amount, BigDecimal factor, String expected) {
+        assertThat(pln(amount).times(factor)).isEqualTo(pln(expected));
+    }
+
+    @Test
+    void amountsAdd() {
+        assertThat(Money.zero(Currency.PLN).plus(pln("0.10")).plus(pln("0.20")))
+                .isEqualTo(pln("0.30"));
+    }
+
+    private static Money pln(String amount) {
+        return new Money(new BigDecimal(amount), Currency.PLN);
+    }
+
     private Money check(String amount, String currency) {
         return Money.check(checks, "price", new Money.Input(amount, currency), MAX);
     }
