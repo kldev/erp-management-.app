@@ -1,15 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { KeyRound } from "lucide-react";
+import { useState } from "react";
 import type { AccountResponse } from "#/api/generated/models";
 import { DataState } from "#/components/DataState";
 import { FilterSelect } from "#/components/FilterSelect";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
 import { SearchField } from "#/components/SearchField";
+import { SuccessAlert } from "#/components/SuccessAlert";
 import { Table } from "#/components/Table";
 import { Button } from "#/components/ui/button";
 import { AccountStatusMark } from "#/features/accounts/AccountStatusMark";
 import { accountsQuery } from "#/features/accounts/accountQueries";
+import { NewAccountDialog } from "#/features/accounts/NewAccountDialog";
 import { type AccountFilters, SEARCH_LENGTH } from "#/features/accounts/schemas";
 import { ACCOUNT_STATUS_NAMES } from "#/texts/accounts";
 import { ROLE_NAMES, roleNames } from "#/texts/roles";
@@ -24,8 +27,13 @@ const NO_FILTERS = { search: undefined, status: undefined, role: undefined };
 
 export function AccountsPage({ filters, onFilter }: Props) {
 	const accounts = useQuery(accountsQuery(filters));
+	const [created, setCreated] = useState<string>();
 	return (
-		<Page title="Accounts">
+		<Page
+			title="Accounts"
+			actions={<NewAccountDialog onOpen={() => setCreated(undefined)} onCreated={setCreated} />}
+		>
+			{created && <SuccessAlert>The account of {created} has been created.</SuccessAlert>}
 			<search className="flex flex-wrap items-center gap-x-4 gap-y-3">
 				<SearchField
 					label="Name or e-mail"
