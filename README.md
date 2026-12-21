@@ -4,14 +4,16 @@
 Receiving a purchase raises the stock, a customer order lowers it at once, and an invoice takes its lines from the
 order, so nobody types the same data twice.
 
-> **Status: sign-in and the menu.** People sign in, change their password and see the pages their roles allow. Those pages
-> are still empty. Accounts and roles are managed through the API, their screen comes next, then the catalog, stock and
-> orders. This page describes the solution being built.
+> **Status: accounts.** People sign in, change their password and see the pages their roles allow. Administrators create
+> accounts, change roles, block people and give temporary passwords. The other pages are still empty: the catalog comes
+> next, then stock and orders. This page describes the solution being built.
 
 | | |
 |---|---|
 | <img src="screenshots/sign-in.jpg" alt="Sign-in page with a picture of a warehouse" /> | <img src="screenshots/home.png" alt="Home page with the menu at the side" /> |
 | **Sign-in**: every refusal has the same text, so it does not say which accounts exist. | **Home**: the menu shows only what the roles of this person allow. |
+| <img src="screenshots/accounts.png" alt="List of accounts with filters above it" /> | <img src="screenshots/account.png" alt="Account page with details, roles, access and signing in" /> |
+| **Accounts**: search, filters and the page are in the address, so a link shows the same list. | **Account**: each part saves on its own. When somebody else has changed it first, nothing typed is lost. |
 
 ## The flow
 
@@ -124,7 +126,7 @@ cd erp.api
 
 ```powershell
 cd erp.web
-yarn check                            # formatting, types and whether the API client is up to date
+yarn check                            # formatting, types, deprecated functions and whether the API client is up to date
 yarn test                             # unit tests
 yarn playwright install chromium      # once
 yarn e2e                              # the screens in a browser, on the real API with an empty database in a container

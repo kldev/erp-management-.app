@@ -163,6 +163,33 @@ test("an account that does not exist is not found", async ({ page }) => {
 	}
 });
 
+test("data that cannot be read can be asked for again", async ({ page }) => {
+	const ewa = await addAccount({ name: `Ewa ${randomUUID()}`, roles: ["finance"] });
+	const { heading, name } = card(page);
+	const again = page.getByRole("button", { name: "Try again" });
+	await page.clock.install();
+	await open(page, `/accounts?search=${ewa.email}`);
+	const link = page.getByRole("link", { name: ewa.name });
+	await expect(link).toBeVisible();
+
+	await page.route("**/_serverFn/**", (route) => route.abort());
+	await link.click();
+	await expect(again).toBeVisible();
+	await page.unroute("**/_serverFn/**");
+	await again.click();
+	await expect(heading).toHaveText(ewa.name);
+
+	// What has been typed stays when only refreshing fails.
+	await name.fill("Ewa Kowalska");
+	await page.route("**/_serverFn/**", (route) => route.abort());
+	await page.clock.fastForward(6_000);
+	await page.evaluate(() =>
+		document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
+	);
+	await expect(again).toBeVisible();
+	await expect(name).toHaveValue("Ewa Kowalska");
+});
+
 test("on a phone there is a way back to the list", async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 740 });
 	const ewa = await addAccount({ name: "Ewa Nowak", roles: ["finance"] });
