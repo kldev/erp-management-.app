@@ -19,6 +19,8 @@ record ProductResponse(
         @Schema(description = "Kind of the VAT rate, not the rate itself") String vatCategory,
         @Schema(description = "Stock at or below it is low. Zero turns the warning off")
                 int lowStockThreshold,
+        @Schema(description = "Pieces that can be sold now") int stock,
+        @Schema(description = "The stock is at or below the threshold") boolean lowStock,
         @Schema(description = "Only an active product can be added to a new document")
                 boolean active,
         @Schema(description = "Send it back with a change") long version) {
@@ -38,6 +40,8 @@ record ProductResponse(
                 MoneyBody.of(details.cost()),
                 details.vatCategory().code(),
                 details.lowStockThreshold(),
+                shown.stock(),
+                shown.lowStock(),
                 product.active(),
                 product.version());
     }

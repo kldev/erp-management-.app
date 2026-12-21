@@ -783,6 +783,14 @@
             "type" : "boolean"
           }
         }, {
+          "description" : "Only products with low stock, or only the others",
+          "in" : "query",
+          "name" : "lowStock",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
           "description" : "Page, counted from 0",
           "in" : "query",
           "name" : "page",
@@ -1108,6 +1116,70 @@
         "summary" : "Adjust the stock of a product",
         "tags" : [ "inventory" ]
       }
+    },
+    "/api/stock/{productId}/movements" : {
+      "get" : {
+        "description" : "A page from the newest one and the information whether there is another one, without the total. Requires `catalog.read`.",
+        "operationId" : "listStockMovements",
+        "parameters" : [ {
+          "description" : "Product whose stock was changed",
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Page, counted from 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 10000,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "Movements on a page",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChunkStockMovementResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "List movements of a product",
+        "tags" : [ "inventory" ]
+      }
     }
   },
   "components" : {
@@ -1334,6 +1406,23 @@
         },
         "required" : [ "hasMore", "items" ]
       },
+      "ChunkStockMovementResponse" : {
+        "type" : "object",
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean",
+            "description" : "There is a next page"
+          },
+          "items" : {
+            "type" : "array",
+            "description" : "Objects on this page",
+            "items" : {
+              "$ref" : "#/components/schemas/StockMovementResponse"
+            }
+          }
+        },
+        "required" : [ "hasMore", "items" ]
+      },
       "CreateAccountRequest" : {
         "type" : "object",
         "properties" : {
@@ -1489,6 +1578,10 @@
         },
         "required" : [ "amount", "currency" ]
       },
+      "MovementType" : {
+        "type" : "string",
+        "enum" : [ "receipt", "issue", "return", "adjustment" ]
+      },
       "Permission" : {
         "type" : "string",
         "enum" : [ "accounts.manage", "catalog.read", "catalog.manage", "stock.adjust", "customers.read", "customers.manage", "orders.read", "orders.manage", "invoices.read", "invoices.manage", "suppliers.manage", "purchases.read", "purchases.manage", "purchases.approve", "purchases.receive" ]
@@ -1564,6 +1657,10 @@
             "format" : "uuid",
             "description" : "Identifier"
           },
+          "lowStock" : {
+            "type" : "boolean",
+            "description" : "The stock is at or below the threshold"
+          },
           "lowStockThreshold" : {
             "type" : "integer",
             "format" : "int32",
@@ -1581,6 +1678,11 @@
             "type" : "string",
             "description" : "Code of the product, unique regardless of case"
           },
+          "stock" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Pieces that can be sold now"
+          },
           "vatCategory" : {
             "$ref" : "#/components/schemas/VatCategory",
             "description" : "Kind of the VAT rate, not the rate itself"
@@ -1591,7 +1693,7 @@
             "description" : "Send it back with a change"
           }
         },
-        "required" : [ "active", "categoryActive", "categoryId", "categoryName", "cost", "description", "id", "lowStockThreshold", "name", "price", "sku", "vatCategory", "version" ]
+        "required" : [ "active", "categoryActive", "categoryId", "categoryName", "cost", "description", "id", "lowStock", "lowStockThreshold", "name", "price", "sku", "stock", "vatCategory", "version" ]
       },
       "RefusalCode" : {
         "type" : "string",
@@ -1641,6 +1743,44 @@
           }
         },
         "required" : [ "id" ]
+      },
+      "StockMovementResponse" : {
+        "type" : "object",
+        "properties" : {
+          "change" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Difference in pieces, below zero when goods left"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it happened"
+          },
+          "createdByName" : {
+            "type" : "string",
+            "description" : "Name of the person who did it"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier"
+          },
+          "quantityAfter" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Stock after the movement"
+          },
+          "reason" : {
+            "type" : [ "string", "null" ],
+            "description" : "Why the stock was adjusted. Null for the other kinds"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/MovementType",
+            "description" : "Kind of the movement"
+          }
+        },
+        "required" : [ "change", "createdAt", "createdByName", "id", "quantityAfter", "reason", "type" ]
       },
       "TemporaryPasswordRequest" : {
         "type" : "object",

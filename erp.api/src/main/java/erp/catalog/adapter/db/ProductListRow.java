@@ -29,6 +29,8 @@ class ProductListRow {
     int lowStockThreshold;
     boolean active;
     long version;
+    int stock;
+    boolean lowStock;
 
     protected ProductListRow() {}
 }

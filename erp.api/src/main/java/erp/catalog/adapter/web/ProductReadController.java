@@ -47,6 +47,9 @@ class ProductReadController {
             @Parameter(description = "Only active or only inactive products")
                     @RequestParam(required = false)
                     Boolean active,
+            @Parameter(description = "Only products with low stock, or only the others")
+                    @RequestParam(required = false)
+                    Boolean lowStock,
             @Parameter(description = "Page, counted from 0")
                     @RequestParam(defaultValue = "0")
                     @Min(0)
@@ -58,7 +61,7 @@ class ProductReadController {
                     @Max(100)
                     int size) {
         return Problems.respond(
-                filter(search, categoryId, active),
+                filter(search, categoryId, active, lowStock),
                 filter ->
                         ResponseEntity.ok(
                                 products.list(filter, page, size).map(ProductResponse::of)));
@@ -76,11 +79,12 @@ class ProductReadController {
         return Problems.respond(found, shown -> ResponseEntity.ok(ProductResponse.of(shown)));
     }
 
-    private static Result<Products.Filter> filter(String search, UUID categoryId, Boolean active) {
+    private static Result<Products.Filter> filter(
+            String search, UUID categoryId, Boolean active, Boolean lowStock) {
         var checks = new Checks();
         var text = search == null || search.isBlank() ? null : checks.text("search", search, 200);
         return checks.failed()
                 ? checks.refused()
-                : Result.ok(new Products.Filter(text, categoryId, active));
+                : Result.ok(new Products.Filter(text, categoryId, active, lowStock));
     }
 }
