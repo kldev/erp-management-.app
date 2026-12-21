@@ -80,9 +80,11 @@ abstract class DatabaseSupport {
     void clean() {
         ADMIN.sql("truncate app.probe_document, app.probe_stock").update();
         // Before the accounts, which are their authors.
-        ADMIN.sql("truncate app.stock_movements, app.stock_items, app.products, app.categories")
+        ADMIN.sql(
+                        "truncate app.order_lines, app.orders, app.document_numbers, app.customers,"
+                                + " app.stock_movements, app.stock_items, app.products,"
+                                + " app.categories")
                 .update();
-        ADMIN.sql("truncate app.customers").update();
         ADMIN.sql("truncate app.account_roles, app.sessions").update();
         // The system account comes from a migration, so every database has it.
         ADMIN.sql("delete from app.accounts where kind = 'person'").update();
