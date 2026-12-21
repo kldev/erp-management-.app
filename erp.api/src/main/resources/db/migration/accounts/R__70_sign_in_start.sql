@@ -12,6 +12,7 @@ begin
       into p_account_id, p_password_hash
       from app.accounts
      where lower(email) = lower(p_email)
+       and kind = 'person'
        and status = 'active'
        and (sign_in_locked_until is null or sign_in_locked_until <= now());
 end

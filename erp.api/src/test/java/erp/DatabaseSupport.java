@@ -79,8 +79,10 @@ abstract class DatabaseSupport {
     @BeforeEach
     void clean() {
         ADMIN.sql("truncate app.probe_document, app.probe_stock").update();
-        ADMIN.sql("truncate app.accounts, app.account_roles, app.sessions, audit.change_log")
-                .update();
+        ADMIN.sql("truncate app.account_roles, app.sessions").update();
+        // The system account comes from a migration, so every database has it.
+        ADMIN.sql("delete from app.accounts where kind = 'person'").update();
+        ADMIN.sql("truncate audit.change_log").update();
     }
 
     static UUID addDocument(String number, String status) {

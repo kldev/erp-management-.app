@@ -1,4 +1,4 @@
--- Creates an administrator only when there are no accounts, also when two instances start together.
+-- Creates an administrator only when there are no people, also when two instances start together.
 create or replace procedure app.account_create_first(
     p_id uuid, p_email text, p_name text, p_password_hash text, inout p_created boolean)
     language plpgsql
@@ -11,7 +11,7 @@ begin
     -- The second instance waits here and then sees the account of the first one.
     perform pg_advisory_xact_lock(hashtext('erp.administrators'));
 
-    p_created := not exists (select from app.accounts);
+    p_created := not exists (select from app.accounts where kind = 'person');
     if p_created then
         -- The password comes from the settings, so nobody else had to choose it: no change is required.
         insert into app.accounts (id, email, name, password_hash, must_change_password)
