@@ -32,6 +32,7 @@ export function AccountsPage({ filters, onFilter }: Props) {
 	return (
 		<Page
 			title="Accounts"
+			narrow
 			actions={<NewAccountDialog onOpen={() => setCreated(undefined)} onCreated={setCreated} />}
 		>
 			{created && (

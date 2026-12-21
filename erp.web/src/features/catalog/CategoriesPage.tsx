@@ -38,6 +38,7 @@ export function CategoriesPage() {
 	return (
 		<Page
 			title="Categories"
+			narrow
 			actions={
 				canManage && (
 					<NewCategory
@@ -69,8 +70,7 @@ export function CategoriesPage() {
 				empty="There are no categories yet. Every product needs one."
 			>
 				{(rows) => (
-					// On a wide screen the buttons would be too far from the names.
-					<div className="max-w-268">
+					<div>
 						<Table label="Categories" head={["Name", "Status", ...(canManage ? ["Actions"] : [])]}>
 							{rows.map((category) => (
 								<tr key={category.id}>
