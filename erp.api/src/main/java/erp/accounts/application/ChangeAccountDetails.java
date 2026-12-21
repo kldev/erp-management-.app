@@ -1,6 +1,7 @@
 package erp.accounts.application;
 
 import erp.accounts.domain.AccountDetails;
+import erp.shared.application.AggregateChange;
 import erp.shared.domain.Checks;
 import erp.shared.domain.Result;
 import java.util.UUID;
@@ -10,9 +11,9 @@ import org.springframework.stereotype.Service;
 public class ChangeAccountDetails {
 
     private final Accounts accounts;
-    private final AccountChange change;
+    private final AggregateChange change;
 
-    ChangeAccountDetails(Accounts accounts, AccountChange change) {
+    ChangeAccountDetails(Accounts accounts, AggregateChange change) {
         this.accounts = accounts;
         this.change = change;
     }
@@ -23,7 +24,7 @@ public class ChangeAccountDetails {
         var details = AccountDetails.check(checks, email, name);
         return change.apply(
                 checks,
-                id,
+                () -> accounts.find(id),
                 account -> account.changeDetails(details),
                 account -> accounts.saveDetails(account, version));
     }
