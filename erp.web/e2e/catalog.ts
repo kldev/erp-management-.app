@@ -1,0 +1,35 @@
+import type {
+	CategoryResponse,
+	CreateCategoryRequest,
+	CreatedResponse,
+	RenameCategoryRequest,
+} from "../src/api/generated/models";
+import { send, signIn } from "./accounts";
+import { ADMIN, API_URL } from "./settings";
+
+type NewCategory = { name: string; inactive?: boolean };
+
+/** All tests share one catalog, so every name must be unique. */
+export async function addCategory({ name, inactive }: NewCategory) {
+	const admin = await signIn(ADMIN);
+	const category: CreateCategoryRequest = { name };
+	const response = await send(admin, "POST", "/api/categories", category);
+	const { id, version }: CreatedResponse = await response.json();
+	if (inactive) {
+		await send(admin, "POST", `/api/categories/${id}/deactivate`, { version });
+	}
+	return { id, name };
+}
+
+/** Somebody else changes the name. */
+export async function renameCategory({ id }: { id: string }, name: string) {
+	const admin = await signIn(ADMIN);
+	const found = await fetch(`${API_URL}/api/categories`, { headers: { Cookie: admin } });
+	const categories: CategoryResponse[] = await found.json();
+	const category = categories.find((other) => other.id === id);
+	if (!category) {
+		throw new Error(`There is no category ${id}`);
+	}
+	const change: RenameCategoryRequest = { name, version: category.version };
+	await send(admin, "PUT", `/api/categories/${id}`, change);
+}

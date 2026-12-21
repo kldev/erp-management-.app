@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { addAccount, addNewcomer, addPerson, rename } from "./accounts";
+import { addCategory, renameCategory } from "./catalog";
 import { openUserMenu, SignInScreen } from "./SignInScreen";
 import { ADMIN } from "./settings";
 
@@ -75,6 +77,25 @@ for (const [device, width] of [
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("alertdialog")).toBeVisible();
 			await check(page, "question", true);
+		});
+
+		test("the categories are accessible", async ({ page }) => {
+			const category = await addCategory({ name: `Lamps ${randomUUID()} ${"long-".repeat(10)}` });
+			await addCategory({ name: `Old ${randomUUID()}`, inactive: true });
+			await page.goto("/categories");
+			await new SignInScreen(page).signIn(ADMIN);
+			const rename = page
+				.getByRole("button", { name: `Rename ${category.name}` })
+				.filter({ visible: true });
+			await expect(rename).toBeVisible();
+			await check(page, "categories");
+
+			await rename.click();
+			await renameCategory(category, `Lights ${randomUUID()}`);
+			await page.getByRole("textbox", { name: "Name" }).fill("Lampy");
+			await page.getByRole("button", { name: "Save name" }).click();
+			await expect(page.getByRole("alert")).toContainText("in the meantime");
+			await check(page, "outdated category", true);
 		});
 
 		test("the own account page is accessible", async ({ page }) => {

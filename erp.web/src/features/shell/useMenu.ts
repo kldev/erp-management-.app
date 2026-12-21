@@ -6,6 +6,7 @@ import {
 	Package,
 	ReceiptText,
 	ShoppingCart,
+	Tags,
 	UserCog,
 	Users,
 } from "lucide-react";
@@ -19,6 +20,7 @@ const PAGES = [
 	{ to: "/purchases", icon: ShoppingCart },
 	{ to: "/suppliers", icon: Building2 },
 	{ to: "/products", icon: Package },
+	{ to: "/categories", icon: Tags },
 	{ to: "/accounts", icon: UserCog },
 ] as const;
 
