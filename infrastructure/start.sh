@@ -10,6 +10,7 @@ Usage: ./start.sh [OPTION]
 
   (none)        Start the database and create its users
   --dev         Start the database, the API and the front end, which reloads after each change
+  --seed        Add sample people, when --dev has already run once. Data that is already there does not change
   --init-env    Create .env from .env.example, without overwriting
   --ps          Show the containers
   -l, --logs    Follow the logs
@@ -44,6 +45,7 @@ case "${1:-}" in
         compose up -d --wait api web
         echo "The application: http://localhost:3000"
         ;;
+    --seed) require_env; compose run --rm seed ;;
     --ps) require_env; compose ps -a ;;
     -l|--logs) require_env; compose logs -f ;;
     --stop) require_env; compose down ;;

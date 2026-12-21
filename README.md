@@ -83,15 +83,21 @@ You need Docker. The commands are for PowerShell 7.
 ```powershell
 ./infrastructure/start.ps1 -InitEnv   # once: creates infrastructure/.env with local passwords
 ./infrastructure/start.ps1 -Dev       # the database, the API and the front end; the first start downloads what it needs
+./infrastructure/start.ps1 -Seed      # sample people, one for each role; safe to run again
 ```
 
 Open <http://localhost:3000> and sign in as `admin@local.io` with the password `erp512`. The development server fills them in
 for you. Use `localhost`, not `127.0.0.1`: the API accepts changes only from this address.
 
+The sample people have the same password, unless `ERP_SEED_PASSWORD` says otherwise: `piotr.wrona@example.com` works in sales,
+`ewa.nowak@example.com` in finance, and `zofia.lis@example.com` has to change the password first. The administrator sees all of
+them under Accounts. A separate program, [`erp.seed`](erp.seed), adds them through the same procedures as the API, on behalf of
+a system account that nobody can sign in to.
+
 The first start creates this administrator. The credentials are for local work only. Elsewhere set `ERP_ADMIN_EMAIL`,
 `ERP_ADMIN_PASSWORD`, `ERP_PUBLIC_ORIGIN` and `ERP_PASSWORD_MIN_LENGTH=12`.
 
-In bash use `./infrastructure/start.sh --init-env` and `./infrastructure/start.sh --dev`. Both scripts can also show the state
+In bash use `./infrastructure/start.sh` with `--init-env`, `--dev` and `--seed`. Both scripts can also show the state
 and the logs, stop everything or remove it with all data: see `Get-Help ./infrastructure/start.ps1 -Full` or
 `./infrastructure/start.sh --help`.
 
@@ -112,6 +118,12 @@ yarn install
 yarn dev                              # http://localhost:3000
 ```
 
+```powershell
+cd erp.seed                           # sample people, after the API has started once
+./mvnw.cmd package -DskipTests
+java -jar target/erp-seed.jar         # reads infrastructure/.env, needs ERP_SEED_PASSWORD there
+```
+
 <http://127.0.0.1:8080/actuator/health/readiness> answers `{"status":"UP"}` when both database users can connect. All endpoints
 are described in [`erp.api/openapi.json`](erp.api/openapi.json), and the front end generates its client from this file.
 
@@ -122,6 +134,11 @@ cd erp.api
 ./mvnw.cmd test                       # seconds, without Docker: domain rules, architecture, SQL in the sources
 ./mvnw.cmd verify                     # everything, on a real PostgreSQL in a container
 ./mvnw.cmd spotless:apply             # formats the code
+```
+
+```powershell
+cd erp.seed
+./mvnw.cmd verify                     # the sample data, on a real PostgreSQL with the migrations of the API
 ```
 
 ```powershell
