@@ -18,8 +18,8 @@ order, so nobody types the same data twice.
 | **Products**: low stock is marked with a word, not only a colour, and has its own filter. | **Product**: the details, the stock and the status save on their own, and none of them takes what is typed in another. |
 | <img src="screenshots/movements.png" alt="Product page of a person from sales, with the stock and its movements" /> | <img src="screenshots/adjustment.png" alt="Window with a change of the stock and its reason" /> |
 | **Movements**: each change of the stock with its reason and author. People who may only read see the same without the form. | **Adjustment**: a person types the difference and sees the result before saving. |
-| <img src="screenshots/customers.png" alt="List of customers with their tax numbers and filters above it" /> | <img src="screenshots/customer.png" alt="Customer page with the tax number, address and status" /> |
-| **Customers**: the search finds a tax number typed with spaces, dashes or the country prefix. | **Customer**: a tax number has the format of its country, and two customers never share one. |
+| <img src="screenshots/customers.png" alt="List of customers with their tax numbers and filters above it" /> | <img src="screenshots/customer.png" alt="Customer page with a button next to the details, the address, the e-mail and the phone" /> |
+| **Customers**: the search finds a tax number typed with spaces, dashes or the country prefix. | **Customer**: each change has its own window and sends only its part. Two customers never share a tax number. |
 
 ## The flow
 
