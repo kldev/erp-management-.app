@@ -1465,10 +1465,87 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@tanstack/devtools-event-client@npm:^0.5.1":
+  version: 0.5.2
+  resolution: "@tanstack/devtools-event-client@npm:0.5.2"
+  checksum: 10c0/6054268befd3e1c1c7aa475e12f4d20510bd1500c08816d017f4478c8fe24cbbe0a3b9aa4819471898fde744c031ebd5a371e6212d1c664447a35fba161beb41
+  languageName: node
+  linkType: hard
+
+"@tanstack/form-core@npm:1.33.6":
+  version: 1.33.6
+  resolution: "@tanstack/form-core@npm:1.33.6"
+  dependencies:
+    "@tanstack/devtools-event-client": "npm:^0.5.1"
+    "@tanstack/pacer-lite": "npm:^0.1.1"
+    "@tanstack/store": "npm:^0.11.0"
+  checksum: 10c0/dabc0a7635e794939c7dfc3ae7410e821e58ab959a7af7b25f6d8ece3ac75a89168694438ae64139293ade93d5781d0c2a5026df2fb78c6e5cbfcfd69f684ad8
+  languageName: node
+  linkType: hard
+
 "@tanstack/history@npm:1.162.5":
   version: 1.162.5
   resolution: "@tanstack/history@npm:1.162.5"
   checksum: 10c0/dbd749b0ffc1f02bd0937f3ae039b0e8c8f935d5eaa77b82e86f8d769fdcc1bf01e6253fe73e8597c89e330447a78f5d9599cfeaacf141e2b3ee394f19fa88bf
+  languageName: node
+  linkType: hard
+
+"@tanstack/pacer-lite@npm:^0.1.1":
+  version: 0.1.1
+  resolution: "@tanstack/pacer-lite@npm:0.1.1"
+  checksum: 10c0/c74c2e67dba3a14cd14134c27cff4856977c9019cf4dbe6a545a06960f4c9c8edad846e526595206aa01c42cc5cd5ee217761547ab6d2a3edec6fb3d69864686
+  languageName: node
+  linkType: hard
+
+"@tanstack/query-core@npm:5.108.9, @tanstack/query-core@npm:^5.108.9":
+  version: 5.108.9
+  resolution: "@tanstack/query-core@npm:5.108.9"
+  checksum: 10c0/d6a8dd6de4fd5bc8b4cb46d738dea3788d485f7077e00627c432a32eb361bcfe82770e949e627d3a6035bc7c519252cbadef46a36c7c89a45dd39c63553dd790
+  languageName: node
+  linkType: hard
+
+"@tanstack/react-form@npm:^1.33.6":
+  version: 1.33.6
+  resolution: "@tanstack/react-form@npm:1.33.6"
+  dependencies:
+    "@tanstack/form-core": "npm:1.33.6"
+    "@tanstack/react-store": "npm:^0.11.0"
+  peerDependencies:
+    react: ^17.0.0 || ^18.0.0 || ^19.0.0
+  peerDependenciesMeta:
+    "@tanstack/react-start":
+      optional: true
+  checksum: 10c0/4c315a81439141f5301c814a65e90b816e70de4ff6a6dd6d1bff542b7e21ed79e3be3e8c17ecd9851986187e1f95c42d4799c68f43dd93efe3878e058c63e7fd
+  languageName: node
+  linkType: hard
+
+"@tanstack/react-query@npm:^5.108.9":
+  version: 5.108.9
+  resolution: "@tanstack/react-query@npm:5.108.9"
+  dependencies:
+    "@tanstack/query-core": "npm:5.108.9"
+  peerDependencies:
+    "@types/react": ^18 || ^19
+    react: ^18 || ^19
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+  checksum: 10c0/d47a65023fdb5f2dcd9d9581d049be1be04651ffc1a6b03e170f1a2ac30ed8b88ade8a87fe50332e95115ccb21a4fe71fd4a9038f08ec653313cb0ebcc5eb077
+  languageName: node
+  linkType: hard
+
+"@tanstack/react-router-ssr-query@npm:^1.167.3":
+  version: 1.167.3
+  resolution: "@tanstack/react-router-ssr-query@npm:1.167.3"
+  dependencies:
+    "@tanstack/router-ssr-query-core": "npm:1.169.3"
+  peerDependencies:
+    "@tanstack/query-core": ">=5.102.0"
+    "@tanstack/react-query": ">=5.102.0"
+    "@tanstack/react-router": ">=1.170.33"
+    react: ">=18.0.0 || >=19.0.0"
+    react-dom: ">=18.0.0 || >=19.0.0"
+  checksum: 10c0/242a1f98660d8b9d6d474a5177234b26c24a87de015ab8592654581f9b49538f1010e15183d94491680d00a6a7627ac345c9b38c5420d5dba50ca8ddc7d39a38
   languageName: node
   linkType: hard
 
@@ -1573,7 +1650,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/react-store@npm:^0.11.2":
+"@tanstack/react-store@npm:^0.11.0, @tanstack/react-store@npm:^0.11.2":
   version: 0.11.4
   resolution: "@tanstack/react-store@npm:0.11.4"
   dependencies:
@@ -1649,6 +1726,16 @@ __metadata:
     webpack:
       optional: true
   checksum: 10c0/d06a73966e34e09cde225c61e9168fc7c62c35a2da2fa7cfa8218647f07eed298545186d1c2381ed251b091409d9591f9e0915262ac9543ea930d7a2566e4418
+  languageName: node
+  linkType: hard
+
+"@tanstack/router-ssr-query-core@npm:1.169.3":
+  version: 1.169.3
+  resolution: "@tanstack/router-ssr-query-core@npm:1.169.3"
+  peerDependencies:
+    "@tanstack/query-core": ">=5.102.0"
+    "@tanstack/router-core": ">=1.171.28"
+  checksum: 10c0/c5e77b2ac7697d8f35b1515e2f8a29526aecde48ff23aa00a70f43970cb6b02887c9e034eadb91c9d405d87ecf88a53595c0e42a342411bb64d5ddce1a808860
   languageName: node
   linkType: hard
 
@@ -1748,7 +1835,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/store@npm:0.11.3":
+"@tanstack/store@npm:0.11.3, @tanstack/store@npm:^0.11.0":
   version: 0.11.3
   resolution: "@tanstack/store@npm:0.11.3"
   checksum: 10c0/4a3ca3c4e3b4eb93b9683cb154ac8f51fbd18cef5a8e30b1f246bbf8e3a44d8f2918f7e844d5e62a6c814b0a2ef9d4e97abff232f55445a41c618aca371984db
@@ -2304,7 +2391,11 @@ __metadata:
     "@biomejs/biome": "npm:^2.6.11"
     "@fontsource-variable/archivo": "npm:^5.3.1"
     "@tailwindcss/vite": "npm:^4.3.5"
+    "@tanstack/query-core": "npm:^5.108.9"
+    "@tanstack/react-form": "npm:^1.33.6"
+    "@tanstack/react-query": "npm:^5.108.9"
     "@tanstack/react-router": "npm:^1.171.0"
+    "@tanstack/react-router-ssr-query": "npm:^1.167.3"
     "@tanstack/react-start": "npm:^1.170.1"
     "@types/node": "npm:^24"
     "@types/react": "npm:^19.3.4"

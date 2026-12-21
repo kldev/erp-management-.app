@@ -1,9 +1,11 @@
-import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import type { QueryClient } from "@tanstack/react-query";
+import { createRootRouteWithContext, HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { FailurePage } from "#/components/FailurePage";
 import { NotFoundPage } from "#/components/NotFoundPage";
 import appCss from "#/styles/app.css?url";
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
 	head: () => ({
 		meta: [
 			{ charSet: "utf-8" },
@@ -14,6 +16,7 @@ export const Route = createRootRoute({
 	}),
 	shellComponent: RootDocument,
 	notFoundComponent: NotFoundPage,
+	errorComponent: FailurePage,
 });
 
 function RootDocument({ children }: { children: ReactNode }) {

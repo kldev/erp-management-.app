@@ -49,6 +49,8 @@ services:
     command: ["sh", "mvnw", "--batch-mode", "-q", "spring-boot:run"]
     environment:
       API_ADDRESS: 0.0.0.0
+      ERP_ADMIN_EMAIL: ${ERP_ADMIN_EMAIL:-admin@local.io}
+      ERP_ADMIN_PASSWORD: ${ERP_ADMIN_PASSWORD:-erp512}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-erp}
@@ -77,6 +79,9 @@ services:
     environment:
       ERP_API_URL: http://api:8080
       COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+      # Filled in on the sign-in page, only by the development server.
+      VITE_SIGN_IN_EMAIL: ${ERP_ADMIN_EMAIL:-admin@local.io}
+      VITE_SIGN_IN_PASSWORD: ${ERP_ADMIN_PASSWORD:-erp512}
       # Changes made on Windows do not send file events to a container.
       CHOKIDAR_USEPOLLING: "true"
     ports:
