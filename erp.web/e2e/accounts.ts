@@ -32,16 +32,29 @@ export async function addAccount({ name, roles, blocked }: NewAccount) {
 }
 
 /** Another administrator changes the roles of this person. */
-export async function changeRoles({ email }: Person, ...roles: Role[]) {
+export async function changeRoles(person: { email: string }, ...roles: Role[]) {
+	const { admin, account } = await find(person);
+	const { id, version } = account;
+	await send(admin, "PUT", `/api/accounts/${id}/roles`, { roles, version });
+}
+
+/** Another administrator changes the name of this person. */
+export async function rename(person: { email: string }, name: string) {
+	const { admin, account } = await find(person);
+	const { id, email, version } = account;
+	await send(admin, "PUT", `/api/accounts/${id}`, { name, email, version });
+}
+
+async function find({ email }: { email: string }) {
 	const admin = await signIn(ADMIN);
 	const found = await fetch(`${API_URL}/api/accounts?search=${encodeURIComponent(email)}`, {
 		headers: { Cookie: admin },
 	});
 	const [account] = ((await found.json()) as ChunkAccountResponse).items;
-	await send(admin, "PUT", `/api/accounts/${account?.id}/roles`, {
-		roles,
-		version: account?.version,
-	});
+	if (!account) {
+		throw new Error(`There is no account of ${email}`);
+	}
+	return { admin, account };
 }
 
 /** A new person who still has the temporary password. Each test has its own. */

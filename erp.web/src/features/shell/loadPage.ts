@@ -1,4 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { notFound } from "@tanstack/react-router";
+import { ApiError } from "#/api/ApiError";
 import type { Permission } from "#/api/generated/models";
 import { meQuery } from "#/features/auth/authQueries";
 
@@ -15,9 +17,12 @@ export async function loadPage(
 	if (!permissions.includes(permission)) {
 		return;
 	}
-	// The page asks again and shows the error itself.
-	const loading = load().catch(() => {});
+	// The page asks again and shows the error itself. Only the status of the answer is decided here.
+	const loading = load().catch((error: unknown) => error);
 	if (import.meta.env.SSR) {
-		await loading;
+		const error = await loading;
+		if (error instanceof ApiError && error.status === 404) {
+			throw notFound();
+		}
 	}
 }

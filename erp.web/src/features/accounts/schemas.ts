@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { AccountStatus, type CreateAccountRequest, Role } from "#/api/generated/models";
+import {
+	AccountStatus,
+	type ChangeAccountRequest,
+	type CreateAccountRequest,
+	Role,
+} from "#/api/generated/models";
 import { pageSchema } from "#/api/page";
 import { refusalText } from "#/texts/refusals";
 
@@ -19,9 +24,19 @@ export type AccountFilters = z.infer<typeof accountFiltersSchema>;
 const required = refusalText("general.required");
 
 /** Only presence. Everything else, e.g. the length of a password, is up to the API. */
-export const newAccountSchema = z.object({
+export const accountDetailsSchema = z.object({
 	name: z.string().trim().min(1, required),
 	email: z.string().trim().min(1, required),
+});
+
+export const newAccountSchema = accountDetailsSchema.extend({
 	temporaryPassword: z.string().min(1, required),
 	roles: z.array(z.enum(Role)).min(1, refusalText("account.role_required")),
 }) satisfies z.ZodType<CreateAccountRequest>;
+
+/** The client puts it in the path of the API, so nothing like "../" may pass. */
+export const accountIdSchema = z.guid();
+
+export const accountChangeSchema = accountDetailsSchema.extend({
+	version: z.int(),
+}) satisfies z.ZodType<ChangeAccountRequest>;
