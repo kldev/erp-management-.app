@@ -2,9 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Info, KeyRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ApiError } from "#/api/ApiError";
 import type { AccountResponse } from "#/api/generated/models";
+import { useSeen } from "#/api/useSeen";
 import { DataState } from "#/components/DataState";
 import { NotFoundPage } from "#/components/NotFoundPage";
 import { Page } from "#/components/Page";
@@ -17,7 +18,7 @@ import { AccountDetailsForm } from "#/features/accounts/AccountDetailsForm";
 import { AccountPassword } from "#/features/accounts/AccountPassword";
 import { AccountRolesForm, OwnRoles } from "#/features/accounts/AccountRolesForm";
 import { AccountStatusMark } from "#/features/accounts/AccountStatusMark";
-import { accountQuery, isNextVersion, useIsChanging } from "#/features/accounts/accountQueries";
+import { accountQuery, useIsChanging } from "#/features/accounts/accountQueries";
 import { useMe } from "#/features/auth/authQueries";
 
 export function AccountPage({ id }: { id: string }) {
@@ -58,46 +59,21 @@ export type AccountPartProps = {
 	onStale: () => void;
 };
 
-/**
- * Every part saves on its own, with the version the person has seen. Data that comes later from the background does not
- * replace what has been entered, so a change of somebody else is noticed at saving.
- */
+/** Every part saves on its own, but all of them share one version. */
 function AccountCard({ current, loading, onLoad }: CardProps) {
 	const own = useMe().id === current.id;
-	const [seen, setSeen] = useState(current);
-	const [stale, setStale] = useState(false);
-	const [loads, setLoads] = useState(0);
 	const [detailsTyped, setDetailsTyped] = useState(false);
 	const [rolesTyped, setRolesTyped] = useState(false);
 	const typed = detailsTyped || rolesTyped;
-
-	useEffect(() => {
-		if (!typed) {
-			setSeen((before) => (current.version > before.version ? current : before));
-		}
-	}, [current, typed]);
-
-	const part: AccountPartProps = {
-		busy: useIsChanging(current.id),
-		onSaved: (change, version) => {
-			if (isNextVersion(version, seen.version)) {
-				setSeen((before) => ({ ...before, ...change, version }));
-			} else {
-				setStale(true);
-			}
-		},
-		onStale: () => setStale(true),
-	};
+	const { seen, stale, loads, onSaved, onStale, ...data } = useSeen({ current, typed, onLoad });
+	const part: AccountPartProps = { busy: useIsChanging(current.id), onSaved, onStale };
 
 	const load = async () => {
-		const newest = await onLoad();
-		if (newest) {
-			setSeen(newest);
-			setStale(false);
+		const loaded = await data.load();
+		if (loaded) {
 			setRolesTyped(false);
-			setLoads(loads + 1);
 		}
-		return newest !== undefined;
+		return loaded;
 	};
 
 	return (
@@ -114,7 +90,6 @@ function AccountCard({ current, loading, onLoad }: CardProps) {
 				</Alert>
 			)}
 			<div className="grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
-				{/* Loaded data replaces everything entered, also when only the version is different. */}
 				<div key={loads} className="grid min-w-0 gap-8">
 					<AccountDetailsForm {...part} account={seen} onTyping={setDetailsTyped} />
 					{own ? (

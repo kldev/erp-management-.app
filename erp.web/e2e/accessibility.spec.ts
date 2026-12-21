@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { addAccount, addNewcomer, addPerson, rename } from "./accounts";
-import { addCategory, addProduct, renameCategory } from "./catalog";
+import { addCategory, addProduct, changeProduct, renameCategory } from "./catalog";
 import { openUserMenu, SignInScreen } from "./SignInScreen";
 import { ADMIN } from "./settings";
 
@@ -125,6 +125,32 @@ for (const [device, width] of [
 			await page.getByRole("button", { name: "Create product" }).click();
 			await expect(page.getByText("This field is required.")).toHaveCount(5);
 			await check(page, "new product", true);
+		});
+
+		test("the product page is accessible", async ({ page }) => {
+			const category = await addCategory({ name: `Lamps ${randomUUID()} ${"long-".repeat(10)}` });
+			const product = await addProduct({ name: `Lamp ${"long-".repeat(30)}`, category });
+			await category.deactivate();
+			await page.goto(`/products/${product.id}`);
+			await new SignInScreen(page).signIn(ADMIN);
+			const price = page.getByRole("textbox", { name: "Price" });
+			await expect(price).toBeVisible();
+			await check(page, "product");
+
+			await changeProduct(product, { name: "Another lamp" });
+			await price.fill("1");
+			await page.getByRole("button", { name: "Save details" }).click();
+			await expect(page.getByRole("alert")).toContainText("in the meantime");
+			await check(page, "outdated product");
+		});
+
+		test("the product page without changes is accessible", async ({ page }) => {
+			const category = await addCategory({ name: `Lamps ${randomUUID()}` });
+			const product = await addProduct({ name: `Lamp ${"long-".repeat(30)}`, category });
+			await page.goto(`/products/${product.id}`);
+			await new SignInScreen(page).signIn(await addPerson("sales"));
+			await expect(page.getByText(product.sku)).toBeVisible();
+			await check(page, "product to read");
 		});
 
 		test("the own account page is accessible", async ({ page }) => {

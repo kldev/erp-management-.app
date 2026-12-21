@@ -53,7 +53,7 @@ type Props = {
 	/** Refusals of the API at the fields. */
 	refused: Partial<Record<keyof ProductValues, string>>;
 	/** The ones that may be chosen. */
-	categories: CategoryResponse[];
+	categories: Pick<CategoryResponse, "id" | "name" | "active">[];
 };
 
 export function ProductFields({ form, refused, categories }: Props) {

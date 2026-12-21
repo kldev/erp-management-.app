@@ -53,6 +53,7 @@ test("a warehouse keeper adds a product", async ({ page }) => {
 
 	await expect(dialog).toHaveCount(0);
 	await expect(page.getByText(`The product ${product.name} has been created.`)).toBeVisible();
+	await expect(page.getByRole("status").getByRole("link", { name: product.name })).toBeVisible();
 	await page.getByRole("searchbox").fill(product.sku);
 	await expect(rows(page)).toHaveCount(1);
 	await expect(rows(page).getByRole("cell")).toHaveText([

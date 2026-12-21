@@ -19,7 +19,9 @@ const EMPTY: ProductValues = {
 	lowStockThreshold: "0",
 };
 
-type Props = { onOpen: () => void; onCreated: (name: string) => void };
+export type NewProduct = { id: string; name: string };
+
+type Props = { onOpen: () => void; onCreated: (product: NewProduct) => void };
 
 export function NewProductDialog({ onOpen, onCreated }: Props) {
 	const create = useCreateProduct();
@@ -42,9 +44,9 @@ export function NewProductDialog({ onOpen, onCreated }: Props) {
 			{(close) => (
 				<NewProductForm
 					create={create}
-					onCreated={(name) => {
+					onCreated={(product) => {
 						close();
-						onCreated(name);
+						onCreated(product);
 					}}
 				/>
 			)}
@@ -54,7 +56,7 @@ export function NewProductDialog({ onOpen, onCreated }: Props) {
 
 type FormProps = {
 	create: ReturnType<typeof useCreateProduct>;
-	onCreated: (name: string) => void;
+	onCreated: (product: NewProduct) => void;
 };
 
 function NewProductForm({ create, onCreated }: FormProps) {
@@ -62,8 +64,8 @@ function NewProductForm({ create, onCreated }: FormProps) {
 	const categories = useQuery(categoriesQuery);
 	const refused = placeProductErrors(create.error);
 	const form = useProductForm(element, EMPTY, async (product) => {
-		await create.mutateAsync(product);
-		onCreated(product.name);
+		const { id } = await create.mutateAsync(product);
+		onCreated({ id, name: product.name });
 	});
 
 	return (

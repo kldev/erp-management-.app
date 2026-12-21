@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+	type ChangeProductRequest,
 	type CreateCategoryRequest,
 	type CreateProductRequest,
 	Currency,
@@ -76,3 +77,7 @@ export const productSchema = z.object({
 	vatCategory: z.enum(VatCategory),
 	lowStockThreshold: z.number(),
 }) satisfies z.ZodType<CreateProductRequest>;
+
+export const productChangeSchema = productSchema.extend({
+	version: z.int(),
+}) satisfies z.ZodType<ChangeProductRequest>;
