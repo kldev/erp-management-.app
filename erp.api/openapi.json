@@ -531,6 +531,227 @@
         "summary" : "Sign out",
         "tags" : [ "auth" ]
       }
+    },
+    "/api/categories" : {
+      "get" : {
+        "description" : "All of them at once, sorted by name, also the inactive ones. Requires `catalog.read`.",
+        "operationId" : "listCategories",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CategoryResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "List categories",
+        "tags" : [ "catalog" ]
+      },
+      "post" : {
+        "description" : "Requires `catalog.manage`.",
+        "operationId" : "createCategory",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateCategoryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Create a category",
+        "tags" : [ "catalog" ]
+      }
+    },
+    "/api/categories/{id}" : {
+      "put" : {
+        "description" : "Requires `catalog.manage`.",
+        "operationId" : "renameCategory",
+        "parameters" : [ {
+          "description" : "Category to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RenameCategoryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Rename a category",
+        "tags" : [ "catalog" ]
+      }
+    },
+    "/api/categories/{id}/activate" : {
+      "post" : {
+        "description" : "Requires `catalog.manage`.",
+        "operationId" : "activateCategory",
+        "parameters" : [ {
+          "description" : "Category to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Activate a category",
+        "tags" : [ "catalog" ]
+      }
+    },
+    "/api/categories/{id}/deactivate" : {
+      "post" : {
+        "description" : "It cannot be given to a product any more. Its products do not change. Requires `catalog.manage`.",
+        "operationId" : "deactivateCategory",
+        "parameters" : [ {
+          "description" : "Category to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Deactivate a category",
+        "tags" : [ "catalog" ]
+      }
     }
   },
   "components" : {
@@ -595,6 +816,30 @@
       "AccountStatus" : {
         "type" : "string",
         "enum" : [ "active", "blocked" ]
+      },
+      "CategoryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean",
+            "description" : "Only an active category can be given to a product"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Unique regardless of case"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Send it back with a change"
+          }
+        },
+        "required" : [ "active", "id", "name", "version" ]
       },
       "ChangeAccountRequest" : {
         "type" : "object",
@@ -674,6 +919,17 @@
           }
         },
         "required" : [ "email", "name", "roles", "temporaryPassword" ]
+      },
+      "CreateCategoryRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "Unique regardless of case",
+            "maxLength" : 100
+          }
+        },
+        "required" : [ "name" ]
       },
       "CreatedResponse" : {
         "type" : "object",
@@ -773,6 +1029,22 @@
       "RefusalCode" : {
         "type" : "string",
         "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_reference", "product.category_inactive", "product.sku_taken", "tax.unknown_category" ]
+      },
+      "RenameCategoryRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "Unique regardless of case",
+            "maxLength" : 100
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "name", "version" ]
       },
       "Role" : {
         "type" : "string",
