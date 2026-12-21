@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { listCustomers } from "#/api/generated/endpoints/customers/customers";
+import { createCustomer, listCustomers } from "#/api/generated/endpoints/customers/customers";
 import { pageParams } from "#/api/page";
-import { customerFiltersSchema } from "#/features/customers/schemas";
+import { customerFiltersSchema, customerSchema } from "#/features/customers/schemas";
 
 export const listCustomersFn = createServerFn({ method: "GET" })
 	.validator(customerFiltersSchema)
@@ -13,3 +13,7 @@ export const listCustomersFn = createServerFn({ method: "GET" })
 			...pageParams(page),
 		}),
 	);
+
+export const createCustomerFn = createServerFn({ method: "POST" })
+	.validator(customerSchema)
+	.handler(({ data }) => createCustomer(data));

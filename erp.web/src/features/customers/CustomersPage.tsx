@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import type { CustomerResponse } from "#/api/generated/models";
 import { ActiveMark } from "#/components/ActiveMark";
 import { DataState } from "#/components/DataState";
@@ -6,10 +7,13 @@ import { FilterSelect } from "#/components/FilterSelect";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
 import { SearchField } from "#/components/SearchField";
+import { SuccessAlert } from "#/components/SuccessAlert";
 import { Table } from "#/components/Table";
 import { TaxNumberText } from "#/components/TaxNumberText";
 import { Button } from "#/components/ui/button";
+import { useCan } from "#/features/auth/authQueries";
 import { customersQuery } from "#/features/customers/customerQueries";
+import { NewCustomerDialog } from "#/features/customers/NewCustomerDialog";
 import { type CustomerFilters, SEARCH_LENGTH } from "#/features/customers/schemas";
 import { ACTIVE_NAMES } from "#/texts/active";
 import { COUNTRY_NAMES } from "#/texts/countries";
@@ -25,9 +29,20 @@ const NO_FILTERS = { search: undefined, kind: undefined, status: undefined };
 
 export function CustomersPage({ filters, onFilter }: Props) {
 	const customers = useQuery(customersQuery(filters));
+	const canManage = useCan("customers.manage");
+	const [created, setCreated] = useState<string>();
 	const filtered = Object.values(filters).some((value) => value !== undefined);
 	return (
-		<Page title="Customers" narrow>
+		<Page
+			title="Customers"
+			narrow
+			actions={
+				canManage && (
+					<NewCustomerDialog onOpen={() => setCreated(undefined)} onCreated={setCreated} />
+				)
+			}
+		>
+			{created && <SuccessAlert>The customer {created} has been created.</SuccessAlert>}
 			<search className="flex flex-wrap items-center gap-x-4 gap-y-3">
 				<SearchField
 					label="Name, e-mail or tax number"
