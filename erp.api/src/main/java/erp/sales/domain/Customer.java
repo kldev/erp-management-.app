@@ -1,5 +1,6 @@
 package erp.sales.domain;
 
+import erp.shared.domain.Address;
 import erp.shared.domain.Result;
 import erp.shared.domain.Versioned;
 import java.util.UUID;
@@ -15,6 +16,18 @@ public record Customer(UUID id, CustomerDetails details, boolean active, long ve
     /** Everything may change, also the kind, because it could have been chosen by mistake. */
     public Result<Customer> change(CustomerDetails newDetails) {
         return Result.ok(new Customer(id, newDetails, active, version));
+    }
+
+    public Result<Customer> changeEmail(String email) {
+        return change(details.withEmail(email));
+    }
+
+    public Result<Customer> changePhone(String phone) {
+        return change(details.withPhone(phone));
+    }
+
+    public Result<Customer> changeAddress(Address address) {
+        return change(details.withAddress(address));
     }
 
     public Result<Customer> activate() {

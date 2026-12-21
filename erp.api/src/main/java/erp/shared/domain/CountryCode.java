@@ -1,5 +1,6 @@
 package erp.shared.domain;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -15,6 +16,11 @@ public record CountryCode(String value) {
         if (!KNOWN.contains(value)) {
             throw new IllegalArgumentException("Unknown country: " + value);
         }
+    }
+
+    /** In alphabetical order. */
+    public static List<String> all() {
+        return KNOWN.stream().sorted().toList();
     }
 
     /** Empty when the country is missing or unknown, and then its error is already added. */

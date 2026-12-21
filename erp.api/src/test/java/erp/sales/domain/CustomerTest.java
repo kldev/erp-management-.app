@@ -155,6 +155,31 @@ class CustomerTest {
     }
 
     @Test
+    void theContactAndTheAddressChangeAlone() {
+        var details = office.details();
+        var address = new Address("Krótka 2", "80-001", "Gdańsk", CountryCode.POLAND);
+
+        assertThat(value(office.changeEmail("nowy@example.com")).details())
+                .isEqualTo(details.withEmail("nowy@example.com"))
+                .isNotEqualTo(details);
+        assertThat(value(office.changePhone("")).details())
+                .isEqualTo(details.withPhone(""))
+                .isNotEqualTo(details);
+        assertThat(value(office.changeAddress(address)).details())
+                .isEqualTo(
+                        new CustomerDetails(
+                                details.kind(),
+                                details.name(),
+                                details.taxNumber(),
+                                details.email(),
+                                details.phone(),
+                                address));
+        assertThat(office.changeEmail(details.email())).isEqualTo(Result.ok(office));
+        assertThat(office.changePhone(details.phone())).isEqualTo(Result.ok(office));
+        assertThat(office.changeAddress(details.address())).isEqualTo(Result.ok(office));
+    }
+
+    @Test
     void repetitionChangesNothingAlsoWithAnotherSpellingOfTheNumber() {
         var same = valid("company", new TaxNumber.Input("PL", "PL1234563218"));
 
@@ -172,6 +197,10 @@ class CustomerTest {
         assertThat(inactive.change(person))
                 .isEqualTo(Result.ok(new Customer(ID, person, false, 3)));
         assertThat(inactive.activate()).isEqualTo(Result.ok(office));
+    }
+
+    private static Customer value(Result<Customer> result) {
+        return ((Result.Ok<Customer>) result).value();
     }
 
     private CustomerDetails check(String kind, TaxNumber.Input taxNumber) {

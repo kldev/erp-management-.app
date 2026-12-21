@@ -35,9 +35,35 @@ public record CustomerDetails(
                 kind,
                 checks.text("name", input.name(), MAX_NAME),
                 checkTaxNumber(checks, kind, input.taxNumber()),
-                isBlank(input.email()) ? "" : Email.check(checks, "email", input.email()),
-                isBlank(input.phone()) ? "" : checks.code("phone", input.phone(), MAX_PHONE, PHONE),
-                Address.check(checks, "address", input.address()));
+                checkEmail(checks, input.email()),
+                checkPhone(checks, input.phone()),
+                checkAddress(checks, input.address()));
+    }
+
+    /** An empty text removes the e-mail. */
+    public static String checkEmail(Checks checks, String email) {
+        return isBlank(email) ? "" : Email.check(checks, "email", email);
+    }
+
+    /** An empty text removes the phone. */
+    public static String checkPhone(Checks checks, String phone) {
+        return isBlank(phone) ? "" : checks.code("phone", phone, MAX_PHONE, PHONE);
+    }
+
+    public static Address checkAddress(Checks checks, Address.Input address) {
+        return Address.check(checks, "address", address);
+    }
+
+    CustomerDetails withEmail(String newEmail) {
+        return new CustomerDetails(kind, name, taxNumber, newEmail, phone, address);
+    }
+
+    CustomerDetails withPhone(String newPhone) {
+        return new CustomerDetails(kind, name, taxNumber, email, newPhone, address);
+    }
+
+    CustomerDetails withAddress(Address newAddress) {
+        return new CustomerDetails(kind, name, taxNumber, email, phone, newAddress);
     }
 
     /** Without a known kind it is not clear whether the number is needed, so it is not checked. */

@@ -24,7 +24,7 @@ public enum CustomerKind {
     }
 
     /** Empty when the kind is missing or unknown, and then its error is already added. */
-    static Optional<CustomerKind> check(Checks checks, String field, String code) {
+    public static Optional<CustomerKind> check(Checks checks, String field, String code) {
         var kind = of(code);
         if (kind.isEmpty()) {
             checks.add(

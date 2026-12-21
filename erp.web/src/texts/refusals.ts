@@ -17,6 +17,9 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"account.weak_password": "Too short, too long or the same as the current password.",
 	"account.wrong_current_password": "This is not your current password.",
 	"category.name_taken": "Another category already has this name.",
+	"customer.tax_number_not_allowed": "A person has no tax number.",
+	"customer.tax_number_required": "A company needs a tax number.",
+	"customer.tax_number_taken": "Another customer already has this tax number.",
 	"general.currency_not_supported": "This currency is not supported.",
 	"general.foreign_origin":
 		"The request did not come from this application. Reload the page and try again.",
