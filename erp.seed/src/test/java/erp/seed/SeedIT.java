@@ -100,7 +100,7 @@ class SeedIT {
                                 """))
                 .containsExactly("System");
         assertThat(query("select from audit.change_log where operation = 'insert'"))
-                .hasSize(8 + 9 + 6 + 24);
+                .hasSize(8 + 9 + 6 + 24 + 12);
         assertThat(query("select distinct created_by_name, reason from app.stock_movement_list"))
                 .containsExactly("System|Opening stock");
     }
@@ -118,7 +118,10 @@ class SeedIT {
                 update app.products set sku = 'LAMPA', price = 139.99 where sku = 'LMP-001';
                 update app.products set name = 'Fotel', active = false where sku = 'KRZ-002';
                 call app.stock_adjust(gen_random_uuid(), '00000000-0000-7000-8000-000000000302', -18, 'Sold');
-                call app.stock_adjust(gen_random_uuid(), '00000000-0000-7000-8000-000000000301', 7, 'Found')
+                call app.stock_adjust(gen_random_uuid(), '00000000-0000-7000-8000-000000000301', 7, 'Found');
+                update app.customers set name = 'Biuro Minus', tax_number = '1234563218', city = 'Gdynia'
+                where name = 'Biuro Plus';
+                update app.customers set name = 'Lucas', active = false where name = 'Łukasz Żak'
                 """);
         var before = everything();
         var changes = query("select id from audit.change_log");
@@ -130,7 +133,8 @@ class SeedIT {
                 .contains(
                         "Accounts: 0 added, 8 already there",
                         "Catalog: 0 added, 30 already there",
-                        "Stock: 0 added, 20 already there");
+                        "Stock: 0 added, 20 already there",
+                        "Customers: 0 added, 12 already there");
         assertThat(everything()).isEqualTo(before);
         assertThat(query("select id from audit.change_log")).isEqualTo(changes);
     }
@@ -207,6 +211,50 @@ class SeedIT {
                                 where sku in ('LMP-002', 'LMP-003') order by sku
                                 """))
                 .containsExactly("LMP-002|0", "LMP-003|0");
+    }
+
+    @Test
+    void addsCompaniesAndPersonsAlsoFromAbroad() throws Exception {
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out)).contains("Customers: 12 added, 0 already there", "+ Biuro Plus");
+        assertThat(
+                        query(
+                                """
+                                select kind, country, count(*) from app.customer_list
+                                group by 1, 2 order by 1, 2
+                                """))
+                .containsExactly(
+                        "company|BE|1",
+                        "company|DE|1",
+                        "company|PL|6",
+                        "person|BE|1",
+                        "person|PL|3");
+        assertThat(query("select name from app.customers where not active"))
+                .containsExactly("Kancelaria Ćwik i Wspólnicy");
+        assertThat(
+                        query(
+                                """
+                                select kind, tax_id, email, phone, street, postal_code, city, country, active
+                                from app.customer_list where name = 'Biuro Plus'
+                                """))
+                .containsExactly(
+                        "company|PL0001000114|zamowienia@biuroplus.example.com|+48 12 000 00 01|Długa 14|31-147|Kraków|PL|t");
+    }
+
+    @Test
+    void leavesACompanyThatSomebodyAddedWithTheSameTaxNumber() throws Exception {
+        execute(
+                """
+                call app.customer_create(gen_random_uuid(), 'company', 'Mine', 'PL', '0001000114', '', '',
+                    'Długa 1', '30-001', 'Kraków', 'PL')
+                """);
+
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out)).contains("Customers: 11 added, 1 already there");
+        assertThat(query("select name from app.customers where tax_number = '0001000114'"))
+                .containsExactly("Mine");
     }
 
     @Test
@@ -358,6 +406,7 @@ class SeedIT {
                 union all select products::text from app.products
                 union all select stock_items::text from app.stock_items
                 union all select stock_movements::text from app.stock_movements
+                union all select customers::text from app.customers
                 order by 1
                 """);
     }
