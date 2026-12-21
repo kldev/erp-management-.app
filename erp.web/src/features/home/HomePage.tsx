@@ -1,6 +1,8 @@
-import { LogOut } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
+import { KeyRound, LogOut } from "lucide-react";
 import { ErrorAlert } from "#/components/ErrorAlert";
-import { Button } from "#/components/ui/button";
+import { Button, buttonVariants } from "#/components/ui/button";
 import { useMe, useSignOut } from "#/features/auth/authQueries";
 import { ROLE_NAMES } from "#/texts/roles";
 
@@ -16,10 +18,16 @@ export function HomePage() {
 						{me.roles.map((role) => ROLE_NAMES[role]).join(", ")}
 					</p>
 				</div>
-				<Button variant="outline" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
-					<LogOut aria-hidden />
-					Sign out
-				</Button>
+				<div className="flex flex-wrap gap-2">
+					<Link to="/change-password" className={cn(buttonVariants({ variant: "outline" }))}>
+						<KeyRound aria-hidden />
+						Change password
+					</Link>
+					<Button variant="outline" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+						<LogOut aria-hidden />
+						Sign out
+					</Button>
+				</div>
 			</header>
 			{signOut.error && <ErrorAlert error={signOut.error} />}
 		</main>

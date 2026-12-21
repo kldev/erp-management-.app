@@ -9,23 +9,25 @@ import { ADMIN, API_URL } from "./settings";
 
 export type Person = { name: string; email: string; password: string };
 
-/** A new person who has already changed the temporary password. Each test has its own. */
-export async function addPerson(...roles: Role[]): Promise<Person> {
+/** A new person who still has the temporary password. Each test has its own. */
+export async function addNewcomer(...roles: Role[]): Promise<Person> {
 	const email = `ewa.${randomUUID()}@example.com`;
-	const person = { name: "Ewa Nowak", email, password: "password-of-ewa" };
-	const temporaryPassword = "temporary-of-ewa";
-	const account: CreateAccountRequest = { name: person.name, email, roles, temporaryPassword };
+	const person = { name: "Ewa Nowak", email, password: "temporary-of-ewa" };
+	const { name, password: temporaryPassword } = person;
+	const account: CreateAccountRequest = { name, email, roles, temporaryPassword };
 	await send(await signIn(ADMIN), "POST", "/api/accounts", account);
+	return person;
+}
+
+/** A new person who has already changed the temporary password. */
+export async function addPerson(...roles: Role[]): Promise<Person> {
+	const newcomer = await addNewcomer(...roles);
+	const person = { ...newcomer, password: "password-of-ewa" };
 	const change: ChangePasswordRequest = {
-		currentPassword: temporaryPassword,
+		currentPassword: newcomer.password,
 		newPassword: person.password,
 	};
-	await send(
-		await signIn({ email, password: temporaryPassword }),
-		"PUT",
-		"/api/auth/password",
-		change,
-	);
+	await send(await signIn(newcomer), "PUT", "/api/auth/password", change);
 	return person;
 }
 

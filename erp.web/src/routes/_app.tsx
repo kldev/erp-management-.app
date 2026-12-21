@@ -1,20 +1,15 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { meQuery } from "#/features/auth/authQueries";
-import { isSignedOut } from "#/features/auth/session";
+import { requireMe, returnFrom } from "#/features/auth/requireMe";
 
-/** Everything below is only for a signed-in person. */
+/** Everything below is only for a signed-in person with a password of their own. */
 export const Route = createFileRoute("/_app")({
 	beforeLoad: async ({ context, location }) => {
-		try {
-			await context.queryClient.query(meQuery);
-		} catch (error) {
-			if (isSignedOut(error)) {
-				throw redirect({
-					to: "/sign-in",
-					search: { redirect: location.href === "/" ? undefined : location.href },
-				});
-			}
-			throw error;
+		const me = await requireMe(context.queryClient, location.href);
+		if (me.mustChangePassword) {
+			throw redirect({
+				to: "/change-password",
+				search: { redirect: returnFrom(location.href) },
+			});
 		}
 	},
 	component: Outlet,

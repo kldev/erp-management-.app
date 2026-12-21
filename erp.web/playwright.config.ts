@@ -9,7 +9,7 @@ export default defineConfig({
 	forbidOnly: !!process.env.CI,
 	reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
 	timeout: 20_000,
-	use: { baseURL: WEB_URL, trace: "retain-on-failure" },
+	use: { baseURL: WEB_URL, actionTimeout: 5_000, trace: "retain-on-failure" },
 	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 	webServer: [
 		{

@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import type { SignInRequest } from "#/api/generated/models";
-import { getMeFn, signInFn, signOutFn } from "#/features/auth/auth.functions";
+import type { ChangePasswordRequest, SignInRequest } from "#/api/generated/models";
+import { changePasswordFn, getMeFn, signInFn, signOutFn } from "#/features/auth/auth.functions";
 
 export const meQuery = queryOptions({
 	queryKey: ["me"],
@@ -18,6 +18,16 @@ export function useSignIn() {
 	return useMutation({
 		mutationFn: (data: SignInRequest) => signInFn({ data }),
 		onSuccess: () => queryClient.clear(),
+	});
+}
+
+export function useChangePassword() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (data: ChangePasswordRequest) => changePasswordFn({ data }),
+		// The next page asks again. This one keeps its texts until then.
+		onSuccess: () =>
+			queryClient.invalidateQueries({ queryKey: meQuery.queryKey, refetchType: "none" }),
 	});
 }
 

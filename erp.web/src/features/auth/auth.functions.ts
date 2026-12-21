@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { me, signIn, signOut } from "#/api/generated/endpoints/auth/auth";
-import { signInSchema } from "#/features/auth/schemas";
+import { changePassword, me, signIn, signOut } from "#/api/generated/endpoints/auth/auth";
+import { changePasswordSchema, signInSchema } from "#/features/auth/schemas";
 
 export const getMeFn = createServerFn({ method: "GET" }).handler(() => me());
 
@@ -8,5 +8,9 @@ export const getMeFn = createServerFn({ method: "GET" }).handler(() => me());
 export const signInFn = createServerFn({ method: "POST" })
 	.validator(signInSchema)
 	.handler(({ data }) => signIn(data));
+
+export const changePasswordFn = createServerFn({ method: "POST" })
+	.validator(changePasswordSchema)
+	.handler(({ data }) => changePassword(data));
 
 export const signOutFn = createServerFn({ method: "POST" }).handler(() => signOut());
