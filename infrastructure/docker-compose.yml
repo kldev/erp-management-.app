@@ -37,5 +37,66 @@ services:
     entrypoint: ["bash", "/roles.sh"]
     restart: "no"
 
+  # The API and the front end from the sources on this computer, only with the profile dev.
+  # Both keep their own dependencies, because those of Windows do not work on Linux.
+  api:
+    image: eclipse-temurin:25-jdk
+    profiles: [dev]
+    depends_on:
+      db-roles:
+        condition: service_completed_successfully
+    working_dir: /erp/erp.api
+    command: ["sh", "mvnw", "--batch-mode", "-q", "spring-boot:run"]
+    environment:
+      API_ADDRESS: 0.0.0.0
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-erp}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      DB_READER_PASSWORD: ${DB_READER_PASSWORD}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ../erp.api:/erp/erp.api
+      - api_target:/erp/erp.api/target
+      - maven_cache:/root/.m2
+    healthcheck:
+      # The image has neither curl nor wget.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+    restart: unless-stopped
+
+  web:
+    image: node:24
+    profiles: [dev]
+    working_dir: /erp/erp.web
+    command: ["sh", "-c", "corepack enable && yarn install --immutable && exec yarn vite dev --host 0.0.0.0 --port 3000 --strictPort"]
+    environment:
+      ERP_API_URL: http://api:8080
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+      # Changes made on Windows do not send file events to a container.
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ../erp.web:/erp/erp.web
+      - web_modules:/erp/erp.web/node_modules
+      - web_yarn:/erp/erp.web/.yarn
+      - yarn_cache:/root/.yarn
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+    restart: unless-stopped
+
 volumes:
   postgres_data:
+  api_target:
+  maven_cache:
+  web_modules:
+  web_yarn:
+  yarn_cache:

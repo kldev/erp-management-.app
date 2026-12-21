@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the local database. Keep the commands in line with start.ps1.
+# Runs the local database, with --dev also the API and the front end. Keep the commands in line with start.ps1.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
@@ -9,13 +9,18 @@ usage() {
 Usage: ./start.sh [OPTION]
 
   (none)        Start the database and create its users
+  --dev         Start the database, the API and the front end, which reloads after each change
   --init-env    Create .env from .env.example, without overwriting
   --ps          Show the containers
-  -l, --logs    Follow the database log
-  --stop        Stop the database, the data stays
+  -l, --logs    Follow the logs
+  --stop        Stop everything, the data stays
   -c, --clean   Remove the containers together with ALL data
   -h, --help    Show this help
 USAGE
+}
+
+compose() {
+    docker compose --profile dev "$@"
 }
 
 require_env() {
@@ -34,16 +39,21 @@ case "${1:-}" in
             echo ".env created from .env.example."
         fi
         ;;
-    --ps) require_env; docker compose ps -a ;;
-    -l|--logs) require_env; docker compose logs -f postgres ;;
-    --stop) require_env; docker compose down ;;
-    -c|--clean) require_env; docker compose down -v --remove-orphans ;;
+    --dev)
+        require_env
+        compose up -d --wait api web
+        echo "The application: http://localhost:3000"
+        ;;
+    --ps) require_env; compose ps -a ;;
+    -l|--logs) require_env; compose logs -f ;;
+    --stop) require_env; compose down ;;
+    -c|--clean) require_env; compose down -v --remove-orphans ;;
     -h|--help) usage ;;
     "")
         require_env
-        docker compose up -d --wait postgres
-        docker compose run --rm db-roles
-        docker compose ps
+        compose up -d --wait postgres
+        compose run --rm db-roles
+        compose ps
         ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 1 ;;
 esac

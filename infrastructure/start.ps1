@@ -2,21 +2,25 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-Runs the local database. Keep the commands in line with start.sh.
+Runs the local database, with -Dev also the API and the front end. Keep the commands in line with start.sh.
 .EXAMPLE
 ./start.ps1 -InitEnv
 .EXAMPLE
 ./start.ps1
+.EXAMPLE
+./start.ps1 -Dev
 #>
 [CmdletBinding(DefaultParameterSetName = 'Up')]
 param(
     # Create .env from .env.example. An existing file is not overwritten.
     [Parameter(ParameterSetName = 'InitEnv')][switch]$InitEnv,
+    # Start the database, the API and the front end, which reloads after each change.
+    [Parameter(ParameterSetName = 'Dev')][switch]$Dev,
     # Show the containers.
     [Parameter(ParameterSetName = 'Status')][switch]$Status,
-    # Follow the database log.
+    # Follow the logs.
     [Parameter(ParameterSetName = 'Logs')][switch]$Logs,
-    # Stop the database. The data stays.
+    # Stop everything. The data stays.
     [Parameter(ParameterSetName = 'Stop')][switch]$Stop,
     # Remove the containers together with ALL data.
     [Parameter(ParameterSetName = 'Clean')][switch]$Clean
@@ -27,7 +31,7 @@ $envFile = Join-Path $PSScriptRoot '.env'
 
 function Invoke-Compose {
     param([Parameter(Mandatory)][string[]]$Arguments)
-    & docker compose --project-directory $PSScriptRoot @Arguments
+    & docker compose --project-directory $PSScriptRoot --profile dev @Arguments
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
@@ -49,13 +53,17 @@ if (-not (Test-Path $envFile)) {
 
 switch ($PSCmdlet.ParameterSetName) {
     'Status' { Invoke-Compose @('ps', '-a') }
-    'Logs' { Invoke-Compose @('logs', '-f', 'postgres') }
+    'Logs' { Invoke-Compose @('logs', '-f') }
     'Stop' { Invoke-Compose @('down') }
     'Clean' { Invoke-Compose @('down', '-v', '--remove-orphans') }
     'Up' {
         Invoke-Compose @('up', '-d', '--wait', 'postgres')
         Invoke-Compose @('run', '--rm', 'db-roles')
         Invoke-Compose @('ps')
+    }
+    'Dev' {
+        Invoke-Compose @('up', '-d', '--wait', 'api', 'web')
+        Write-Host 'The application: http://localhost:3000'
     }
 }
 exit 0
