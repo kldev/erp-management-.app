@@ -97,6 +97,11 @@ for (const [device, width] of [
 			await expect(page.getByRole("alertdialog")).toBeVisible();
 			await check(page, "question before blocking");
 			await page.getByRole("button", { name: "Keep active" }).click();
+			await page.getByRole("button", { name: "Set temporary password" }).click();
+			await page.getByRole("button", { name: "Set password" }).click();
+			await expect(page.getByText("This field is required.")).toBeVisible();
+			await check(page, "temporary password");
+			await page.getByRole("button", { name: "Cancel" }).click();
 
 			await rename(account, "Ewa Kowalska");
 			await page.getByRole("textbox", { name: "Name" }).fill("Ewa");

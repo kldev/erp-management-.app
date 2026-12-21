@@ -10,6 +10,7 @@ import type {
 	AccountRolesRequest,
 	ChangeAccountRequest,
 	CreateAccountRequest,
+	TemporaryPasswordRequest,
 	VersionResponse,
 } from "#/api/generated/models";
 import {
@@ -18,6 +19,7 @@ import {
 	changeStatusFn,
 	createAccountFn,
 	getAccountFn,
+	giveTemporaryPasswordFn,
 	listAccountsFn,
 } from "#/features/accounts/accounts.functions";
 import type { AccountFilters, StatusChange } from "#/features/accounts/schemas";
@@ -59,6 +61,15 @@ export function useChangeStatus(id: string) {
 	return useAccountChange(id, (body: StatusChange) => changeStatusFn({ data: { id, body } }));
 }
 
+export function useGiveTemporaryPassword(id: string) {
+	return useAccountChange(
+		id,
+		(body: TemporaryPasswordRequest) => giveTemporaryPasswordFn({ data: { id, body } }),
+		// The password itself must not stay among the data of the page.
+		() => ({ mustChangePassword: true }),
+	);
+}
+
 /** Two changes at once would go with the same version, and the second one would look like somebody else's. */
 export function useIsChanging(id: string) {
 	return useIsMutating({ mutationKey: changeKey(id) }) > 0;
@@ -66,9 +77,11 @@ export function useIsChanging(id: string) {
 
 const changeKey = (id: string) => [...ACCOUNTS_KEY, "change", id];
 
-function useAccountChange<Change extends Partial<AccountResponse> & { version: number }>(
+function useAccountChange<Change extends { version: number }>(
 	id: string,
 	send: (change: Change) => Promise<VersionResponse>,
+	/** What is different in the account after the change. */
+	result: (change: Change) => Partial<AccountResponse> = (change) => change,
 ) {
 	const queryClient = useQueryClient();
 	return useMutation({
@@ -79,7 +92,7 @@ function useAccountChange<Change extends Partial<AccountResponse> & { version: n
 			if (isNextVersion(version, change.version)) {
 				queryClient.setQueryData<AccountResponse>(
 					accountQuery(id).queryKey,
-					(account) => account && { ...account, ...change, version },
+					(account) => account && { ...account, ...result(change), version },
 				);
 			}
 			queryClient.invalidateQueries({ queryKey: ACCOUNTS_KEY });

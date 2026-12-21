@@ -6,6 +6,7 @@ import {
 	changeAccountRoles,
 	createAccount,
 	getAccount,
+	giveTemporaryPassword,
 	listAccounts,
 	unblockAccount,
 } from "#/api/generated/endpoints/accounts/accounts";
@@ -15,6 +16,7 @@ import {
 	accountFiltersSchema,
 	accountIdSchema,
 	newAccountSchema,
+	passwordChangeSchema,
 	rolesChangeSchema,
 	statusChangeSchema,
 } from "#/features/accounts/schemas";
@@ -38,6 +40,10 @@ export const changeAccountFn = createServerFn({ method: "POST" })
 export const changeRolesFn = createServerFn({ method: "POST" })
 	.validator(z.object({ id: accountIdSchema, body: rolesChangeSchema }))
 	.handler(({ data: { id, body } }) => changeAccountRoles(id, body));
+
+export const giveTemporaryPasswordFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: accountIdSchema, body: passwordChangeSchema }))
+	.handler(({ data: { id, body } }) => giveTemporaryPassword(id, body));
 
 export const changeStatusFn = createServerFn({ method: "POST" })
 	.validator(z.object({ id: accountIdSchema, body: statusChangeSchema }))
