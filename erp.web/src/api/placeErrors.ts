@@ -2,6 +2,11 @@ import { ApiError } from "#/api/ApiError";
 import type { RefusalCode } from "#/api/generated/models";
 import { refusalText } from "#/texts/refusals";
 
+/** Somebody saved a newer version in the meantime. */
+export function isStale(error: unknown) {
+	return error instanceof ApiError && error.code === "general.stale_version";
+}
+
 type Options<Field> = {
 	/** Refusals of the whole request that are about one field, e.g. a taken e-mail. */
 	places?: Partial<Record<RefusalCode, Field>>;

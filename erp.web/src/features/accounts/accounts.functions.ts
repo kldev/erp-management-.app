@@ -1,7 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createAccount, listAccounts } from "#/api/generated/endpoints/accounts/accounts";
+import { z } from "zod";
+import {
+	changeAccount,
+	createAccount,
+	getAccount,
+	listAccounts,
+} from "#/api/generated/endpoints/accounts/accounts";
 import { pageParams } from "#/api/page";
-import { accountFiltersSchema, newAccountSchema } from "#/features/accounts/schemas";
+import {
+	accountChangeSchema,
+	accountFiltersSchema,
+	accountIdSchema,
+	newAccountSchema,
+} from "#/features/accounts/schemas";
 
 export const listAccountsFn = createServerFn({ method: "GET" })
 	.validator(accountFiltersSchema)
@@ -10,3 +21,11 @@ export const listAccountsFn = createServerFn({ method: "GET" })
 export const createAccountFn = createServerFn({ method: "POST" })
 	.validator(newAccountSchema)
 	.handler(({ data }) => createAccount(data));
+
+export const getAccountFn = createServerFn({ method: "GET" })
+	.validator(accountIdSchema)
+	.handler(({ data: id }) => getAccount(id));
+
+export const changeAccountFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: accountIdSchema, body: accountChangeSchema }))
+	.handler(({ data: { id, body } }) => changeAccount(id, body));

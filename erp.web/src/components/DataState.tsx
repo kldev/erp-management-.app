@@ -13,14 +13,15 @@ type Props<T> = {
 
 /** Loading, an error, no data and data are four different things, and people must see which one it is. */
 export function DataState<T>({ query, isEmpty, empty, children }: Props<T>) {
-	if (query.error) {
-		return (
-			<ErrorAlert error={query.error}>
-				<Button variant="outline" className="text-foreground" onClick={() => query.refetch()}>
-					Try again
-				</Button>
-			</ErrorAlert>
-		);
+	const failure = query.error != null && (
+		<ErrorAlert error={query.error}>
+			<Button variant="outline" className="text-foreground" onClick={() => query.refetch()}>
+				Try again
+			</Button>
+		</ErrorAlert>
+	);
+	if (failure && query.data === undefined) {
+		return failure;
 	}
 	if (query.data === undefined) {
 		return (
@@ -35,5 +36,11 @@ export function DataState<T>({ query, isEmpty, empty, children }: Props<T>) {
 	if (isEmpty?.(query.data)) {
 		return <div className="border-y px-2.5 py-6 text-muted-foreground">{empty}</div>;
 	}
-	return children(query.data);
+	// Data that could not be refreshed stays, and so does a form with typed text.
+	return (
+		<>
+			{failure && <div className="mb-4">{failure}</div>}
+			{children(query.data)}
+		</>
+	);
 }

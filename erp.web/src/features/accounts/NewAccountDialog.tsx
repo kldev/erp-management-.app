@@ -23,7 +23,9 @@ const place = (error: unknown) =>
 		texts: { "account.weak_password": "Too short or too long." },
 	});
 
-type Props = { onOpen: () => void; onCreated: (name: string) => void };
+export type NewAccount = { id: string; name: string };
+
+type Props = { onOpen: () => void; onCreated: (account: NewAccount) => void };
 
 export function NewAccountDialog({ onOpen, onCreated }: Props) {
 	const create = useCreateAccount();
@@ -46,9 +48,9 @@ export function NewAccountDialog({ onOpen, onCreated }: Props) {
 			{(close) => (
 				<NewAccountForm
 					create={create}
-					onCreated={(name) => {
+					onCreated={(account) => {
 						close();
-						onCreated(name);
+						onCreated(account);
 					}}
 				/>
 			)}
@@ -58,7 +60,7 @@ export function NewAccountDialog({ onOpen, onCreated }: Props) {
 
 type FormProps = {
 	create: ReturnType<typeof useCreateAccount>;
-	onCreated: (name: string) => void;
+	onCreated: (account: NewAccount) => void;
 };
 
 function NewAccountForm({ create, onCreated }: FormProps) {
@@ -74,12 +76,11 @@ function NewAccountForm({ create, onCreated }: FormProps) {
 			focus(FIELDS.find((name) => !formApi.getFieldMeta(name)?.isValid)),
 		onSubmit: async ({ value }) => {
 			try {
-				await create.mutateAsync(value);
+				const { id } = await create.mutateAsync(value);
+				onCreated({ id, name: value.name.trim() });
 			} catch (error) {
 				focus(place(error).first);
-				return;
 			}
-			onCreated(value.name.trim());
 		},
 	});
 

@@ -1,6 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { addNewcomer, addPerson } from "./accounts";
+import { addAccount, addNewcomer, addPerson, rename } from "./accounts";
 import { openUserMenu, SignInScreen } from "./SignInScreen";
 import { ADMIN } from "./settings";
 
@@ -75,6 +75,20 @@ for (const [device, width] of [
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("alertdialog")).toBeVisible();
 			await check(page, "question", true);
+		});
+
+		test("the account page is accessible", async ({ page }) => {
+			const account = await addAccount({ name: `Ewa ${"Nowak-".repeat(20)}`, roles: ["hr"] });
+			await page.goto(`/accounts/${account.id}`);
+			await new SignInScreen(page).signIn(ADMIN);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(account.name);
+			await check(page, "account");
+
+			await rename(account, "Ewa Kowalska");
+			await page.getByRole("textbox", { name: "Name" }).fill("Ewa");
+			await page.getByRole("button", { name: "Save details" }).click();
+			await expect(page.getByRole("alert")).toContainText("in the meantime");
+			await check(page, "outdated account");
 		});
 
 		test("no access and the open menus are accessible", async ({ page }) => {

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { KeyRound } from "lucide-react";
 import { useState } from "react";
 import type { AccountResponse } from "#/api/generated/models";
@@ -12,7 +13,7 @@ import { Table } from "#/components/Table";
 import { Button } from "#/components/ui/button";
 import { AccountStatusMark } from "#/features/accounts/AccountStatusMark";
 import { accountsQuery } from "#/features/accounts/accountQueries";
-import { NewAccountDialog } from "#/features/accounts/NewAccountDialog";
+import { type NewAccount, NewAccountDialog } from "#/features/accounts/NewAccountDialog";
 import { type AccountFilters, SEARCH_LENGTH } from "#/features/accounts/schemas";
 import { ACCOUNT_STATUS_NAMES } from "#/texts/accounts";
 import { ROLE_NAMES, roleNames } from "#/texts/roles";
@@ -27,13 +28,17 @@ const NO_FILTERS = { search: undefined, status: undefined, role: undefined };
 
 export function AccountsPage({ filters, onFilter }: Props) {
 	const accounts = useQuery(accountsQuery(filters));
-	const [created, setCreated] = useState<string>();
+	const [created, setCreated] = useState<NewAccount>();
 	return (
 		<Page
 			title="Accounts"
 			actions={<NewAccountDialog onOpen={() => setCreated(undefined)} onCreated={setCreated} />}
 		>
-			{created && <SuccessAlert>The account of {created} has been created.</SuccessAlert>}
+			{created && (
+				<SuccessAlert>
+					The account of <AccountLink {...created} /> has been created.
+				</SuccessAlert>
+			)}
 			<search className="flex flex-wrap items-center gap-x-4 gap-y-3">
 				<SearchField
 					label="Name or e-mail"
@@ -94,7 +99,9 @@ function AccountTable({ accounts }: { accounts: AccountResponse[] }) {
 		<Table label="Accounts" head={["Name", "E-mail", "Roles", "Password", "Status"]}>
 			{accounts.map((account) => (
 				<tr key={account.id}>
-					<td className="font-semibold wrap-anywhere">{account.name}</td>
+					<td>
+						<AccountLink {...account} />
+					</td>
 					<td className="wrap-anywhere">{account.email}</td>
 					<td>{roleNames(account.roles)}</td>
 					<td className="whitespace-nowrap">
@@ -119,7 +126,7 @@ function AccountCards({ accounts }: { accounts: AccountResponse[] }) {
 			{accounts.map((account) => (
 				<li key={account.id} className="grid gap-0.5 border-b py-2.5">
 					<div className="flex items-start justify-between gap-3">
-						<span className="font-semibold wrap-anywhere">{account.name}</span>
+						<AccountLink {...account} />
 						<AccountStatusMark status={account.status} />
 					</div>
 					<span className="wrap-anywhere text-muted-foreground">{account.email}</span>
@@ -128,6 +135,18 @@ function AccountCards({ accounts }: { accounts: AccountResponse[] }) {
 				</li>
 			))}
 		</ul>
+	);
+}
+
+function AccountLink({ id, name }: { id: string; name: string }) {
+	return (
+		<Link
+			to="/accounts/$accountId"
+			params={{ accountId: id }}
+			className="font-semibold wrap-anywhere text-primary hover:underline"
+		>
+			{name}
+		</Link>
 	);
 }
 

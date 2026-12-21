@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { useMatches } from "@tanstack/react-router";
-import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Link, type StaticDataRouteOption, useMatches } from "@tanstack/react-router";
+import { ChevronLeft, ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
@@ -37,20 +37,44 @@ export function AppLayout({ children }: { children: ReactNode }) {
 					>
 						{folded ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
 					</Button>
-					<nav aria-label="Path">
-						<ol className="flex items-center gap-1.5">
+					<nav aria-label="Path" className="min-w-0">
+						<ol className="flex items-center gap-1.5 whitespace-nowrap">
 							{allowed && page?.group && (
 								<li className="flex items-center gap-1.5 text-muted-foreground">
 									{page.group}
 									<ChevronRight className="size-3.5" aria-hidden />
 								</li>
 							)}
-							<li aria-current="page" className="font-semibold">
-								{allowed ? page?.title : "No access"}
+							{allowed && page?.parent && (
+								<li className="flex items-center gap-1.5">
+									<Link
+										to={page.parent.to}
+										activeOptions={{ exact: true }}
+										className="font-semibold text-primary hover:underline"
+									>
+										{page.parent.title}
+									</Link>
+									<ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
+								</li>
+							)}
+							<li aria-current="page" className="min-w-0 truncate font-semibold">
+								{allowed ? <PageName key={page?.title} page={page} /> : "No access"}
 							</li>
 						</ol>
 					</nav>
 				</div>
+				{allowed && page?.parent && (
+					<nav aria-label="Path" className="border-b md:hidden">
+						<Link
+							to={page.parent.to}
+							activeOptions={{ exact: true }}
+							className="flex h-10 items-center gap-1 px-3 font-semibold text-primary"
+						>
+							<ChevronLeft className="size-4" aria-hidden />
+							{page.parent.title}
+						</Link>
+					</nav>
+				)}
 				<div id="content" tabIndex={-1} className="outline-none">
 					{allowed ? children : <NoAccessPage />}
 				</div>
@@ -58,6 +82,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
 		</div>
 	);
 }
+
+/** A separate component, because each page may bring a hook of its own. */
+function PageName({ page }: { page: StaticDataRouteOption | undefined }) {
+	const useName = page?.useName ?? noName;
+	return useName() ?? page?.title;
+}
+
+const noName = () => undefined;
 
 /** On a phone the whole menu slides in from the left. */
 function PhoneBar() {
