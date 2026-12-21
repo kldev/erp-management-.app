@@ -5,13 +5,16 @@ import {
 	createCategory,
 	deactivateCategory,
 	listCategories,
+	listProducts,
 	renameCategory,
 } from "#/api/generated/endpoints/catalog/catalog";
+import { pageParams } from "#/api/page";
 import {
 	activeChangeSchema,
 	catalogIdSchema,
 	categoryChangeSchema,
 	categorySchema,
+	productFiltersSchema,
 } from "#/features/catalog/schemas";
 
 export const listCategoriesFn = createServerFn({ method: "GET" }).handler(() => listCategories());
@@ -30,3 +33,14 @@ export const changeCategoryActiveFn = createServerFn({ method: "POST" })
 		const { active, version } = body;
 		return active ? activateCategory(id, { version }) : deactivateCategory(id, { version });
 	});
+
+export const listProductsFn = createServerFn({ method: "GET" })
+	.validator(productFiltersSchema)
+	.handler(({ data: { search, category, status, page } }) =>
+		listProducts({
+			search,
+			categoryId: category,
+			active: status && status === "active",
+			...pageParams(page),
+		}),
+	);

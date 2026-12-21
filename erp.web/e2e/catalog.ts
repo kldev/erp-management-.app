@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import type {
 	CategoryResponse,
 	CreateCategoryRequest,
 	CreatedResponse,
+	CreateProductRequest,
 	RenameCategoryRequest,
 } from "../src/api/generated/models";
 import { send, signIn } from "./accounts";
@@ -15,10 +17,40 @@ export async function addCategory({ name, inactive }: NewCategory) {
 	const category: CreateCategoryRequest = { name };
 	const response = await send(admin, "POST", "/api/categories", category);
 	const { id, version }: CreatedResponse = await response.json();
+	const deactivate = () => send(admin, "POST", `/api/categories/${id}/deactivate`, { version });
 	if (inactive) {
-		await send(admin, "POST", `/api/categories/${id}/deactivate`, { version });
+		await deactivate();
 	}
-	return { id, name };
+	return { id, name, deactivate };
+}
+
+type NewProduct = {
+	name: string;
+	category: { id: string };
+	sku?: string;
+	price?: string;
+	inactive?: boolean;
+};
+
+export async function addProduct({ name, category, inactive, ...given }: NewProduct) {
+	const { sku = `T-${randomUUID()}`, price = "129.99" } = given;
+	const admin = await signIn(ADMIN);
+	const product: CreateProductRequest = {
+		sku,
+		name,
+		description: "",
+		categoryId: category.id,
+		price: { amount: price, currency: "PLN" },
+		cost: { amount: "80.00", currency: "PLN" },
+		vatCategory: "standard",
+		lowStockThreshold: 20,
+	};
+	const response = await send(admin, "POST", "/api/products", product);
+	const { id, version }: CreatedResponse = await response.json();
+	if (inactive) {
+		await send(admin, "POST", `/api/products/${id}/deactivate`, { version });
+	}
+	return { id, sku, name };
 }
 
 /** Somebody else changes the name. */
