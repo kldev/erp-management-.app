@@ -11,4 +11,6 @@ export type ProblemErrorsItem = {
   code: RefusalCode;
   /** Name of the field in the request */
   field: string;
+  /** The largest number that would be accepted now, only where the caller cannot know it */
+  limit?: number;
 };

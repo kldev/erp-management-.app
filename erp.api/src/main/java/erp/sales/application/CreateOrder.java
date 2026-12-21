@@ -1,6 +1,8 @@
 package erp.sales.application;
 
 import erp.inventory.DocumentStock;
+import erp.inventory.NotEnoughStockException;
+import erp.inventory.NotEnoughStockException.Shortage;
 import erp.sales.domain.Customer;
 import erp.sales.domain.NewOrder;
 import erp.sales.domain.Order;
@@ -10,12 +12,16 @@ import erp.sales.domain.OrderLine;
 import erp.shared.application.RefusedException;
 import erp.shared.application.WriteSession;
 import erp.shared.domain.Checks;
+import erp.shared.domain.FieldError;
 import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Money;
 import erp.shared.domain.Result;
 import erp.shared.domain.Uuid7;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 
 /**
@@ -97,6 +103,8 @@ public class CreateOrder {
                                 OrderStock.lines(order.lines()));
                         return new Created(order.id(), number, order.netTotal());
                     }));
+        } catch (NotEnoughStockException e) {
+            return Result.refused(e.refusal().withErrors(missingLines(e, draft)));
         } catch (RefusedException e) {
             // The same request came twice at once and the other one was first.
             if (e.refusal().equals(OrderErrors.KEY_ALREADY_USED)) {
@@ -104,6 +112,21 @@ public class CreateOrder {
             }
             throw e;
         }
+    }
+
+    /** In the order of the lines, which the caller knows by their position. */
+    private static List<FieldError> missingLines(NotEnoughStockException e, OrderDraft draft) {
+        var available =
+                e.shortages().stream()
+                        .collect(Collectors.toMap(Shortage::productId, Shortage::available));
+        return IntStream.range(0, draft.lines().size())
+                .filter(i -> available.containsKey(draft.lines().get(i).productId()))
+                .mapToObj(i ->
+                        new FieldError(
+                                "lines[" + i + "].quantity",
+                                e.refusal().code(),
+                                available.get(draft.lines().get(i).productId())))
+                .toList();
     }
 
     private static Result<Created> repeated(Order first, OrderDraft draft) {

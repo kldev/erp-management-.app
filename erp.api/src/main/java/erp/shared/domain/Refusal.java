@@ -16,6 +16,11 @@ public record Refusal(String code, RefusalKind kind, List<FieldError> errors) {
         return new Refusal(code, kind, List.of());
     }
 
+    /** The same refusal, with the fields that caused it. */
+    public Refusal withErrors(List<FieldError> causes) {
+        return new Refusal(code, kind, causes);
+    }
+
     /** Invalid data is reported with all its errors at once. */
     public static Refusal invalidData(List<FieldError> errors) {
         return new Refusal(GeneralErrors.INVALID_DATA, RefusalKind.INVALID_DATA, errors);

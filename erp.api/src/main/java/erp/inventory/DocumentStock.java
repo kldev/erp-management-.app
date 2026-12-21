@@ -24,7 +24,11 @@ public interface DocumentStock {
     /** Pieces of each known product, also of one that never had any. */
     Map<UUID, Integer> quantities(Collection<UUID> productIds);
 
-    /** Refused as a whole when any of the products is missing. */
+    /**
+     * Refused as a whole when any of the products is missing.
+     *
+     * @throws NotEnoughStockException with all the missing products
+     */
     void issue(Document document, List<Line> lines);
 
     /** Gives back what the document has taken. The second time is a bug in the caller. */

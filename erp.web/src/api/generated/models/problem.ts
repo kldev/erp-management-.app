@@ -13,7 +13,7 @@ import type { RefusalCode } from './refusalCode.ts';
 export interface Problem {
   /** Why it was refused */
   code?: RefusalCode;
-  /** All wrong fields at once */
+  /** All fields that caused the refusal, at once */
   errors?: ProblemErrorsItem[];
   /** HTTP status */
   status: number;
