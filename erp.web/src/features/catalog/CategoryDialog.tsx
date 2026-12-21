@@ -18,7 +18,7 @@ type Props = {
 	/** The name to start with. */
 	name: string;
 	/** The mutation behind the form. */
-	change: { isPending: boolean; error: unknown; reset: () => void };
+	change: { error: unknown; reset: () => void };
 	onOpen?: () => void;
 	onSave: (name: string) => Promise<unknown>;
 	/** Reads the current name after somebody else has changed it. */
@@ -33,7 +33,6 @@ export function CategoryDialog({ trigger, title, discardTitle, onOpen, ...props 
 			trigger={trigger}
 			title={title}
 			discardTitle={discardTitle}
-			saving={change.isPending}
 			onOpen={() => {
 				change.reset();
 				onOpen?.();

@@ -1,5 +1,7 @@
-import { keepPreviousData, queryOptions } from "@tanstack/react-query";
-import { listMovementsFn } from "#/features/inventory/inventory.functions";
+import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { AdjustStockRequest } from "#/api/generated/models";
+import { PRODUCTS_KEY } from "#/features/catalog/catalogQueries";
+import { adjustStockFn, listMovementsFn } from "#/features/inventory/inventory.functions";
 
 const movementsKey = (productId: string) => ["inventory", "movements", productId];
 
@@ -10,5 +12,18 @@ export function movementsQuery(productId: string, page: number | undefined) {
 		// The rows stay in place until the next ones come.
 		placeholderData: keepPreviousData,
 		staleTime: 5_000,
+	});
+}
+
+export function useAdjustStock(productId: string) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (body: AdjustStockRequest) => adjustStockFn({ data: { productId, body } }),
+		// Also after an error: the stock is not what the person saw, or the answer has been lost on the way.
+		onSettled: () =>
+			Promise.all([
+				queryClient.invalidateQueries({ queryKey: PRODUCTS_KEY }),
+				queryClient.invalidateQueries({ queryKey: movementsKey(productId) }),
+			]),
 	});
 }

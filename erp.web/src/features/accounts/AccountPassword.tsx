@@ -41,7 +41,6 @@ export function AccountPassword({ busy, ...props }: Props) {
 					}
 					title="Set a temporary password"
 					discardTitle="Discard the password?"
-					saving={change.isPending}
 					onOpen={change.reset}
 				>
 					{(close) => (
