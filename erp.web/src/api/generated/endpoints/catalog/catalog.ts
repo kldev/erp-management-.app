@@ -6,8 +6,13 @@
  */
 import type {
   CategoryResponse,
+  ChangeProductRequest,
+  ChunkProductResponse,
   CreateCategoryRequest,
+  CreateProductRequest,
   CreatedResponse,
+  ListProductsParams,
+  ProductResponse,
   RenameCategoryRequest,
   VersionRequest,
   VersionResponse
@@ -149,6 +154,152 @@ export const deactivateCategory = async (id: string,
     versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
 
   return request<VersionResponse>(getDeactivateCategoryUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', versionRequest, options?.headers)
+  }
+);}
+
+
+export const getListProductsUrl = (params?: ListProductsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/products?${stringifiedParams}` : `/api/products`
+}
+
+/**
+ * A page sorted by name and the information whether there is another one, without the total. Requires `catalog.read`.
+ * @summary List products
+ */
+export const listProducts = async (params?: ListProductsParams, options?: Parameters<typeof request>[1]): Promise<ChunkProductResponse> => {
+
+  return request<ChunkProductResponse>(getListProductsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+export const getCreateProductUrl = () => {
+
+
+
+
+  return `/api/products`
+}
+
+/**
+ * Requires `catalog.manage`.
+ * @summary Create a product
+ */
+export const createProduct = async (createProductRequest: CreateProductRequest, options?: Parameters<typeof request>[1]): Promise<CreatedResponse> => {
+
+  return request<CreatedResponse>(getCreateProductUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', createProductRequest, options?.headers)
+  }
+);}
+
+
+export const getGetProductUrl = (id: string,) => {
+
+
+
+
+  return `/api/products/${id}`
+}
+
+/**
+ * Requires `catalog.read`.
+ * @summary Get a product
+ */
+export const getProduct = async (id: string, options?: Parameters<typeof request>[1]): Promise<ProductResponse> => {
+
+  return request<ProductResponse>(getGetProductUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+export const getChangeProductUrl = (id: string,) => {
+
+
+
+
+  return `/api/products/${id}`
+}
+
+/**
+ * Requires `catalog.manage`.
+ * @summary Change all data of a product
+ */
+export const changeProduct = async (id: string,
+    changeProductRequest: ChangeProductRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getChangeProductUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', changeProductRequest, options?.headers)
+  }
+);}
+
+
+export const getActivateProductUrl = (id: string,) => {
+
+
+
+
+  return `/api/products/${id}/activate`
+}
+
+/**
+ * Possible also in an inactive category. Requires `catalog.manage`.
+ * @summary Activate a product
+ */
+export const activateProduct = async (id: string,
+    versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getActivateProductUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', versionRequest, options?.headers)
+  }
+);}
+
+
+export const getDeactivateProductUrl = (id: string,) => {
+
+
+
+
+  return `/api/products/${id}/deactivate`
+}
+
+/**
+ * It cannot be added to new documents. The existing ones do not change. Requires `catalog.manage`.
+ * @summary Deactivate a product
+ */
+export const deactivateProduct = async (id: string,
+    versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getDeactivateProductUrl(id),
   {
     ...options,
     ...jsonRequestOptions('POST', versionRequest, options?.headers)
