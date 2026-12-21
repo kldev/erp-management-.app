@@ -154,22 +154,30 @@ for (const [device, width] of [
 			});
 			await page.goto(`/customers/${customer.id}`);
 			await new SignInScreen(page).signIn(ADMIN);
-			const city = page.getByRole("textbox", { name: "City" });
-			await expect(city).toBeVisible();
+			const name = page.getByRole("textbox", { name: "Name" });
+			await expect(name).toBeVisible();
 			await check(page, "customer");
 
 			await changeCustomer(customer, { name: "Another name" });
-			await city.fill("Gdańsk");
+			await name.fill("My name");
 			await page.getByRole("button", { name: "Save details" }).click();
 			await expect(page.getByRole("alert")).toContainText("in the meantime");
 			await check(page, "outdated customer");
 		});
 
-		test("the windows of the contact are accessible", async ({ page }) => {
+		test("the windows of the address and the contact are accessible", async ({ page }) => {
 			const customer = await addCustomer({ name: "Biuro" });
 			await page.goto(`/customers/${customer.id}`);
 			await new SignInScreen(page).signIn(ADMIN);
 			const save = page.getByRole("button", { name: "Save", exact: true });
+			await page.getByRole("button", { name: "Change address" }).click();
+			await page.getByRole("textbox", { name: "City" }).fill("");
+			await save.click();
+			await expect(page.getByText("This field is required.")).toBeVisible();
+			await check(page, "wrong address", true);
+			await page.keyboard.press("Escape");
+			await page.getByRole("button", { name: "Discard" }).click();
+
 			await page.getByRole("button", { name: "Change phone" }).click();
 			await check(page, "change of the phone", true);
 			await page.keyboard.press("Escape");

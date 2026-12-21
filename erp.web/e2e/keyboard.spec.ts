@@ -189,11 +189,16 @@ test("adds a customer and changes it without a mouse", async ({ page }) => {
 	await tabTo(page, page.getByRole("status").getByRole("link", { name: customer }));
 	await keyboard.press("Enter");
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(customer);
-	await tabTo(page, page.getByRole("textbox", { name: "City" }));
+	await tabTo(page, button("Change address"));
+	await keyboard.press("Enter");
+	await expect(field("Street")).toBeFocused();
+	await tabTo(page, field("City"));
 	await keyboard.press("ControlOrMeta+a");
 	await keyboard.type("Hamburg");
 	await keyboard.press("Enter");
-	await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(button("Change address")).toBeFocused();
+	await expect(page.getByText(/Hamburg/)).toBeVisible();
 
 	await tabTo(page, button("Deactivate customer"));
 	await keyboard.press("Enter");

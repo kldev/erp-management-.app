@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import type { ActiveChange } from "#/api/activeChange";
 import type {
+	ChangeCustomerAddressRequest,
 	ChangeCustomerEmailRequest,
 	ChangeCustomerPhoneRequest,
 	ChangeCustomerRequest,
@@ -14,6 +15,7 @@ import type {
 } from "#/api/generated/models";
 import {
 	changeCustomerActiveFn,
+	changeCustomerAddressFn,
 	changeCustomerEmailFn,
 	changeCustomerFn,
 	changeCustomerPhoneFn,
@@ -51,6 +53,13 @@ export function useCreateCustomer() {
 export function useChangeCustomer(id: string) {
 	return useCustomerChange(
 		(body: ChangeCustomerRequest) => changeCustomerFn({ data: { id, body } }),
+		changeKey(id),
+	);
+}
+
+export function useChangeCustomerAddress(id: string) {
+	return useCustomerChange(
+		(body: ChangeCustomerAddressRequest) => changeCustomerAddressFn({ data: { id, body } }),
 		changeKey(id),
 	);
 }

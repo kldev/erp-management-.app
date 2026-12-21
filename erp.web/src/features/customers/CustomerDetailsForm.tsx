@@ -1,5 +1,5 @@
 import { useSelector } from "@tanstack/react-form";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CustomerResponse } from "#/api/generated/models";
 import { isStale } from "#/api/placeErrors";
 import { ErrorAlert } from "#/components/ErrorAlert";
@@ -17,16 +17,17 @@ import type { CustomerValues } from "#/features/customers/schemas";
 type Props = CustomerPartProps & { onTyping: (typed: boolean) => void };
 
 export function CustomerDetailsForm({ customer, busy, onTyping, onSaved, onStale }: Props) {
-	const { email, phone, version } = customer;
+	const { address, email, phone, version } = customer;
+	const [first] = useState(customer);
 	const change = useChangeCustomer(customer.id);
 	const element = useRef<HTMLFormElement>(null);
 	const refused = placeCustomerErrors(change.error);
-	const values = toValues(customer);
+	const values = toValues(customer, first);
 
 	const form = useCustomerForm(element, values, async (details) => {
 		try {
-			const saved = await change.mutateAsync({ ...details, email, phone, version });
-			onSaved({ ...details, email, phone }, saved.version);
+			const saved = await change.mutateAsync({ ...details, address, email, phone, version });
+			onSaved({ ...details, address, email, phone }, saved.version);
 		} catch (error) {
 			if (isStale(error)) {
 				onStale();
@@ -73,16 +74,17 @@ export function CustomerDetailsForm({ customer, busy, onTyping, onSaved, onStale
 	);
 }
 
-function toValues(customer: CustomerResponse): CustomerValues {
-	const { kind, name, taxNumber, address } = customer;
+/** The address and the contact change in windows of their own, which must not touch what is typed here. */
+function toValues(customer: CustomerResponse, first: CustomerResponse): CustomerValues {
+	const { kind, name, taxNumber } = customer;
+	const { address, email, phone } = first;
 	return {
 		kind,
 		name,
 		// Ready for a person that turns out to be a company.
 		taxNumber: taxNumber ?? { country: address.country, number: "" },
 		address,
-		// They change in windows of their own, which must not touch what is typed here.
-		email: "",
-		phone: "",
+		email,
+		phone,
 	};
 }

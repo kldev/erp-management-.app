@@ -54,17 +54,8 @@ type Props = {
 	refused: Partial<Record<(typeof FIELDS)[number], string>>;
 };
 
-/** Without the contact, which has windows of its own on the page of a customer. */
+/** Without the address and the contact, which have windows of their own on the page of a customer. */
 export function CustomerFields({ form, refused }: Props) {
-	/** Most companies have the tax number of the country of their address. A number already typed keeps its own. */
-	const changeCountry = (country: CountryCode) => {
-		const { address, taxNumber } = form.state.values;
-		if (!taxNumber.number.trim() && taxNumber.country === address.country) {
-			form.setFieldValue("taxNumber.country", country);
-		}
-		form.setFieldValue("address.country", country);
-	};
-
 	return (
 		<>
 			<form.Field name="kind">
@@ -125,43 +116,36 @@ export function CustomerFields({ form, refused }: Props) {
 					)
 				}
 			</form.Subscribe>
-			<form.Field name="address.street">
-				{({ state, handleChange }) => (
-					<TextField
-						label="Street"
-						name="address.street"
-						hint="With the number of the building"
-						autoComplete="off"
-						value={state.value}
-						onChange={(event) => handleChange(event.target.value)}
-						error={state.meta.errors[0]?.message ?? refused["address.street"]}
-					/>
-				)}
-			</form.Field>
-			<form.Field name="address.postalCode">
-				{({ state, handleChange }) => (
-					<TextField
-						label="Postal code"
-						name="address.postalCode"
-						autoComplete="off"
-						value={state.value}
-						onChange={(event) => handleChange(event.target.value)}
-						error={state.meta.errors[0]?.message ?? refused["address.postalCode"]}
-					/>
-				)}
-			</form.Field>
-			<form.Field name="address.city">
-				{({ state, handleChange }) => (
-					<TextField
-						label="City"
-						name="address.city"
-						autoComplete="off"
-						value={state.value}
-						onChange={(event) => handleChange(event.target.value)}
-						error={state.meta.errors[0]?.message ?? refused["address.city"]}
-					/>
-				)}
-			</form.Field>
+		</>
+	);
+}
+
+export function CustomerAddressFields({ form, refused }: Props) {
+	/** Most companies have the tax number of the country of their address. A number already typed keeps its own. */
+	const changeCountry = (country: CountryCode) => {
+		const { address, taxNumber } = form.state.values;
+		if (!taxNumber.number.trim() && taxNumber.country === address.country) {
+			form.setFieldValue("taxNumber.country", country);
+		}
+		form.setFieldValue("address.country", country);
+	};
+
+	return (
+		<>
+			{ADDRESS_PARTS.map((part) => (
+				<form.Field key={part} name={`address.${part}`}>
+					{({ state, handleChange }) => (
+						<TextField
+							{...ADDRESS_FIELDS[part]}
+							name={`address.${part}`}
+							autoComplete="off"
+							value={state.value}
+							onChange={(event) => handleChange(event.target.value)}
+							error={state.meta.errors[0]?.message ?? refused[`address.${part}`]}
+						/>
+					)}
+				</form.Field>
+			))}
 			<form.Field name="address.country">
 				{({ state }) => (
 					<CountryField
@@ -193,11 +177,20 @@ export function CustomerContactFields({ form, refused }: Props) {
 	));
 }
 
+/** The texts of an address. The country is a choice. */
+export const ADDRESS_PARTS = ["street", "postalCode", "city"] as const;
+
+/** The same in the window of a new customer and in the window of a change. */
+export const ADDRESS_FIELDS = {
+	street: { label: "Street", hint: "With the number of the building" },
+	postalCode: { label: "Postal code" },
+	city: { label: "City" },
+} as const;
+
 const CONTACT_PARTS = ["email", "phone"] as const;
 
 export type ContactPart = (typeof CONTACT_PARTS)[number];
 
-/** The same in the window of a new customer and in the window of a change. */
 export const CONTACT_FIELDS = {
 	email: {
 		label: "E-mail",

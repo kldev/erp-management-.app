@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+	type ChangeCustomerAddressRequest,
 	type ChangeCustomerEmailRequest,
 	type ChangeCustomerPhoneRequest,
 	type ChangeCustomerRequest,
@@ -29,18 +30,20 @@ export type CustomerFilters = z.infer<typeof customerFiltersSchema>;
 const required = z.string().trim().min(1, refusalText("general.required"));
 const optional = z.string().trim();
 
+const address = z.object({
+	street: required,
+	postalCode: required,
+	city: required,
+	country: z.enum(CountryCode),
+});
+
 /** What a person types on the left, what the API takes on the right. Limits and formats are up to the API. */
 export const customerFormSchema = z
 	.object({
 		kind: z.enum(CustomerKind),
 		name: required,
 		taxNumber: z.object({ country: z.enum(CountryCode), number: optional }),
-		address: z.object({
-			street: required,
-			postalCode: required,
-			city: required,
-			country: z.enum(CountryCode),
-		}),
+		address,
 		email: optional,
 		phone: optional,
 	})
@@ -55,6 +58,8 @@ export const customerFormSchema = z
 		...customer,
 		taxNumber: customer.kind === "person" ? null : taxNumber,
 	})) satisfies z.ZodType<CreateCustomerRequest>;
+
+export const addressFormSchema = z.object({ address });
 
 /** One text of the contact, in a window of its own. An empty one removes it. */
 export const contactFormSchema = z.object({ text: optional });
@@ -78,6 +83,11 @@ export const customerSchema = z.object({
 export const customerChangeSchema = customerSchema.extend({
 	version: z.int(),
 }) satisfies z.ZodType<ChangeCustomerRequest>;
+
+export const customerAddressChangeSchema = customerChangeSchema.pick({
+	address: true,
+	version: true,
+}) satisfies z.ZodType<ChangeCustomerAddressRequest>;
 
 export const customerEmailChangeSchema = customerChangeSchema.pick({
 	email: true,
