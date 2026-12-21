@@ -35,7 +35,6 @@ export function NewProductDialog({ onOpen, onCreated }: Props) {
 			}
 			title="New product"
 			discardTitle="Discard the new product?"
-			saving={create.isPending}
 			onOpen={() => {
 				create.reset();
 				onOpen();

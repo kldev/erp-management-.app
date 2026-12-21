@@ -148,6 +148,18 @@ for (const [device, width] of [
 			await check(page, "outdated product");
 		});
 
+		test("the window of an adjustment is accessible", async ({ page }) => {
+			const category = await addCategory({ name: `Lamps ${randomUUID()}` });
+			const product = await addProduct({ name: "Lamp", category });
+			await page.goto(`/products/${product.id}`);
+			await new SignInScreen(page).signIn(ADMIN);
+			await page.getByRole("button", { name: "Adjust stock" }).click();
+			const dialog = page.getByRole("dialog");
+			await dialog.getByRole("button", { name: "Adjust stock" }).click();
+			await expect(dialog.getByText("Write why the stock is different.")).toBeVisible();
+			await check(page, "adjustment", true);
+		});
+
 		test("the product page without changes is accessible", async ({ page }) => {
 			const category = await addCategory({ name: `Lamps ${randomUUID()}` });
 			const product = await addProduct({ name: `Lamp ${"long-".repeat(30)}`, category });

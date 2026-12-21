@@ -39,7 +39,6 @@ export function NewAccountDialog({ onOpen, onCreated }: Props) {
 			}
 			title="New account"
 			discardTitle="Discard the new account?"
-			saving={create.isPending}
 			onOpen={() => {
 				create.reset();
 				onOpen();

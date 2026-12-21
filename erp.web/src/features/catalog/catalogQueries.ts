@@ -26,7 +26,7 @@ import type { ActiveChange, ProductFilters } from "#/features/catalog/schemas";
 
 /** Every query of the catalog starts with it: products show the names of categories, so they change together. */
 const CATALOG_KEY = ["catalog"];
-const PRODUCTS_KEY = [...CATALOG_KEY, "products"];
+export const PRODUCTS_KEY = [...CATALOG_KEY, "products"];
 
 export const categoriesQuery = queryOptions({
 	queryKey: [...CATALOG_KEY, "categories"],

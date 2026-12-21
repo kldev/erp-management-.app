@@ -1,9 +1,21 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
-import { type ReactElement, type ReactNode, useRef, useState } from "react";
+import {
+	createContext,
+	type ReactElement,
+	type ReactNode,
+	type RefObject,
+	useContext,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { ConfirmDialog } from "#/components/ConfirmDialog";
 import { SubmitButton } from "#/components/SubmitButton";
 import { Button } from "#/components/ui/button";
+
+/** Whether the form is being saved. The buttons know it first, before the mutation starts. */
+const Saving = createContext<RefObject<boolean>>({ current: false });
 
 type Props = {
 	/** The button that opens it. */
@@ -11,17 +23,16 @@ type Props = {
 	title: string;
 	/** The question about losing what has been typed. */
 	discardTitle: string;
-	/** While it is saving, the dialog cannot be closed. */
-	saving: boolean;
 	onOpen: () => void;
 	/** The form. It starts empty each time, and closes the dialog after it has saved. */
 	children: (close: () => void) => ReactNode;
 };
 
-/** A window with a short form. A click next to it does nothing, and typed text is never lost without a question. */
-export function FormDialog({ trigger, title, discardTitle, saving, onOpen, children }: Props) {
+/** A window with a short form, which ends with DialogButtons. While it is saving, it cannot be closed. A click next to it does nothing, and typed text is never lost without a question. */
+export function FormDialog({ trigger, title, discardTitle, onOpen, children }: Props) {
 	const [open, setOpen] = useState(false);
 	const [asking, setAsking] = useState(false);
+	const saving = useRef(false);
 	const typed = useRef(false);
 	const popup = useRef<HTMLDivElement>(null);
 
@@ -31,7 +42,7 @@ export function FormDialog({ trigger, title, discardTitle, saving, onOpen, child
 			onOpen();
 			setOpen(true);
 		} else if (typed.current) {
-			setAsking(!saving);
+			setAsking(!saving.current);
 		} else {
 			setOpen(false);
 		}
@@ -59,7 +70,7 @@ export function FormDialog({ trigger, title, discardTitle, saving, onOpen, child
 							<X aria-hidden />
 						</Dialog.Close>
 					</div>
-					{children(() => setOpen(false))}
+					<Saving value={saving}>{children(() => setOpen(false))}</Saving>
 				</Dialog.Popup>
 			</Dialog.Portal>
 			<ConfirmDialog
@@ -85,6 +96,13 @@ export function DialogBody({ children }: { children: ReactNode }) {
 }
 
 export function DialogButtons({ saving, submit }: { saving: boolean; submit: string }) {
+	const shared = useContext(Saving);
+	useLayoutEffect(() => {
+		shared.current = saving;
+		return () => {
+			shared.current = false;
+		};
+	}, [shared, saving]);
 	return (
 		<div className="flex justify-end gap-2 rounded-b-xl border-t bg-muted px-4 py-2.5">
 			<Dialog.Close disabled={saving} render={<Button variant="outline" />}>
