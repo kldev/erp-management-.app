@@ -6,6 +6,8 @@
  */
 import type {
   AdjustStockRequest,
+  ChunkStockMovementResponse,
+  ListStockMovementsParams,
   StockAdjustedResponse
 } from '../../models';
 
@@ -52,6 +54,39 @@ export const adjustStock = async (productId: string,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(adjustStockRequest)
+  }
+);}
+
+
+export const getListStockMovementsUrl = (productId: string,
+    params?: ListStockMovementsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/stock/${productId}/movements?${stringifiedParams}` : `/api/stock/${productId}/movements`
+}
+
+/**
+ * A page from the newest one and the information whether there is another one, without the total. Requires `catalog.read`.
+ * @summary List movements of a product
+ */
+export const listStockMovements = async (productId: string,
+    params?: ListStockMovementsParams, options?: Parameters<typeof request>[1]): Promise<ChunkStockMovementResponse> => {
+
+  return request<ChunkStockMovementResponse>(getListStockMovementsUrl(productId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

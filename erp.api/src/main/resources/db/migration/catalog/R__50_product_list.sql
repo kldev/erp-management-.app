@@ -15,8 +15,12 @@ select product.id,
        product.vat_category,
        product.low_stock_threshold,
        product.active,
-       product.version
+       product.version,
+       -- A new column can only be the last one.
+       stock.quantity as stock,
+       stock.low as low_stock
 from app.products product
-join app.categories category on category.id = product.category_id;
+join app.categories category on category.id = product.category_id
+join app.product_stock stock on stock.product_id = product.id;
 
 grant select on app.product_list to erp_reader;

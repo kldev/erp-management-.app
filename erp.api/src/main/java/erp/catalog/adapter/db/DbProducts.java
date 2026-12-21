@@ -101,7 +101,8 @@ class DbProducts implements Products {
     }
 
     private static Shown toShown(ProductListRow row) {
-        return new Shown(toDomain(row), row.categoryName, row.categoryActive);
+        return new Shown(
+                toDomain(row), row.categoryName, row.categoryActive, row.stock, row.lowStock);
     }
 
     private static Product toDomain(ProductListRow row) {

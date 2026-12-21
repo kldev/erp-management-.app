@@ -20,7 +20,8 @@ interface ProductListView
         return Specification.allOf(
                 TextSearch.containing(filter.text(), "sku", "name"),
                 equal("categoryId", filter.categoryId()),
-                equal("active", filter.active()));
+                equal("active", filter.active()),
+                equal("lowStock", filter.lowStock()));
     }
 
     /** Without a value the condition is simply true. */

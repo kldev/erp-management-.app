@@ -46,7 +46,7 @@ class ProductIT extends AccountsSupport {
                         "categoryName":"Lampy","categoryActive":true,\
                         "price":{"amount":"129.99","currency":"PLN"},\
                         "cost":{"amount":"80.00","currency":"PLN"},"vatCategory":"standard",\
-                        "lowStockThreshold":20,"active":true,"version":1}\
+                        "lowStockThreshold":20,"stock":0,"lowStock":true,"active":true,"version":1}\
                         """
                                 .formatted(id, lamps));
         assertThat(ADMIN.sql("select created_by from app.products").query(UUID.class).single())
@@ -288,6 +288,22 @@ class ProductIT extends AccountsSupport {
     }
 
     @Test
+    void showsTheStockAndFindsWhatIsRunningOut() throws Exception {
+        var lamp = create("LMP-001", "Lampa");
+        var bulb = create("LMP-002", "Żarówka");
+        create("LMP-003", "Abażur");
+        adjustStock(lamp, 21);
+        adjustStock(bulb, 20);
+        call(key, "POST", path(bulb) + "/deactivate", "{\"version\":1}");
+
+        assertThat(call(key, "GET", path(lamp)).body()).contains("\"stock\":21,\"lowStock\":false");
+        assertThat(call(key, "GET", path(bulb)).body()).contains("\"stock\":20,\"lowStock\":true");
+        assertThat(names("?lowStock=true")).containsExactly("Abażur", "Żarówka");
+        assertThat(names("?lowStock=true&active=true")).containsExactly("Abażur");
+        assertThat(names("?lowStock=false")).containsExactly("Lampa");
+    }
+
+    @Test
     void listsInPartsAndRefusesWrongParameters() throws Exception {
         create("LMP-001", "A");
         create("LMP-002", "B");
@@ -363,6 +379,12 @@ class ProductIT extends AccountsSupport {
         var response = call(key, "POST", path, body);
         assertThat(response.statusCode()).isEqualTo(201);
         return UUID.fromString(json(response).get("id").asString());
+    }
+
+    private void adjustStock(UUID product, int change) throws Exception {
+        created(
+                "/api/stock/" + product + "/adjustments",
+                "{\"change\":%d,\"reason\":\"Count\"}".formatted(change));
     }
 
     private void deactivateCategory(UUID id) throws Exception {

@@ -22,6 +22,8 @@ export interface ProductResponse {
   description: string;
   /** Identifier */
   id: string;
+  /** The stock is at or below the threshold */
+  lowStock: boolean;
   /** Stock at or below it is low. Zero turns the warning off */
   lowStockThreshold: number;
   /** Name shown on documents */
@@ -30,6 +32,8 @@ export interface ProductResponse {
   price: MoneyBody;
   /** Code of the product, unique regardless of case */
   sku: string;
+  /** Pieces that can be sold now */
+  stock: number;
   /** Kind of the VAT rate, not the rate itself */
   vatCategory: VatCategory;
   /** Send it back with a change */

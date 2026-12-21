@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import erp.MovementHistory.Movement;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -91,7 +92,58 @@ class StockIT extends AccountsSupport {
     }
 
     @Test
+    void listsMovementsFromTheNewestInParts() throws Exception {
+        addAccount("piotr@example.com", "sales");
+        var piotr = signIn("piotr@example.com");
+        var other = addProduct("LMP-002", "Żarówka", addCategory("Żarówki"));
+        adjust(key, other, "7", "Found");
+        adjust(key, lamp, "100", "Opening stock");
+        adjust(key, lamp, "-30", "Broken");
+        adjust(key, lamp, "1", "Found");
+
+        var first = call(piotr, "GET", movements(lamp) + "?size=2");
+        assertThat(first.statusCode()).isEqualTo(200);
+        assertThat(json(first).get("hasMore").asBoolean()).isTrue();
+        assertThat(json(first).get("items")).hasSize(2);
+        var broken = json(first).get("items").get(1);
+        assertThat(broken.get("type").asString()).isEqualTo("adjustment");
+        assertThat(broken.get("change").asInt()).isEqualTo(-30);
+        assertThat(broken.get("quantityAfter").asInt()).isEqualTo(70);
+        assertThat(broken.get("reason").asString()).isEqualTo("Broken");
+        assertThat(broken.get("createdByName").asString()).isEqualTo("olga");
+        assertThat(Instant.parse(broken.get("createdAt").asString()))
+                .isBetween(Instant.now().minusSeconds(60), Instant.now().plusSeconds(60));
+
+        var second = json(call(piotr, "GET", movements(lamp) + "?size=2&page=1"));
+        assertThat(second.get("hasMore").asBoolean()).isFalse();
+        assertThat(second.get("items")).hasSize(1);
+        assertThat(second.get("items").get(0).get("reason").asString()).isEqualTo("Opening stock");
+    }
+
+    @Test
+    void aProductWithoutMovementsHasAnEmptyList() throws Exception {
+        assertThat(call(key, "GET", movements(lamp)).body())
+                .isEqualTo("{\"items\":[],\"hasMore\":false}");
+    }
+
+    @Test
+    void movementsAreForPeopleWithTheCatalog() throws Exception {
+        addAccount("ewa@example.com", "finance");
+
+        assertRefused(
+                call(signIn("ewa@example.com"), "GET", movements(lamp)),
+                403,
+                "general.not_allowed");
+        assertRefused(call(null, "GET", movements(lamp)), 401, "general.not_signed_in");
+        assertInvalid(
+                call(key, "GET", movements(lamp) + "?page=-1&size=101"),
+                "page general.out_of_range",
+                "size general.out_of_range");
+    }
+
+    @Test
     void anUnknownProductIsNotFound() throws Exception {
+        assertRefused(call(key, "GET", movements(UUID.randomUUID())), 404, "general.not_found");
         assertRefused(adjust(key, UUID.randomUUID(), "1", "Found"), 404, "general.not_found");
     }
 
@@ -114,6 +166,10 @@ class StockIT extends AccountsSupport {
                 "POST",
                 path(product),
                 "{\"change\":%s,\"reason\":\"%s\"}".formatted(change, reason));
+    }
+
+    private static String movements(UUID product) {
+        return "/api/stock/" + product + "/movements";
     }
 
     private static String path(UUID product) {

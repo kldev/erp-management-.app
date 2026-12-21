@@ -12,10 +12,18 @@ import java.util.UUID;
 public interface Products {
 
     /** A null field means no filter. The text is a part of the SKU or name. */
-    record Filter(String text, UUID categoryId, Boolean active) {}
+    record Filter(String text, UUID categoryId, Boolean active, Boolean lowStock) {}
 
-    /** For people, who want to see the category and not its identifier. */
-    record Shown(Product product, String categoryName, boolean categoryActive) {}
+    /**
+     * For people, who want to see the category and not its identifier. The stock belongs to another
+     * module and is only shown here, never decided on.
+     */
+    record Shown(
+            Product product,
+            String categoryName,
+            boolean categoryActive,
+            int stock,
+            boolean lowStock) {}
 
     Optional<Product> find(UUID id);
 

@@ -12,6 +12,8 @@ export type ListProductsParams = {
   categoryId?: string;
   /** Only active or only inactive products */
   active?: boolean;
+  /** Only products with low stock, or only the others */
+  lowStock?: boolean;
   /**
    * Page, counted from 0
    * @minimum 0
