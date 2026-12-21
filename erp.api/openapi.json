@@ -752,6 +752,312 @@
         "summary" : "Deactivate a category",
         "tags" : [ "catalog" ]
       }
+    },
+    "/api/products" : {
+      "get" : {
+        "description" : "A page sorted by name and the information whether there is another one, without the total. Requires `catalog.read`.",
+        "operationId" : "listProducts",
+        "parameters" : [ {
+          "description" : "Part of the SKU or name",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only products of this category",
+          "in" : "query",
+          "name" : "categoryId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Only active or only inactive products",
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Page, counted from 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 10000,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "Products on a page",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChunkProductResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "List products",
+        "tags" : [ "catalog" ]
+      },
+      "post" : {
+        "description" : "Requires `catalog.manage`.",
+        "operationId" : "createProduct",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateProductRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Create a product",
+        "tags" : [ "catalog" ]
+      }
+    },
+    "/api/products/{id}" : {
+      "get" : {
+        "description" : "Requires `catalog.read`.",
+        "operationId" : "getProduct",
+        "parameters" : [ {
+          "description" : "Product to read",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Get a product",
+        "tags" : [ "catalog" ]
+      },
+      "put" : {
+        "description" : "Requires `catalog.manage`.",
+        "operationId" : "changeProduct",
+        "parameters" : [ {
+          "description" : "Product to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeProductRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Change all data of a product",
+        "tags" : [ "catalog" ]
+      }
+    },
+    "/api/products/{id}/activate" : {
+      "post" : {
+        "description" : "Possible also in an inactive category. Requires `catalog.manage`.",
+        "operationId" : "activateProduct",
+        "parameters" : [ {
+          "description" : "Product to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Activate a product",
+        "tags" : [ "catalog" ]
+      }
+    },
+    "/api/products/{id}/deactivate" : {
+      "post" : {
+        "description" : "It cannot be added to new documents. The existing ones do not change. Requires `catalog.manage`.",
+        "operationId" : "deactivateProduct",
+        "parameters" : [ {
+          "description" : "Product to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Deactivate a product",
+        "tags" : [ "catalog" ]
+      }
     }
   },
   "components" : {
@@ -876,6 +1182,56 @@
         },
         "required" : [ "currentPassword", "newPassword" ]
       },
+      "ChangeProductRequest" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "An active category, or the one the product already has"
+          },
+          "cost" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Approximate net purchase cost of one piece, in PLN"
+          },
+          "description" : {
+            "type" : "string",
+            "description" : "For employees, may be empty and have many lines",
+            "maxLength" : 2000
+          },
+          "lowStockThreshold" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Stock at or below it is low. Zero turns the warning off",
+            "maximum" : 1000000,
+            "minimum" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name shown on documents",
+            "maxLength" : 200
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net selling price of one piece, in PLN"
+          },
+          "sku" : {
+            "type" : "string",
+            "description" : "Letters without accents, digits and - _ . / without spaces, unique regardless of case",
+            "maxLength" : 40
+          },
+          "vatCategory" : {
+            "$ref" : "#/components/schemas/VatCategory",
+            "description" : "Kind of the VAT rate, not the rate itself"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "categoryId", "cost", "description", "lowStockThreshold", "name", "price", "sku", "vatCategory", "version" ]
+      },
       "ChunkAccountResponse" : {
         "type" : "object",
         "properties" : {
@@ -888,6 +1244,23 @@
             "description" : "Objects on this page",
             "items" : {
               "$ref" : "#/components/schemas/AccountResponse"
+            }
+          }
+        },
+        "required" : [ "hasMore", "items" ]
+      },
+      "ChunkProductResponse" : {
+        "type" : "object",
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean",
+            "description" : "There is a next page"
+          },
+          "items" : {
+            "type" : "array",
+            "description" : "Objects on this page",
+            "items" : {
+              "$ref" : "#/components/schemas/ProductResponse"
             }
           }
         },
@@ -931,6 +1304,51 @@
         },
         "required" : [ "name" ]
       },
+      "CreateProductRequest" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "An active category"
+          },
+          "cost" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Approximate net purchase cost of one piece, in PLN"
+          },
+          "description" : {
+            "type" : "string",
+            "description" : "For employees, may be empty and have many lines",
+            "maxLength" : 2000
+          },
+          "lowStockThreshold" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Stock at or below it is low. Zero turns the warning off",
+            "maximum" : 1000000,
+            "minimum" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name shown on documents",
+            "maxLength" : 200
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net selling price of one piece, in PLN"
+          },
+          "sku" : {
+            "type" : "string",
+            "description" : "Letters without accents, digits and - _ . / without spaces, unique regardless of case",
+            "maxLength" : 40
+          },
+          "vatCategory" : {
+            "$ref" : "#/components/schemas/VatCategory",
+            "description" : "Kind of the VAT rate, not the rate itself"
+          }
+        },
+        "required" : [ "categoryId", "cost", "description", "lowStockThreshold", "name", "price", "sku", "vatCategory" ]
+      },
       "CreatedResponse" : {
         "type" : "object",
         "properties" : {
@@ -946,6 +1364,10 @@
           }
         },
         "required" : [ "id", "version" ]
+      },
+      "Currency" : {
+        "type" : "string",
+        "enum" : [ "PLN" ]
       },
       "MeResponse" : {
         "type" : "object",
@@ -983,6 +1405,21 @@
           }
         },
         "required" : [ "email", "id", "mustChangePassword", "name", "permissions", "roles" ]
+      },
+      "MoneyBody" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string",
+            "description" : "Digits with a dot and at most two decimal places",
+            "example" : "129.99"
+          },
+          "currency" : {
+            "$ref" : "#/components/schemas/Currency",
+            "description" : "Currency of the amount"
+          }
+        },
+        "required" : [ "amount", "currency" ]
       },
       "Permission" : {
         "type" : "string",
@@ -1025,6 +1462,68 @@
           }
         },
         "required" : [ "status" ]
+      },
+      "ProductResponse" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean",
+            "description" : "Only an active product can be added to a new document"
+          },
+          "categoryActive" : {
+            "type" : "boolean",
+            "description" : "A product keeps its category also when it becomes inactive"
+          },
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Category of the product"
+          },
+          "categoryName" : {
+            "type" : "string",
+            "description" : "Name of the category"
+          },
+          "cost" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Approximate net purchase cost of one piece"
+          },
+          "description" : {
+            "type" : "string",
+            "description" : "For employees, may be empty and have many lines"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier"
+          },
+          "lowStockThreshold" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Stock at or below it is low. Zero turns the warning off"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name shown on documents"
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net selling price of one piece"
+          },
+          "sku" : {
+            "type" : "string",
+            "description" : "Code of the product, unique regardless of case"
+          },
+          "vatCategory" : {
+            "$ref" : "#/components/schemas/VatCategory",
+            "description" : "Kind of the VAT rate, not the rate itself"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Send it back with a change"
+          }
+        },
+        "required" : [ "active", "categoryActive", "categoryId", "categoryName", "cost", "description", "id", "lowStockThreshold", "name", "price", "sku", "vatCategory", "version" ]
       },
       "RefusalCode" : {
         "type" : "string",
@@ -1078,6 +1577,10 @@
           }
         },
         "required" : [ "temporaryPassword", "version" ]
+      },
+      "VatCategory" : {
+        "type" : "string",
+        "enum" : [ "standard", "reduced", "super_reduced", "zero" ]
       },
       "VersionRequest" : {
         "type" : "object",

@@ -1,6 +1,7 @@
 package erp.accounts.adapter.web;
 
 import static erp.shared.adapter.web.ApiDescription.addCodes;
+import static erp.shared.adapter.web.ApiDescription.property;
 import static erp.shared.adapter.web.ApiDescription.reference;
 
 import erp.accounts.domain.AccountErrors;
@@ -52,12 +53,6 @@ class AccountsApiDescription {
             parameter(api, "status", "AccountStatus");
             parameter(api, "role", "Role");
         };
-    }
-
-    private static void property(OpenAPI api, String schema, String name, Schema<?> value) {
-        var properties = api.getComponents().getSchemas().get(schema).getProperties();
-        value.setDescription(((Schema<?>) properties.get(name)).getDescription());
-        properties.put(name, value);
     }
 
     private static void parameter(OpenAPI api, String name, String codes) {

@@ -4,6 +4,8 @@ spring:
   threads.virtual.enabled: true
   # Sessions are our own, so Spring must not create a user with a generated password.
   autoconfigure.exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+  # A fraction sent as a whole number is refused, not cut off without a word.
+  jackson.deserialization.accept-float-as-int: false
   jpa:
     open-in-view: false
     hibernate.ddl-auto: validate

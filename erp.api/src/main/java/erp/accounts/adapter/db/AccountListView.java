@@ -1,7 +1,7 @@
 package erp.accounts.adapter.db;
 
 import erp.accounts.application.Accounts;
-import java.util.Locale;
+import erp.shared.adapter.db.TextSearch;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.domain.Specification;
@@ -19,7 +19,7 @@ interface AccountListView
     /** Each condition is always present; without a value it is simply true. */
     static Specification<AccountListRow> matching(Accounts.Filter filter) {
         return Specification.allOf(
-                containing(filter.text()),
+                TextSearch.containing(filter.text(), "name", "email"),
                 (row, _, where) ->
                         filter.status() == null
                                 ? where.conjunction()
@@ -36,19 +36,5 @@ interface AccountListView
                                                 row.get("roles"),
                                                 where.literal(filter.role().code())),
                                         0));
-    }
-
-    private static Specification<AccountListRow> containing(String text) {
-        return (row, _, where) -> {
-            if (text == null || text.isBlank()) {
-                return where.conjunction();
-            }
-            // The characters % and _ typed by a person mean themselves.
-            var escaped = text.strip().toLowerCase(Locale.ROOT).replaceAll("([\\\\%_])", "\\\\$1");
-            var pattern = "%" + escaped + "%";
-            return where.or(
-                    where.like(where.lower(row.get("name")), pattern, '\\'),
-                    where.like(where.lower(row.get("email")), pattern, '\\'));
-        };
     }
 }

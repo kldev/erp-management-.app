@@ -104,6 +104,13 @@ public class ApiDescription {
         api.getComponents().addSchemas(name, schema);
     }
 
+    /** Replaces the type of a property, usually with a list of codes, and keeps its description. */
+    public static void property(OpenAPI api, String schema, String name, Schema<?> value) {
+        var properties = api.getComponents().getSchemas().get(schema).getProperties();
+        value.setDescription(((Schema<?>) properties.get(name)).getDescription());
+        properties.put(name, value);
+    }
+
     public static Schema<?> reference(String name) {
         return new Schema<>().$ref("#/components/schemas/" + name);
     }
