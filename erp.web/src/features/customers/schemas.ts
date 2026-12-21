@@ -1,9 +1,9 @@
 import { z } from "zod";
 import {
 	type ChangeCustomerAddressRequest,
+	type ChangeCustomerDetailsRequest,
 	type ChangeCustomerEmailRequest,
 	type ChangeCustomerPhoneRequest,
-	type ChangeCustomerRequest,
 	CountryCode,
 	type CreateCustomerRequest,
 	CustomerKind,
@@ -30,20 +30,18 @@ export type CustomerFilters = z.infer<typeof customerFiltersSchema>;
 const required = z.string().trim().min(1, refusalText("general.required"));
 const optional = z.string().trim();
 
-const address = z.object({
-	street: required,
-	postalCode: required,
-	city: required,
-	country: z.enum(CountryCode),
-});
-
 /** What a person types on the left, what the API takes on the right. Limits and formats are up to the API. */
 export const customerFormSchema = z
 	.object({
 		kind: z.enum(CustomerKind),
 		name: required,
 		taxNumber: z.object({ country: z.enum(CountryCode), number: optional }),
-		address,
+		address: z.object({
+			street: required,
+			postalCode: required,
+			city: required,
+			country: z.enum(CountryCode),
+		}),
 		email: optional,
 		phone: optional,
 	})
@@ -58,11 +56,6 @@ export const customerFormSchema = z
 		...customer,
 		taxNumber: customer.kind === "person" ? null : taxNumber,
 	})) satisfies z.ZodType<CreateCustomerRequest>;
-
-export const addressFormSchema = z.object({ address });
-
-/** One text of the contact, in a window of its own. An empty one removes it. */
-export const contactFormSchema = z.object({ text: optional });
 
 export type CustomerValues = z.input<typeof customerFormSchema>;
 
@@ -80,21 +73,27 @@ export const customerSchema = z.object({
 	phone: z.string(),
 }) satisfies z.ZodType<CreateCustomerRequest>;
 
-export const customerChangeSchema = customerSchema.extend({
-	version: z.int(),
-}) satisfies z.ZodType<ChangeCustomerRequest>;
+/** Each part changes with its own operation. */
+const customerPartsSchema = customerSchema.extend({ version: z.int() });
 
-export const customerAddressChangeSchema = customerChangeSchema.pick({
+export const customerDetailsChangeSchema = customerPartsSchema.pick({
+	kind: true,
+	name: true,
+	taxNumber: true,
+	version: true,
+}) satisfies z.ZodType<ChangeCustomerDetailsRequest>;
+
+export const customerAddressChangeSchema = customerPartsSchema.pick({
 	address: true,
 	version: true,
 }) satisfies z.ZodType<ChangeCustomerAddressRequest>;
 
-export const customerEmailChangeSchema = customerChangeSchema.pick({
+export const customerEmailChangeSchema = customerPartsSchema.pick({
 	email: true,
 	version: true,
 }) satisfies z.ZodType<ChangeCustomerEmailRequest>;
 
-export const customerPhoneChangeSchema = customerChangeSchema.pick({
+export const customerPhoneChangeSchema = customerPartsSchema.pick({
 	phone: true,
 	version: true,
 }) satisfies z.ZodType<ChangeCustomerPhoneRequest>;

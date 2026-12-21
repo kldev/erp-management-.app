@@ -1,22 +1,27 @@
 import { CircleCheck, CircleMinus, LoaderCircle } from "lucide-react";
+import type { CustomerResponse } from "#/api/generated/models";
 import { isStale } from "#/api/placeErrors";
 import { ActiveMark } from "#/components/ActiveMark";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { Section } from "#/components/Section";
 import { Button } from "#/components/ui/button";
-import type { CustomerPartProps } from "#/features/customers/CustomerPage";
 import { useChangeCustomerActive } from "#/features/customers/customerQueries";
 
+type Props = {
+	customer: CustomerResponse;
+	/** Another part is saving. */
+	busy: boolean;
+	onStale: () => void;
+};
+
 /** No question before the change: the same button takes it back. */
-export function CustomerStatus({ customer, busy, onSaved, onStale }: CustomerPartProps) {
+export function CustomerStatus({ customer, busy, onStale }: Props) {
 	const change = useChangeCustomerActive(customer.id);
 	const Icon = change.isPending ? LoaderCircle : customer.active ? CircleMinus : CircleCheck;
 
 	const save = async () => {
-		const active = !customer.active;
 		try {
-			const { version } = await change.mutateAsync({ active, version: customer.version });
-			onSaved({ active }, version);
+			await change.mutateAsync({ active: !customer.active, version: customer.version });
 		} catch (error) {
 			if (isStale(error)) {
 				onStale();

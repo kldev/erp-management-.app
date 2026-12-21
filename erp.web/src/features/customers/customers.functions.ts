@@ -3,8 +3,8 @@ import { z } from "zod";
 import { activeChangeSchema } from "#/api/activeChange";
 import {
 	activateCustomer,
-	changeCustomer,
 	changeCustomerAddress,
+	changeCustomerDetails,
 	changeCustomerEmail,
 	changeCustomerPhone,
 	createCustomer,
@@ -15,7 +15,7 @@ import {
 import { pageParams } from "#/api/page";
 import {
 	customerAddressChangeSchema,
-	customerChangeSchema,
+	customerDetailsChangeSchema,
 	customerEmailChangeSchema,
 	customerFiltersSchema,
 	customerIdSchema,
@@ -42,9 +42,9 @@ export const getCustomerFn = createServerFn({ method: "GET" })
 	.validator(customerIdSchema)
 	.handler(({ data: id }) => getCustomer(id));
 
-export const changeCustomerFn = createServerFn({ method: "POST" })
-	.validator(z.object({ id: customerIdSchema, body: customerChangeSchema }))
-	.handler(({ data: { id, body } }) => changeCustomer(id, body));
+export const changeCustomerDetailsFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: customerIdSchema, body: customerDetailsChangeSchema }))
+	.handler(({ data: { id, body } }) => changeCustomerDetails(id, body));
 
 export const changeCustomerAddressFn = createServerFn({ method: "POST" })
 	.validator(z.object({ id: customerIdSchema, body: customerAddressChangeSchema }))

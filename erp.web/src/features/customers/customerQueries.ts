@@ -8,16 +8,16 @@ import {
 import type { ActiveChange } from "#/api/activeChange";
 import type {
 	ChangeCustomerAddressRequest,
+	ChangeCustomerDetailsRequest,
 	ChangeCustomerEmailRequest,
 	ChangeCustomerPhoneRequest,
-	ChangeCustomerRequest,
 	CreateCustomerRequest,
 } from "#/api/generated/models";
 import {
 	changeCustomerActiveFn,
 	changeCustomerAddressFn,
+	changeCustomerDetailsFn,
 	changeCustomerEmailFn,
-	changeCustomerFn,
 	changeCustomerPhoneFn,
 	createCustomerFn,
 	getCustomerFn,
@@ -50,9 +50,9 @@ export function useCreateCustomer() {
 	return useCustomerChange((data: CreateCustomerRequest) => createCustomerFn({ data }));
 }
 
-export function useChangeCustomer(id: string) {
+export function useChangeCustomerDetails(id: string) {
 	return useCustomerChange(
-		(body: ChangeCustomerRequest) => changeCustomerFn({ data: { id, body } }),
+		(body: ChangeCustomerDetailsRequest) => changeCustomerDetailsFn({ data: { id, body } }),
 		changeKey(id),
 	);
 }

@@ -5,8 +5,9 @@ import { DialogBody, DialogButtons, FormDialog } from "#/components/FormDialog";
 import { Button } from "#/components/ui/button";
 import {
 	CustomerAddressFields,
-	CustomerContactFields,
-	CustomerFields,
+	CustomerDetailsFields,
+	CustomerEmailField,
+	CustomerPhoneField,
 	placeCustomerErrors,
 	useCustomerForm,
 } from "#/features/customers/CustomerForm";
@@ -81,9 +82,10 @@ function NewCustomerForm({ create, onCreated }: FormProps) {
 		>
 			<DialogBody>
 				{refused.rest != null && <ErrorAlert error={refused.rest} />}
-				<CustomerFields form={form} refused={refused.texts} />
+				<CustomerDetailsFields form={form} refused={refused.texts} />
 				<CustomerAddressFields form={form} refused={refused.texts} />
-				<CustomerContactFields form={form} refused={refused.texts} />
+				<CustomerEmailField form={form} refused={refused.texts} />
+				<CustomerPhoneField form={form} refused={refused.texts} />
 			</DialogBody>
 			{/* The mutation starts only after the validation, too late for a double click. */}
 			<form.Subscribe selector={(state) => state.isSubmitting}>
