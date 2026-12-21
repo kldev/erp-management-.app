@@ -1,0 +1,85 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { addNewcomer, addPerson } from "./accounts";
+import { openUserMenu, SignInScreen } from "./SignInScreen";
+import { ADMIN } from "./settings";
+
+/** Overlays are drawn outside the landmarks on purpose: focus moves into them by itself. */
+async function check(page: Page, name: string, overlay = false) {
+	await test.step(name, async () => {
+		const axe = new AxeBuilder({ page }).disableRules(overlay ? ["region"] : []);
+		const { violations } = await axe.analyze();
+		const found = violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html)}`);
+		expect.soft(found, name).toEqual([]);
+
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+		);
+		expect.soft(overflow, `${name} does not scroll sideways`).toBeLessThanOrEqual(0);
+	});
+}
+
+for (const [device, width] of [
+	["a computer", 1440],
+	["a phone", 360],
+] as const) {
+	test.describe(`on ${device}`, () => {
+		test.use({ viewport: { width, height: 760 }, reducedMotion: "reduce" });
+
+		test("pages before the application are accessible", async ({ page }) => {
+			const ewa = await addNewcomer("finance");
+			const screen = new SignInScreen(page);
+			await page.goto("/sign-in?reason=expired");
+			await expect(screen.submit).toBeVisible();
+			await check(page, "sign-in");
+
+			await screen.signIn({ ...ewa, password: "wrong" });
+			await expect(page.getByRole("alert")).toBeVisible();
+			await check(page, "refused sign-in");
+
+			await screen.signIn(ewa);
+			const change = page.getByRole("button", { name: "Change password" });
+			await change.click();
+			await expect(page.getByText("This field is required.")).toHaveCount(3);
+			await check(page, "temporary password");
+		});
+
+		test("pages of the application are accessible", async ({ page }) => {
+			await page.goto("/");
+			await new SignInScreen(page).signIn(ADMIN);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText("Administrator");
+			await check(page, "home");
+
+			for (const [address, heading] of [
+				["/orders", "Orders"],
+				["/change-password", "Change password"],
+				["/nothing-here", "Page not found"],
+			] as const) {
+				await page.goto(address);
+				await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+				await check(page, address);
+			}
+		});
+
+		test("no access and the open menus are accessible", async ({ page }) => {
+			await page.goto("/accounts");
+			await new SignInScreen(page).signIn(await addPerson("warehouse", "purchasing"));
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(/no access/);
+			await check(page, "no access");
+
+			if (width < 768) {
+				await page.getByRole("button", { name: "Open menu" }).click();
+				await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+				await check(page, "menu", true);
+			} else {
+				await page.getByRole("button", { name: "Hide menu names" }).click();
+				await page.getByRole("link", { name: "Products" }).hover();
+				await expect(page.getByText("Products").last()).toBeVisible();
+				await check(page, "folded menu", true);
+			}
+			await openUserMenu(page);
+			await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+			await check(page, "user menu", true);
+		});
+	});
+}

@@ -15,6 +15,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
 	return (
 		<div className="min-h-dvh md:flex">
+			{/* The first stop of the Tab key, so nobody has to go through the menu on every page. */}
+			<a
+				href="#content"
+				className="fixed top-2 left-2 z-10 -translate-y-20 rounded-md bg-background px-3 py-1.5 font-medium text-primary shadow-dialog focus:translate-y-0"
+			>
+				Skip to content
+			</a>
 			<SideMenu
 				folded={folded}
 				className={`sticky top-0 h-dvh shrink-0 max-md:hidden ${folded ? "w-12" : "w-52"}`}
@@ -44,7 +51,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
 						</ol>
 					</nav>
 				</div>
-				{allowed ? children : <NoAccessPage />}
+				<div id="content" tabIndex={-1} className="outline-none">
+					{allowed ? children : <NoAccessPage />}
+				</div>
 			</div>
 		</div>
 	);

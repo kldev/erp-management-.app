@@ -30,7 +30,7 @@ export function UserMenu({ folded, onNavigate }: { folded: boolean; onNavigate?:
 				</Menu.Trigger>
 				<Menu.Portal>
 					<Menu.Positioner side="top" align="start" sideOffset={6} collisionPadding={8}>
-						<Menu.Popup className="min-w-56 rounded-md border bg-popover pb-1 text-popover-foreground shadow-dialog outline-none">
+						<Menu.Popup className="max-w-[min(20rem,var(--available-width))] min-w-56 rounded-md border bg-popover pb-1 text-popover-foreground shadow-dialog outline-none">
 							<Menu.Group>
 								<Menu.GroupLabel className="mb-1 truncate border-b px-3.5 py-2.5">
 									{me.email}
