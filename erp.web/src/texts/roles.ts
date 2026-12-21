@@ -1,6 +1,6 @@
 import type { Role } from "#/api/generated/models";
 
-const ROLE_NAMES: Record<Role, string> = {
+export const ROLE_NAMES: Record<Role, string> = {
 	administrator: "Administrator",
 	sales: "Sales",
 	warehouse: "Warehouse",

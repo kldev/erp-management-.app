@@ -52,6 +52,8 @@ for (const [device, width] of [
 
 			for (const [address, heading] of [
 				["/orders", "Orders"],
+				["/accounts", "Accounts"],
+				["/accounts?search=nobody-like-this", "Accounts"],
 				["/change-password", "Change password"],
 				["/nothing-here", "Page not found"],
 			] as const) {

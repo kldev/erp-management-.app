@@ -1,13 +1,48 @@
 import { randomUUID } from "node:crypto";
 import type {
 	ChangePasswordRequest,
+	ChunkAccountResponse,
 	CreateAccountRequest,
+	CreatedResponse,
 	Role,
 	SignInRequest,
 } from "../src/api/generated/models";
 import { ADMIN, API_URL } from "./settings";
 
 export type Person = { name: string; email: string; password: string };
+
+type NewAccount = { name: string; roles: Role[]; blocked?: boolean };
+
+/** An account nobody signs in to, e.g. a row of a list. */
+export async function addAccount({ name, roles, blocked }: NewAccount) {
+	const email = `${randomUUID()}@example.com`;
+	const admin = await signIn(ADMIN);
+	const account: CreateAccountRequest = {
+		name,
+		email,
+		roles,
+		temporaryPassword: "temporary-of-row",
+	};
+	const response = await send(admin, "POST", "/api/accounts", account);
+	const { id, version }: CreatedResponse = await response.json();
+	if (blocked) {
+		await send(admin, "POST", `/api/accounts/${id}/block`, { version });
+	}
+	return { id, name, email };
+}
+
+/** Another administrator changes the roles of this person. */
+export async function changeRoles({ email }: Person, ...roles: Role[]) {
+	const admin = await signIn(ADMIN);
+	const found = await fetch(`${API_URL}/api/accounts?search=${encodeURIComponent(email)}`, {
+		headers: { Cookie: admin },
+	});
+	const [account] = ((await found.json()) as ChunkAccountResponse).items;
+	await send(admin, "PUT", `/api/accounts/${account?.id}/roles`, {
+		roles,
+		version: account?.version,
+	});
+}
 
 /** A new person who still has the temporary password. Each test has its own. */
 export async function addNewcomer(...roles: Role[]): Promise<Person> {
