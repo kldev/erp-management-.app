@@ -200,6 +200,34 @@ test("adds a customer and changes it without a mouse", async ({ page }) => {
 	await expect(button("Change address")).toBeFocused();
 	await expect(page.getByText(/Hamburg/)).toBeVisible();
 
+	await tabTo(page, button("Change e-mail"));
+	await keyboard.press("Enter");
+	await expect(field("E-mail")).toBeFocused();
+	await keyboard.type("einkauf@example.com");
+	await keyboard.press("Enter");
+	await expect(button("Change e-mail")).toBeFocused();
+	await keyboard.press("Tab");
+	await expect(button("Change phone")).toBeFocused();
+	await keyboard.press("Enter");
+	await expect(field("Phone")).toBeFocused();
+	await keyboard.type("12 345");
+	await keyboard.press("Enter");
+	await expect(button("Change phone")).toBeFocused();
+	await expect(page.getByText("einkauf@example.com")).toBeVisible();
+	await expect(page.getByText("12 345")).toBeVisible();
+
+	await tabTo(page, button("Change details"));
+	await keyboard.press("Enter");
+	await expect(field("Name")).toBeFocused();
+	await keyboard.press("Shift+Tab");
+	await expect(field("Kind")).toBeFocused();
+	await keyboard.type("Person");
+	await expect(field("Tax number")).toHaveCount(0);
+	await tabTo(page, page.getByRole("dialog").getByRole("button", { name: "Save" }));
+	await keyboard.press("Enter");
+	await expect(button("Change details")).toBeFocused();
+	await expect(page.getByText("Person", { exact: true })).toBeVisible();
+
 	await tabTo(page, button("Deactivate customer"));
 	await keyboard.press("Enter");
 	await expect(button("Activate customer")).toBeFocused();
