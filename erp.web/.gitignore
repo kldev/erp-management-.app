@@ -1,0 +1,17 @@
+node_modules/
+.output/
+dist/
+.nitro/
+.tanstack/
+*.tsbuildinfo
+
+# Yarn 4 comes from Corepack, so it is not kept here
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+e2e/.auth/
