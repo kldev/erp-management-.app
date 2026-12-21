@@ -9,9 +9,9 @@ import { NotFoundPage } from "#/components/NotFoundPage";
 import { Page } from "#/components/Page";
 import { StaleNotice } from "#/components/StaleNotice";
 import { useCan } from "#/features/auth/authQueries";
-import { CustomerContact } from "#/features/customers/CustomerContact";
 import { CustomerDetails } from "#/features/customers/CustomerDetails";
 import { CustomerDetailsForm } from "#/features/customers/CustomerDetailsForm";
+import { CustomerParts } from "#/features/customers/CustomerParts";
 import { CustomerStatus } from "#/features/customers/CustomerStatus";
 import { customerQuery, useIsChangingCustomer } from "#/features/customers/customerQueries";
 
@@ -80,7 +80,7 @@ function CustomerCard({ current, loading, onLoad }: CardProps) {
 			<div className={COLUMNS}>
 				<div className="grid gap-8">
 					<CustomerDetailsForm key={loads} {...part} onTyping={setTyped} />
-					<CustomerContact customer={seen} busy={busy} onSaved={onSaved} onRead={onLoad} />
+					<CustomerParts customer={seen} busy={busy} onSaved={onSaved} onRead={onLoad} />
 				</div>
 				<CustomerStatus {...part} />
 			</div>

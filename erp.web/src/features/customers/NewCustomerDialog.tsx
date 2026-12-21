@@ -4,6 +4,7 @@ import { ErrorAlert } from "#/components/ErrorAlert";
 import { DialogBody, DialogButtons, FormDialog } from "#/components/FormDialog";
 import { Button } from "#/components/ui/button";
 import {
+	CustomerAddressFields,
 	CustomerContactFields,
 	CustomerFields,
 	placeCustomerErrors,
@@ -81,6 +82,7 @@ function NewCustomerForm({ create, onCreated }: FormProps) {
 			<DialogBody>
 				{refused.rest != null && <ErrorAlert error={refused.rest} />}
 				<CustomerFields form={form} refused={refused.texts} />
+				<CustomerAddressFields form={form} refused={refused.texts} />
 				<CustomerContactFields form={form} refused={refused.texts} />
 			</DialogBody>
 			{/* The mutation starts only after the validation, too late for a double click. */}

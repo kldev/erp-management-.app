@@ -6,4 +6,8 @@ export const CUSTOMER_KIND_NAMES: Record<CustomerKind, string> = {
 };
 
 /** Inside a sentence. */
-export const CONTACT_NAMES = { email: "e-mail", phone: "phone" } as const;
+export const CUSTOMER_PART_NAMES = {
+	address: "address",
+	email: "e-mail",
+	phone: "phone",
+} as const;

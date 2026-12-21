@@ -1,46 +1,32 @@
-import { useForm } from "@tanstack/react-form";
-import { Pencil } from "lucide-react";
+import { useForm, useSelector } from "@tanstack/react-form";
 import { useRef } from "react";
-import type { CustomerResponse, VersionResponse } from "#/api/generated/models";
+import type { VersionResponse } from "#/api/generated/models";
 import { isStale, placeErrors } from "#/api/placeErrors";
-import { ErrorAlert } from "#/components/ErrorAlert";
-import { DialogBody, DialogButtons, FormDialog } from "#/components/FormDialog";
-import { StaleNotice } from "#/components/StaleNotice";
 import { TextField } from "#/components/TextField";
-import { Button } from "#/components/ui/button";
+import {
+	ChangeCustomerDialog,
+	ChangeCustomerForm,
+} from "#/features/customers/ChangeCustomerDialog";
 import { CONTACT_FIELDS, type ContactPart } from "#/features/customers/CustomerForm";
+import type { ChangeProps } from "#/features/customers/CustomerParts";
 import { contactFormSchema } from "#/features/customers/schemas";
 import { useOpenedCustomer } from "#/features/customers/useOpenedCustomer";
-import { CONTACT_NAMES } from "#/texts/customers";
+import { CUSTOMER_PART_NAMES } from "#/texts/customers";
 
-type Props = {
+type Props = ChangeProps & {
 	part: ContactPart;
-	/** The data on the page. */
-	customer: CustomerResponse;
-	/** Another change of this customer is being saved. */
-	busy: boolean;
 	/** The mutation behind the form. */
 	change: { error: unknown; reset: () => void };
-	onOpen: () => void;
 	onSave: (text: string, version: number) => Promise<VersionResponse>;
-	onSaved: (change: Partial<CustomerResponse>, version: number) => void;
-	/** Reads the customer after somebody else has changed it. */
-	onRead: () => Promise<CustomerResponse | undefined>;
 };
 
-/** The button and the window of one text: the e-mail or the phone. */
+/** One text: the e-mail or the phone. */
 export function ChangeContactDialog({ busy, onOpen, ...props }: Props) {
 	const { part, change, onSaved } = props;
 	return (
-		<FormDialog
-			trigger={
-				<Button variant="outline" size="sm" disabled={busy} focusableWhenDisabled>
-					<Pencil aria-hidden />
-					Change {CONTACT_NAMES[part]}
-				</Button>
-			}
-			title={`Change ${CONTACT_NAMES[part]}`}
-			discardTitle={`Discard the new ${CONTACT_NAMES[part]}?`}
+		<ChangeCustomerDialog
+			name={CUSTOMER_PART_NAMES[part]}
+			busy={busy}
 			onOpen={() => {
 				change.reset();
 				onOpen();
@@ -55,7 +41,7 @@ export function ChangeContactDialog({ busy, onOpen, ...props }: Props) {
 					}}
 				/>
 			)}
-		</FormDialog>
+		</ChangeCustomerDialog>
 	);
 }
 
@@ -86,45 +72,32 @@ function ContactForm({ part, customer, change, onSave, onSaved, onRead }: FormPr
 	});
 
 	return (
-		<form
-			ref={element}
-			noValidate
-			className="flex min-h-0 flex-col"
-			onSubmit={(event) => {
-				event.preventDefault();
-				form.handleSubmit();
+		<ChangeCustomerForm
+			element={element}
+			stale={stale}
+			loading={loading}
+			error={refused.rest}
+			saving={useSelector(form.store, (state) => state.isSubmitting)}
+			onSubmit={form.handleSubmit}
+			onLoad={async () => {
+				const newest = await load();
+				if (newest) {
+					form.reset({ text: newest[part] });
+					focus();
+				}
 			}}
 		>
-			<DialogBody>
-				{stale && (
-					<StaleNotice
-						typed
-						loading={loading}
-						onLoad={async () => {
-							const newest = await load();
-							if (newest) {
-								form.reset({ text: newest[part] });
-								focus();
-							}
-						}}
+			<form.Field name="text">
+				{({ state, handleChange }) => (
+					<TextField
+						{...CONTACT_FIELDS[part]}
+						name={part}
+						value={state.value}
+						onChange={(event) => handleChange(event.target.value)}
+						error={refused.texts[part]}
 					/>
 				)}
-				{refused.rest != null && !isStale(refused.rest) && <ErrorAlert error={refused.rest} />}
-				<form.Field name="text">
-					{({ state, handleChange }) => (
-						<TextField
-							{...CONTACT_FIELDS[part]}
-							name={part}
-							value={state.value}
-							onChange={(event) => handleChange(event.target.value)}
-							error={refused.texts[part]}
-						/>
-					)}
-				</form.Field>
-			</DialogBody>
-			<form.Subscribe selector={(state) => state.isSubmitting}>
-				{(saving) => <DialogButtons saving={saving} submit="Save" />}
-			</form.Subscribe>
-		</form>
+			</form.Field>
+		</ChangeCustomerForm>
 	);
 }
