@@ -13,6 +13,8 @@ type NewOrder = {
 	/** Without products a new one is ordered, enough of it in stock. */
 	lines?: CreateOrderRequest["lines"];
 	status?: OrderStatus;
+	/** Without an address the customer picks the goods up. */
+	deliveryAddress?: CreateOrderRequest["deliveryAddress"];
 };
 
 const MOVES: Record<OrderStatus, string[]> = {
@@ -23,12 +25,17 @@ const MOVES: Record<OrderStatus, string[]> = {
 };
 
 /** Without lines: one piece for 129.99 PLN. */
-export async function addOrder({ customer, lines, status = "pending" }: NewOrder) {
+export async function addOrder({
+	customer,
+	lines,
+	status = "pending",
+	deliveryAddress = null,
+}: NewOrder) {
 	const admin = await signIn(ADMIN);
 	const order: CreateOrderRequest = {
 		customerId: customer.id,
-		pickup: true,
-		deliveryAddress: null,
+		pickup: deliveryAddress === null,
+		deliveryAddress,
 		lines: lines ?? [{ productId: (await addLamp()).id, quantity: 1, discount: "" }],
 	};
 	const response = await send(admin, "POST", "/api/orders", order, {
@@ -39,6 +46,11 @@ export async function addOrder({ customer, lines, status = "pending" }: NewOrder
 		await send(admin, "POST", `/api/orders/${id}/${move}`, { version: version + index });
 	}
 	return { id, number };
+}
+
+/** Somebody else moves a new order. */
+export async function moveOrder({ id }: { id: string }, move: "ship" | "cancel") {
+	await send(await signIn(ADMIN), "POST", `/api/orders/${id}/${move}`, { version: 1 });
 }
 
 async function addLamp() {
