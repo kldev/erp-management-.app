@@ -39,11 +39,6 @@ export const categoryChangeSchema = categorySchema.extend({
 	version: z.int(),
 }) satisfies z.ZodType<RenameCategoryRequest>;
 
-/** The same for a category and a product. */
-export const activeChangeSchema = z.object({ active: z.boolean(), version: z.int() });
-
-export type ActiveChange = z.infer<typeof activeChangeSchema>;
-
 const typedAmount = required.transform((typed) => ({
 	amount: toAmount(typed),
 	currency: Currency.PLN,

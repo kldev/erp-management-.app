@@ -1,7 +1,12 @@
 import { randomInt } from "node:crypto";
-import type { CreateCustomerRequest, CreatedResponse } from "../src/api/generated/models";
+import type {
+	ChangeCustomerRequest,
+	CreateCustomerRequest,
+	CreatedResponse,
+	CustomerResponse,
+} from "../src/api/generated/models";
 import { send, signIn } from "./accounts";
-import { ADMIN } from "./settings";
+import { ADMIN, API_URL } from "./settings";
 
 type NewCustomer = Partial<CreateCustomerRequest> & { name: string; inactive?: boolean };
 
@@ -28,4 +33,17 @@ export async function addCustomer({ inactive, ...given }: NewCustomer) {
 		await send(admin, "POST", `/api/customers/${id}/deactivate`, { version });
 	}
 	return { id, ...customer };
+}
+
+/** Somebody else changes some of the data. */
+export async function changeCustomer({ id }: { id: string }, data: Partial<ChangeCustomerRequest>) {
+	const admin = await signIn(ADMIN);
+	const found = await fetch(`${API_URL}/api/customers/${id}`, { headers: { Cookie: admin } });
+	const customer: CustomerResponse = await found.json();
+	const { kind, name, taxNumber, address, email, phone, version } = customer;
+	const change: ChangeCustomerRequest = {
+		...{ kind, name, taxNumber, address, email, phone, version },
+		...data,
+	};
+	await send(admin, "PUT", `/api/customers/${id}`, change);
 }

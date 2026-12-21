@@ -20,11 +20,9 @@ const EMPTY: CustomerValues = {
 	phone: "",
 };
 
-type Props = {
-	onOpen: () => void;
-	/** Gets the name of the new customer. */
-	onCreated: (name: string) => void;
-};
+export type NewCustomer = { id: string; name: string };
+
+type Props = { onOpen: () => void; onCreated: (customer: NewCustomer) => void };
 
 export function NewCustomerDialog({ onOpen, onCreated }: Props) {
 	const create = useCreateCustomer();
@@ -46,9 +44,9 @@ export function NewCustomerDialog({ onOpen, onCreated }: Props) {
 			{(close) => (
 				<NewCustomerForm
 					create={create}
-					onCreated={(name) => {
+					onCreated={(customer) => {
 						close();
-						onCreated(name);
+						onCreated(customer);
 					}}
 				/>
 			)}
@@ -58,15 +56,15 @@ export function NewCustomerDialog({ onOpen, onCreated }: Props) {
 
 type FormProps = {
 	create: ReturnType<typeof useCreateCustomer>;
-	onCreated: (name: string) => void;
+	onCreated: (customer: NewCustomer) => void;
 };
 
 function NewCustomerForm({ create, onCreated }: FormProps) {
 	const element = useRef<HTMLFormElement>(null);
 	const refused = placeCustomerErrors(create.error);
 	const form = useCustomerForm(element, EMPTY, async (customer) => {
-		await create.mutateAsync(customer);
-		onCreated(customer.name);
+		const { id } = await create.mutateAsync(customer);
+		onCreated({ id, name: customer.name });
 	});
 
 	return (

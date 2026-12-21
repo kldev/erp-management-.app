@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { activeChangeSchema } from "#/api/activeChange";
 import {
 	activateCategory,
 	activateProduct,
@@ -15,7 +16,6 @@ import {
 } from "#/api/generated/endpoints/catalog/catalog";
 import { pageParams } from "#/api/page";
 import {
-	activeChangeSchema,
 	catalogIdSchema,
 	categoryChangeSchema,
 	categorySchema,

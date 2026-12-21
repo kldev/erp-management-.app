@@ -1,7 +1,21 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createCustomer, listCustomers } from "#/api/generated/endpoints/customers/customers";
+import { z } from "zod";
+import { activeChangeSchema } from "#/api/activeChange";
+import {
+	activateCustomer,
+	changeCustomer,
+	createCustomer,
+	deactivateCustomer,
+	getCustomer,
+	listCustomers,
+} from "#/api/generated/endpoints/customers/customers";
 import { pageParams } from "#/api/page";
-import { customerFiltersSchema, customerSchema } from "#/features/customers/schemas";
+import {
+	customerChangeSchema,
+	customerFiltersSchema,
+	customerIdSchema,
+	customerSchema,
+} from "#/features/customers/schemas";
 
 export const listCustomersFn = createServerFn({ method: "GET" })
 	.validator(customerFiltersSchema)
@@ -17,3 +31,18 @@ export const listCustomersFn = createServerFn({ method: "GET" })
 export const createCustomerFn = createServerFn({ method: "POST" })
 	.validator(customerSchema)
 	.handler(({ data }) => createCustomer(data));
+
+export const getCustomerFn = createServerFn({ method: "GET" })
+	.validator(customerIdSchema)
+	.handler(({ data: id }) => getCustomer(id));
+
+export const changeCustomerFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: customerIdSchema, body: customerChangeSchema }))
+	.handler(({ data: { id, body } }) => changeCustomer(id, body));
+
+export const changeCustomerActiveFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: customerIdSchema, body: activeChangeSchema }))
+	.handler(({ data: { id, body } }) => {
+		const { active, version } = body;
+		return active ? activateCustomer(id, { version }) : deactivateCustomer(id, { version });
+	});

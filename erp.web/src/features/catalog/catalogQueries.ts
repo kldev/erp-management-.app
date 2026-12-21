@@ -5,6 +5,7 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
+import type { ActiveChange } from "#/api/activeChange";
 import type {
 	ChangeProductRequest,
 	CreateCategoryRequest,
@@ -22,7 +23,7 @@ import {
 	listProductsFn,
 	renameCategoryFn,
 } from "#/features/catalog/catalog.functions";
-import type { ActiveChange, ProductFilters } from "#/features/catalog/schemas";
+import type { ProductFilters } from "#/features/catalog/schemas";
 
 /** Every query of the catalog starts with it: products show the names of categories, so they change together. */
 const CATALOG_KEY = ["catalog"];
