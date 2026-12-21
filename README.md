@@ -73,7 +73,7 @@ You need Java 25 and Docker. The commands are for PowerShell 7.
 ```powershell
 ./infrastructure/start.ps1 -InitEnv   # once: creates infrastructure/.env with local passwords
 ./infrastructure/start.ps1            # PostgreSQL on port 7499 and its users
-cd api
+cd erp.api
 ./mvnw.cmd spring-boot:run            # applies migrations and starts on port 8080
 ```
 
@@ -91,7 +91,7 @@ Invoke-RestMethod "$api/auth/me" -Headers @{ Cookie = $cookie }
 ```
 
 These credentials are for local work only. Elsewhere set `ERP_ADMIN_EMAIL`, `ERP_ADMIN_PASSWORD`, `ERP_PUBLIC_ORIGIN` and
-`ERP_PASSWORD_MIN_LENGTH=12`. All endpoints are described in [`api/openapi.json`](api/openapi.json).
+`ERP_PASSWORD_MIN_LENGTH=12`. All endpoints are described in [`erp.api/openapi.json`](erp.api/openapi.json).
 
 In bash use `./infrastructure/start.sh --init-env`, `./infrastructure/start.sh` and `./mvnw`. Both scripts can also show
 the state and the log, stop the database or remove it with all data: see `Get-Help ./infrastructure/start.ps1 -Full` or
@@ -100,7 +100,7 @@ the state and the log, stop the database or remove it with all data: see `Get-He
 ## Tests
 
 ```powershell
-cd api
+cd erp.api
 ./mvnw.cmd test             # seconds, without Docker: domain rules, architecture, SQL in the sources
 ./mvnw.cmd verify           # everything, on a real PostgreSQL in a container
 ./mvnw.cmd spotless:apply   # formats the code
