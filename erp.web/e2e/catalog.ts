@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type {
+	AdjustStockRequest,
 	CategoryResponse,
 	ChangeProductRequest,
 	CreateCategoryRequest,
@@ -32,9 +33,10 @@ type NewProduct = {
 	sku?: string;
 	price?: string;
 	inactive?: boolean;
+	stock?: number;
 };
 
-export async function addProduct({ name, category, inactive, ...given }: NewProduct) {
+export async function addProduct({ name, category, inactive, stock, ...given }: NewProduct) {
 	const { sku = `T-${randomUUID()}`, price = "129.99" } = given;
 	const admin = await signIn(ADMIN);
 	const product: CreateProductRequest = {
@@ -51,6 +53,10 @@ export async function addProduct({ name, category, inactive, ...given }: NewProd
 	const { id, version }: CreatedResponse = await response.json();
 	if (inactive) {
 		await send(admin, "POST", `/api/products/${id}/deactivate`, { version });
+	}
+	if (stock) {
+		const adjustment: AdjustStockRequest = { change: stock, reason: "Opening stock" };
+		await send(admin, "POST", `/api/stock/${id}/adjustments`, adjustment);
 	}
 	return { id, sku, name };
 }

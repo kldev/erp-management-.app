@@ -43,11 +43,12 @@ export const changeCategoryActiveFn = createServerFn({ method: "POST" })
 
 export const listProductsFn = createServerFn({ method: "GET" })
 	.validator(productFiltersSchema)
-	.handler(({ data: { search, category, status, page } }) =>
+	.handler(({ data: { search, category, status, stock, page } }) =>
 		listProducts({
 			search,
 			categoryId: category,
 			active: status && status === "active",
+			lowStock: stock && stock === "low",
 			...pageParams(page),
 		}),
 	);

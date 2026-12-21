@@ -17,10 +17,17 @@ async function open(page: Page, address: string) {
 }
 
 test("shows the products and keeps the filters in the address", async ({ page }) => {
+	// Wide enough for all the columns.
+	await page.setViewportSize({ width: 1440, height: 760 });
 	const name = ownName("Lampa");
 	const lamps = await addCategory({ name: ownName("Lampy") });
 	const old = await addCategory({ name: ownName("Stare") });
-	const desk = await addProduct({ name: `A ${name}`, category: lamps, price: "13840.70" });
+	const desk = await addProduct({
+		name: `A ${name}`,
+		category: lamps,
+		price: "13840.70",
+		stock: 1500,
+	});
 	await addProduct({ name: `B ${name}`, category: lamps, inactive: true });
 	await addProduct({ name: `C ${name}`, category: old });
 	await open(page, "/products");
@@ -31,6 +38,7 @@ test("shows the products and keeps the filters in the address", async ({ page })
 		desk.sku,
 		desk.name,
 		lamps.name,
+		"1,500",
 		"13,840.70 PLN",
 		"80.00 PLN",
 		"Standard",
@@ -58,6 +66,32 @@ test("shows the products and keeps the filters in the address", async ({ page })
 	await expect(rows(page).first()).toBeVisible();
 });
 
+test("marks low stock and finds it", async ({ page }) => {
+	const name = ownName("Lampa");
+	const category = await addCategory({ name: ownName("Lampy") });
+	// The threshold is 20.
+	await addProduct({ name: `A ${name}`, category, stock: 21 });
+	await addProduct({ name: `B ${name}`, category, stock: 20 });
+	await addProduct({ name: `C ${name}`, category, inactive: true });
+	await open(page, `/products?search=${encodeURIComponent(name)}`);
+	const stock = (row: number) => rows(page).nth(row).getByRole("cell").nth(3);
+
+	await expect(stock(0)).toHaveText("21");
+	await expect(stock(1)).toHaveText("Low20");
+	await expect(stock(2)).toHaveText("Low0");
+
+	await page.getByLabel("Stock").selectOption("Low");
+	await expect(rows(page)).toHaveCount(2);
+	await expect(page).toHaveURL(/stock=low/);
+	await page.getByLabel("Status").selectOption("Active");
+	await expect(rows(page)).toHaveCount(1);
+	await expect(rows(page)).toContainText(`B ${name}`);
+
+	await page.reload();
+	await expect(rows(page)).toHaveCount(1);
+	await expect(page.getByLabel("Stock")).toHaveValue("low");
+});
+
 test("searches by the SKU and goes through the pages", async ({ page }) => {
 	const category = await addCategory({ name: ownName("Krzesła") });
 	const prefix = `KRZ-${randomUUID().slice(0, 8)}`;
@@ -83,11 +117,12 @@ test("searches by the SKU and goes through the pages", async ({ page }) => {
 test("wrong filters in the address are left out", async ({ page }) => {
 	const category = await addCategory({ name: ownName("Biurka") });
 	const { sku } = await addProduct({ name: "Biurko", category });
-	await open(page, `/products?search=${sku}&category=desks&status=deleted&page=-3`);
+	await open(page, `/products?search=${sku}&category=desks&status=deleted&stock=high&page=-3`);
 
 	await expect(rows(page)).toHaveCount(1);
 	await expect(page.getByLabel("Category")).toHaveValue("");
 	await expect(page.getByLabel("Status")).toHaveValue("");
+	await expect(page.getByLabel("Stock")).toHaveValue("");
 });
 
 test("an inactive category stays in the filter", async ({ page }) => {
@@ -109,7 +144,7 @@ test("on a phone each product is a card", async ({ page }) => {
 
 	const card = page.getByRole("list", { name: "Products" }).getByRole("listitem");
 	await expect(card).toHaveCount(1);
-	for (const text of ["Regał", sku, "1,250.00 PLN", "Active"]) {
+	for (const text of ["Regał", sku, "1,250.00 PLN", "Active", "Low0"]) {
 		await expect(card).toContainText(text);
 	}
 });

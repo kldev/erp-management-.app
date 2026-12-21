@@ -105,6 +105,7 @@ for (const [device, width] of [
 				sku: randomUUID() + "-X".repeat(2),
 				category,
 				price: "9999999.99",
+				stock: 1_000_000,
 			});
 			await page.goto(`/products?search=${product.sku}&category=${category.id}`);
 			await new SignInScreen(page).signIn(ADMIN);
@@ -112,7 +113,7 @@ for (const [device, width] of [
 			await check(page, "products");
 
 			// Between a phone and a wide screen the table has fewer columns.
-			for (const middle of width > 768 ? [768, 1024, 1280] : []) {
+			for (const middle of width > 768 ? [768, 1024, 1280, 1440] : []) {
 				await page.setViewportSize({ width: middle, height: 760 });
 				await check(page, `products at ${middle}`);
 			}

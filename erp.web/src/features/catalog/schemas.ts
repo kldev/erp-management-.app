@@ -22,6 +22,7 @@ export const productFiltersSchema = z.object({
 	search: z.coerce.string<string>().max(SEARCH_LENGTH).optional().catch(undefined),
 	category: z.guid().optional().catch(undefined),
 	status: z.enum(["active", "inactive"]).optional().catch(undefined),
+	stock: z.enum(["low"]).optional().catch(undefined),
 	page: pageSchema.catch(undefined),
 });
 

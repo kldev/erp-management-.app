@@ -4,7 +4,7 @@ import { productFiltersSchema, productFormSchema } from "#/features/catalog/sche
 const CATEGORY = "0198a1b2-0000-7000-8000-000000000001";
 
 test("reads the filters from the address", () => {
-	const filters = { search: "LMP", category: CATEGORY, status: "inactive", page: 3 };
+	const filters = { search: "LMP", category: CATEGORY, status: "inactive", stock: "low", page: 3 };
 
 	expect(productFiltersSchema.parse(filters)).toEqual(filters);
 	// A SKU may look like a number.
@@ -15,10 +15,11 @@ test.each([
 	{ category: "lamps" },
 	{ category: "../accounts" },
 	{ status: "deleted" },
+	{ stock: "high" },
 	{ page: 0 },
 	{ search: "a".repeat(201) },
 ])("leaves out a wrong value and keeps the others: %o", (wrong) => {
-	const filters = { search: "LMP", category: CATEGORY, status: "active", page: 2 };
+	const filters = { search: "LMP", category: CATEGORY, status: "active", stock: "low", page: 2 };
 	const [name] = Object.keys(wrong);
 
 	expect(productFiltersSchema.parse({ ...filters, ...wrong })).toEqual({

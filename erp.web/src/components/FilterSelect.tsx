@@ -20,7 +20,7 @@ export function FilterSelect<T extends string>({ label, value, names, onChange }
 				id={id}
 				value={value ?? ""}
 				onChange={(event) => onChange(values.find((known) => known === event.target.value))}
-				className="h-8 max-w-60 min-w-32 rounded-lg border border-input bg-card px-2 text-base md:text-sm"
+				className="h-8 max-w-60 min-w-28 rounded-lg border border-input bg-card px-2 text-base md:text-sm"
 			>
 				<option value="">All</option>
 				{values.map((known) => (
