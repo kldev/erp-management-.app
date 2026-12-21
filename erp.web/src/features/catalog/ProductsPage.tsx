@@ -18,7 +18,8 @@ import { useCan } from "#/features/auth/authQueries";
 import { categoriesQuery, productsQuery } from "#/features/catalog/catalogQueries";
 import { type NewProduct, NewProductDialog } from "#/features/catalog/NewProductDialog";
 import { type ProductFilters, SEARCH_LENGTH } from "#/features/catalog/schemas";
-import { ACTIVE_NAMES, STOCK_NAMES, VAT_CATEGORY_NAMES } from "#/texts/catalog";
+import { ACTIVE_NAMES } from "#/texts/active";
+import { STOCK_NAMES, VAT_CATEGORY_NAMES } from "#/texts/catalog";
 
 type Props = {
 	filters: ProductFilters;

@@ -3,6 +3,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { addAccount, addNewcomer, addPerson, rename } from "./accounts";
 import { addCategory, addProduct, adjustStock, changeProduct, renameCategory } from "./catalog";
+import { addCustomer } from "./customers";
 import { openUserMenu, SignInScreen } from "./SignInScreen";
 import { ADMIN } from "./settings";
 
@@ -116,6 +117,24 @@ for (const [device, width] of [
 			for (const middle of width > 768 ? [768, 1024, 1280, 1440] : []) {
 				await page.setViewportSize({ width: middle, height: 760 });
 				await check(page, `products at ${middle}`);
+			}
+		});
+
+		test("the customers are accessible", async ({ page }) => {
+			const name = `Biuro ${randomUUID()} ${"long-".repeat(25)}`;
+			const city = `Llanfair${"pwll".repeat(15)}`;
+			await addCustomer({
+				name,
+				address: { street: "Main 1", postalCode: "1", city, country: "GS" },
+			});
+			await page.goto(`/customers?search=${name.slice(0, 40)}`);
+			await new SignInScreen(page).signIn(ADMIN);
+			await expect(page.getByText(name).filter({ visible: true })).toBeVisible();
+			await check(page, "customers");
+
+			for (const middle of width > 768 ? [768, 1024, 1280] : []) {
+				await page.setViewportSize({ width: middle, height: 760 });
+				await check(page, `customers at ${middle}`);
 			}
 		});
 
