@@ -92,13 +92,20 @@ export async function signIn(credentials: SignInRequest) {
 	return response.headers.getSetCookie().map((cookie) => cookie.split(";")[0])[0] ?? "";
 }
 
-export async function send(cookie: string, method: string, path: string, body: object) {
+export async function send(
+	cookie: string,
+	method: string,
+	path: string,
+	body: object,
+	headers: Record<string, string> = {},
+) {
 	const response = await fetch(API_URL + path, {
 		method,
 		headers: {
 			"Content-Type": "application/json",
 			"Sec-Fetch-Site": "same-origin",
 			Cookie: cookie,
+			...headers,
 		},
 		body: JSON.stringify(body),
 	});

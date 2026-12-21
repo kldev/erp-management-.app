@@ -1,0 +1,132 @@
+import { randomUUID } from "node:crypto";
+import { expect, type Page, test } from "@playwright/test";
+import { addPerson } from "./accounts";
+import { addCustomer } from "./customers";
+import { addOrder } from "./orders";
+import { SignInScreen } from "./SignInScreen";
+
+/** Tests run at once on one database, so each of them looks only for orders of its own customers. */
+const ownName = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
+
+const rows = (page: Page) => page.getByRole("table", { name: "Orders" }).locator("tbody tr");
+const searchField = (page: Page) => page.getByRole("searchbox", { name: "Number or customer" });
+
+async function open(page: Page, address: string, role: "sales" | "finance" = "sales") {
+	await page.goto(address);
+	await new SignInScreen(page).signIn(await addPerson(role));
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Orders");
+}
+
+test("shows the newest orders first and keeps the filters in the address", async ({ page }) => {
+	const customer = await addCustomer({ name: ownName("Biuro") });
+	const first = await addOrder({ customer });
+	const second = await addOrder({ customer, status: "shipped" });
+	const third = await addOrder({ customer, status: "cancelled" });
+	await open(page, "/orders", "finance");
+
+	await searchField(page).fill(customer.name.toUpperCase());
+	await expect(rows(page)).toHaveCount(3);
+	await expect(rows(page).getByRole("link")).toHaveText([
+		third.number,
+		second.number,
+		first.number,
+	]);
+	await expect(rows(page).nth(1).getByRole("cell")).toHaveText([
+		second.number,
+		/^\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}$/,
+		customer.name,
+		"Shipped",
+		"129.99 PLN",
+	]);
+
+	await page.getByLabel("Status").selectOption("Pending");
+	await expect(rows(page)).toHaveCount(1);
+	await expect(rows(page)).toContainText(first.number);
+	await expect(page).toHaveURL(/status=pending/);
+
+	await page.reload();
+	await expect(rows(page)).toHaveCount(1);
+	await expect(searchField(page)).toHaveValue(customer.name.toUpperCase());
+	await expect(page.getByLabel("Status")).toHaveValue("pending");
+
+	await page.getByLabel("Status").selectOption("Delivered");
+	await expect(page.getByText("No orders match these filters.")).toBeVisible();
+	await page.getByRole("button", { name: "Clear filters" }).click();
+	await expect(page).toHaveURL("/orders");
+	await expect(rows(page).first()).toBeVisible();
+});
+
+test("finds an order by its number and opens it", async ({ page }) => {
+	const { id, number } = await addOrder({
+		customer: await addCustomer({ name: ownName("Biuro") }),
+	});
+	await open(page, "/orders");
+
+	await searchField(page).fill(number.toLowerCase());
+	await expect(rows(page)).toHaveCount(1);
+	await page.getByRole("link", { name: number }).click();
+
+	await expect(page).toHaveURL(`/orders/${id}`);
+});
+
+test("shows the orders of one customer until the filter is taken off", async ({ page }) => {
+	const customer = await addCustomer({ name: ownName("Biuro") });
+	const other = await addCustomer({ name: ownName("Sklep") });
+	const { number } = await addOrder({ customer });
+	await addOrder({ customer: other });
+	await open(page, `/orders?customerId=${customer.id}`);
+
+	await expect(page.getByText(`Only orders of ${customer.name}`)).toBeVisible();
+	await expect(rows(page)).toHaveCount(1);
+	await expect(rows(page)).toContainText(number);
+
+	await page.getByRole("button", { name: "Show all customers" }).click();
+	await expect(page).toHaveURL("/orders");
+	await expect(page.getByText("Only orders of")).toHaveCount(0);
+	await searchField(page).fill(other.name);
+	await expect(rows(page)).toHaveCount(1);
+	await expect(rows(page)).toContainText(other.name);
+});
+
+test("goes through the pages", async ({ page }) => {
+	const customer = await addCustomer({ name: ownName("Biuro") });
+	const { number } = await addOrder({ customer });
+	await Promise.all(Array.from({ length: 20 }, () => addOrder({ customer })));
+	await open(page, `/orders?customerId=${customer.id}`);
+
+	await expect(rows(page)).toHaveCount(20);
+	await page.getByRole("button", { name: "Next" }).click();
+	await expect(rows(page)).toHaveCount(1);
+	await expect(rows(page)).toContainText(number);
+	await expect(page).toHaveURL(/page=2/);
+
+	await page.getByLabel("Status").selectOption("Pending");
+	await expect(rows(page)).toHaveCount(20);
+	await expect(page).not.toHaveURL(/page=/);
+});
+
+test("wrong filters in the address are left out", async ({ page }) => {
+	const customer = await addCustomer({ name: ownName("Biuro") });
+	await addOrder({ customer });
+	await open(
+		page,
+		`/orders?search=${encodeURIComponent(customer.name)}&status=draft&customerId=1&page=-3`,
+	);
+
+	await expect(rows(page)).toHaveCount(1);
+	await expect(page.getByLabel("Status")).toHaveValue("");
+	await expect(page.getByText("Only orders of")).toHaveCount(0);
+});
+
+test("on a phone each order is a card", async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 740 });
+	const customer = await addCustomer({ name: ownName("Biuro") });
+	const { number } = await addOrder({ customer, status: "delivered" });
+	await open(page, `/orders?customerId=${customer.id}`);
+
+	const card = page.getByRole("list", { name: "Orders" }).getByRole("listitem");
+	await expect(card).toHaveCount(1);
+	for (const text of [number, customer.name, "Delivered", "129.99 PLN"]) {
+		await expect(card).toContainText(text);
+	}
+});
