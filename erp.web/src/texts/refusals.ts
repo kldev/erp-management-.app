@@ -33,6 +33,8 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"general.unknown_reference": "This choice no longer exists.",
 	"product.category_inactive": "This category is inactive. Choose another one.",
 	"product.sku_taken": "Another product already has this SKU.",
+	"stock.not_enough": "There are not that many pieces in stock.",
+	"stock.reason_required": "Write why the stock is different.",
 	"tax.unknown_category": "There is no such VAT category.",
 };
 

@@ -99,7 +99,8 @@ class EndpointAccessIT extends AccountsSupport {
                                                     .iterator()
                                                     .next()
                                                     .name(),
-                                            path.replace("{id}", UUID.randomUUID().toString()),
+                                            path.replaceAll(
+                                                    "\\{\\w+}", UUID.randomUUID().toString()),
                                             handler.hasMethodAnnotation(PublicEndpoint.class),
                                             handler.hasMethodAnnotation(RequirePermission.class)));
                         }
