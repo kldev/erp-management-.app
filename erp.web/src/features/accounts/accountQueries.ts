@@ -13,6 +13,7 @@ import type {
 	TemporaryPasswordRequest,
 	VersionResponse,
 } from "#/api/generated/models";
+import { isNextVersion } from "#/api/version";
 import {
 	changeAccountFn,
 	changeRolesFn,
@@ -100,14 +101,6 @@ function useAccountChange<Change extends { version: number }>(
 			queryClient.invalidateQueries({ queryKey: ME_KEY });
 		},
 	});
-}
-
-/**
- * Asking for what already is there succeeds also with an old version. A bigger step means that somebody has changed
- * something the person has not seen.
- */
-export function isNextVersion(version: number, seen: number) {
-	return version <= seen + 1;
 }
 
 export function useCreateAccount() {

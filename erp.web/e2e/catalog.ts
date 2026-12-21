@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type {
 	CategoryResponse,
+	ChangeProductRequest,
 	CreateCategoryRequest,
 	CreatedResponse,
 	CreateProductRequest,
+	ProductResponse,
 	RenameCategoryRequest,
 } from "../src/api/generated/models";
 import { send, signIn } from "./accounts";
@@ -64,4 +66,18 @@ export async function renameCategory({ id }: { id: string }, name: string) {
 	}
 	const change: RenameCategoryRequest = { name, version: category.version };
 	await send(admin, "PUT", `/api/categories/${id}`, change);
+}
+
+/** Somebody else changes some of the data. */
+export async function changeProduct({ id }: { id: string }, data: Partial<ChangeProductRequest>) {
+	const admin = await signIn(ADMIN);
+	const found = await fetch(`${API_URL}/api/products/${id}`, { headers: { Cookie: admin } });
+	const product: ProductResponse = await found.json();
+	const { sku, name, description, categoryId, price, cost, vatCategory } = product;
+	const { lowStockThreshold, version } = product;
+	const change: ChangeProductRequest = {
+		...{ sku, name, description, categoryId, price, cost, vatCategory, lowStockThreshold, version },
+		...data,
+	};
+	await send(admin, "PUT", `/api/products/${id}`, change);
 }

@@ -2,9 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
 	activateCategory,
+	activateProduct,
+	changeProduct,
 	createCategory,
 	createProduct,
 	deactivateCategory,
+	deactivateProduct,
+	getProduct,
 	listCategories,
 	listProducts,
 	renameCategory,
@@ -15,6 +19,7 @@ import {
 	catalogIdSchema,
 	categoryChangeSchema,
 	categorySchema,
+	productChangeSchema,
 	productFiltersSchema,
 	productSchema,
 } from "#/features/catalog/schemas";
@@ -50,3 +55,18 @@ export const listProductsFn = createServerFn({ method: "GET" })
 export const createProductFn = createServerFn({ method: "POST" })
 	.validator(productSchema)
 	.handler(({ data }) => createProduct(data));
+
+export const getProductFn = createServerFn({ method: "GET" })
+	.validator(catalogIdSchema)
+	.handler(({ data: id }) => getProduct(id));
+
+export const changeProductFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: catalogIdSchema, body: productChangeSchema }))
+	.handler(({ data: { id, body } }) => changeProduct(id, body));
+
+export const changeProductActiveFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: catalogIdSchema, body: activeChangeSchema }))
+	.handler(({ data: { id, body } }) => {
+		const { active, version } = body;
+		return active ? activateProduct(id, { version }) : deactivateProduct(id, { version });
+	});

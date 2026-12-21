@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { CategoryResponse, ProductResponse } from "#/api/generated/models";
 import { ActiveMark } from "#/components/ActiveMark";
@@ -14,7 +15,7 @@ import { Table } from "#/components/Table";
 import { Button } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
 import { categoriesQuery, productsQuery } from "#/features/catalog/catalogQueries";
-import { NewProductDialog } from "#/features/catalog/NewProductDialog";
+import { type NewProduct, NewProductDialog } from "#/features/catalog/NewProductDialog";
 import { type ProductFilters, SEARCH_LENGTH } from "#/features/catalog/schemas";
 import { ACTIVE_NAMES, VAT_CATEGORY_NAMES } from "#/texts/catalog";
 
@@ -30,7 +31,7 @@ export function ProductsPage({ filters, onFilter }: Props) {
 	const products = useQuery(productsQuery(filters));
 	const categories = useQuery(categoriesQuery);
 	const canManage = useCan("catalog.manage");
-	const [created, setCreated] = useState<string>();
+	const [created, setCreated] = useState<NewProduct>();
 	const filtered = Object.values(filters).some((value) => value !== undefined);
 	return (
 		<Page
@@ -41,8 +42,10 @@ export function ProductsPage({ filters, onFilter }: Props) {
 				)
 			}
 		>
-			{created !== undefined && (
-				<SuccessAlert>The product {created} has been created.</SuccessAlert>
+			{created && (
+				<SuccessAlert>
+					The product <ProductLink id={created.id}>{created.name}</ProductLink> has been created.
+				</SuccessAlert>
 			)}
 			<search className="flex flex-wrap items-center gap-x-4 gap-y-3">
 				<SearchField
@@ -131,7 +134,9 @@ function ProductTable({ products }: { products: ProductResponse[] }) {
 		<Table label="Products" head={COLUMNS}>
 			{products.map((product) => (
 				<tr key={product.id}>
-					<td className="min-w-36 font-semibold wrap-anywhere">{product.sku}</td>
+					<td className="min-w-36">
+						<ProductLink id={product.id}>{product.sku}</ProductLink>
+					</td>
 					<td className="w-full max-w-0 truncate" title={product.name}>
 						{product.name}
 					</td>
@@ -162,7 +167,7 @@ function ProductCards({ products }: { products: ProductResponse[] }) {
 			{products.map((product) => (
 				<li key={product.id} className="grid gap-0.5 border-b py-2.5">
 					<div className="flex items-start justify-between gap-3">
-						<span className="font-semibold wrap-anywhere">{product.name}</span>
+						<ProductLink id={product.id}>{product.name}</ProductLink>
 						<ActiveMark active={product.active} />
 					</div>
 					<div className="flex items-start justify-between gap-3">
@@ -172,5 +177,17 @@ function ProductCards({ products }: { products: ProductResponse[] }) {
 				</li>
 			))}
 		</ul>
+	);
+}
+
+function ProductLink({ id, children }: { id: string; children: string }) {
+	return (
+		<Link
+			to="/products/$productId"
+			params={{ productId: id }}
+			className="font-semibold wrap-anywhere text-primary hover:underline"
+		>
+			{children}
+		</Link>
 	);
 }

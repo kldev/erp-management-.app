@@ -1,13 +1,23 @@
-import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	queryOptions,
+	useIsMutating,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import type {
+	ChangeProductRequest,
 	CreateCategoryRequest,
 	CreateProductRequest,
 	RenameCategoryRequest,
 } from "#/api/generated/models";
 import {
 	changeCategoryActiveFn,
+	changeProductActiveFn,
+	changeProductFn,
 	createCategoryFn,
 	createProductFn,
+	getProductFn,
 	listCategoriesFn,
 	listProductsFn,
 	renameCategoryFn,
@@ -35,6 +45,14 @@ export function productsQuery(filters: ProductFilters) {
 	});
 }
 
+export function productQuery(id: string) {
+	return queryOptions({
+		queryKey: [...PRODUCTS_KEY, "one", id],
+		queryFn: () => getProductFn({ data: id }),
+		staleTime: 5_000,
+	});
+}
+
 export function useCreateCategory() {
 	return useCatalogChange((data: CreateCategoryRequest) => createCategoryFn({ data }));
 }
@@ -53,14 +71,39 @@ export function useCreateProduct() {
 	return useCatalogChange((data: CreateProductRequest) => createProductFn({ data }), PRODUCTS_KEY);
 }
 
+export function useChangeProduct(id: string) {
+	return useCatalogChange(
+		(body: ChangeProductRequest) => changeProductFn({ data: { id, body } }),
+		PRODUCTS_KEY,
+		changeKey(id),
+	);
+}
+
+export function useChangeProductActive(id: string) {
+	return useCatalogChange(
+		(body: ActiveChange) => changeProductActiveFn({ data: { id, body } }),
+		PRODUCTS_KEY,
+		changeKey(id),
+	);
+}
+
+/** Two changes at once would go with the same version, and the second one would look like somebody else's. */
+export function useIsChangingProduct(id: string) {
+	return useIsMutating({ mutationKey: changeKey(id) }) > 0;
+}
+
+const changeKey = (id: string) => [...PRODUCTS_KEY, "change", id];
+
 function useCatalogChange<Change, Answer>(
 	send: (change: Change) => Promise<Answer>,
 	changed = CATALOG_KEY,
+	mutationKey?: string[],
 ) {
 	const queryClient = useQueryClient();
 	return useMutation({
+		mutationKey,
 		mutationFn: send,
-		// Awaited, so the row already shows the new data when its button works again.
+		// Awaited, so the page already shows the new data when its button works again.
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: changed }),
 	});
 }
