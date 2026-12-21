@@ -4,9 +4,9 @@
 Receiving a purchase raises the stock, a customer order lowers it at once, and an invoice takes its lines from the
 order, so nobody types the same data twice.
 
-> **Status: accounts.** People sign in, change their password and see the pages their roles allow. Administrators create
-> accounts, change roles, block people and give temporary passwords. The other pages are still empty: the catalog comes
-> next, then stock and orders. This page describes the solution being built.
+> **Status: catalog.** People sign in and see the pages their roles allow. Administrators manage accounts. The warehouse keeps
+> categories and products with prices, and sales and purchasing look them up. The other pages are still empty: stock comes
+> next, then customers and orders. This page describes the solution being built.
 
 | | |
 |---|---|
@@ -14,6 +14,8 @@ order, so nobody types the same data twice.
 | **Sign-in**: every refusal has the same text, so it does not say which accounts exist. | **Home**: the menu shows only what the roles of this person allow. |
 | <img src="screenshots/accounts.png" alt="List of accounts with filters above it" /> | <img src="screenshots/account.png" alt="Account page with details, roles, access and signing in" /> |
 | **Accounts**: search, filters and the page are in the address, so a link shows the same list. | **Account**: each part saves on its own. When somebody else has changed it first, nothing typed is lost. |
+| <img src="screenshots/products.png" alt="List of products with filters above it" /> | <img src="screenshots/product.png" alt="Product page with details and status" /> |
+| **Products**: an amount is a text with a currency on its whole way, so no rounding can change it. | **Product**: people who may only read see the same data without the form. |
 
 ## The flow
 
