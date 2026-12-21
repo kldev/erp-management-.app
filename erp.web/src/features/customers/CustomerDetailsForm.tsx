@@ -17,7 +17,7 @@ import type { CustomerValues } from "#/features/customers/schemas";
 type Props = CustomerPartProps & { onTyping: (typed: boolean) => void };
 
 export function CustomerDetailsForm({ customer, busy, onTyping, onSaved, onStale }: Props) {
-	const { version } = customer;
+	const { email, phone, version } = customer;
 	const change = useChangeCustomer(customer.id);
 	const element = useRef<HTMLFormElement>(null);
 	const refused = placeCustomerErrors(change.error);
@@ -25,8 +25,8 @@ export function CustomerDetailsForm({ customer, busy, onTyping, onSaved, onStale
 
 	const form = useCustomerForm(element, values, async (details) => {
 		try {
-			const saved = await change.mutateAsync({ ...details, version });
-			onSaved(details, saved.version);
+			const saved = await change.mutateAsync({ ...details, email, phone, version });
+			onSaved({ ...details, email, phone }, saved.version);
 		} catch (error) {
 			if (isStale(error)) {
 				onStale();
@@ -74,14 +74,15 @@ export function CustomerDetailsForm({ customer, busy, onTyping, onSaved, onStale
 }
 
 function toValues(customer: CustomerResponse): CustomerValues {
-	const { kind, name, taxNumber, address, email, phone } = customer;
+	const { kind, name, taxNumber, address } = customer;
 	return {
 		kind,
 		name,
 		// Ready for a person that turns out to be a company.
 		taxNumber: taxNumber ?? { country: address.country, number: "" },
 		address,
-		email,
-		phone,
+		// They change in windows of their own, which must not touch what is typed here.
+		email: "",
+		phone: "",
 	};
 }

@@ -148,7 +148,10 @@ for (const [device, width] of [
 		});
 
 		test("the customer page is accessible", async ({ page }) => {
-			const customer = await addCustomer({ name: `Biuro ${"long-".repeat(30)}` });
+			const customer = await addCustomer({
+				name: `Biuro ${"long-".repeat(30)}`,
+				email: `${"a".repeat(200)}@example.com`,
+			});
 			await page.goto(`/customers/${customer.id}`);
 			await new SignInScreen(page).signIn(ADMIN);
 			const city = page.getByRole("textbox", { name: "City" });
@@ -160,6 +163,27 @@ for (const [device, width] of [
 			await page.getByRole("button", { name: "Save details" }).click();
 			await expect(page.getByRole("alert")).toContainText("in the meantime");
 			await check(page, "outdated customer");
+		});
+
+		test("the windows of the contact are accessible", async ({ page }) => {
+			const customer = await addCustomer({ name: "Biuro" });
+			await page.goto(`/customers/${customer.id}`);
+			await new SignInScreen(page).signIn(ADMIN);
+			const save = page.getByRole("button", { name: "Save", exact: true });
+			await page.getByRole("button", { name: "Change phone" }).click();
+			await check(page, "change of the phone", true);
+			await page.keyboard.press("Escape");
+
+			await page.getByRole("button", { name: "Change e-mail" }).click();
+			await page.getByRole("textbox").fill("biuro");
+			await save.click();
+			await expect(page.getByText(/wrong format/)).toBeVisible();
+			await check(page, "wrong e-mail", true);
+			await changeCustomer(customer, { phone: "12 345" });
+			await page.getByRole("textbox").fill("biuro@example.com");
+			await save.click();
+			await expect(page.getByRole("alert")).toContainText("in the meantime");
+			await check(page, "outdated e-mail", true);
 		});
 
 		test("the customer page without changes is accessible", async ({ page }) => {

@@ -17,13 +17,24 @@ const card = (page: Page) => ({
 	postalCode: page.getByRole("textbox", { name: "Postal code" }),
 	city: page.getByRole("textbox", { name: "City" }),
 	country: page.getByRole("combobox", { name: "Country", exact: true }),
-	email: page.getByRole("textbox", { name: "E-mail" }),
 	save: page.getByRole("button", { name: "Save details" }),
 	saved: page.getByText("Saved", { exact: true }),
 	deactivate: page.getByRole("button", { name: "Deactivate customer" }),
 	activate: page.getByRole("button", { name: "Activate customer" }),
 	load: page.getByRole("button", { name: "Load current data" }),
 });
+
+const contact = (page: Page, name: "e-mail" | "phone") => {
+	const window = page.getByRole("dialog", { name: `Change ${name}` });
+	return {
+		section: page.getByRole("region", { name: "Contact" }),
+		change: page.getByRole("button", { name: `Change ${name}` }),
+		window,
+		field: window.getByRole("textbox"),
+		save: window.getByRole("button", { name: "Save", exact: true }),
+		load: window.getByRole("button", { name: "Load current data" }),
+	};
+};
 
 async function open(page: Page, address: string, role: Role = "sales") {
 	await page.goto(address);
@@ -99,14 +110,14 @@ test("a person becomes a company and back", async ({ page }) => {
 
 test("the status and the details save on their own", async ({ page }) => {
 	const office = await addCustomer({ name: ownName("Biuro") });
-	const { email, save, saved, deactivate, activate, load } = card(page);
+	const { city, save, saved, deactivate, activate, load } = card(page);
 	await open(page, `/customers/${office.id}`);
-	await email.fill("biuro@example.com");
+	await city.fill("Gdańsk");
 	await deactivate.click();
 	await expect(activate).toBeEnabled();
 	await expect(activate).toBeFocused();
 	await expect(page.getByText("Inactive", { exact: true })).toHaveCount(2);
-	await expect(email).toHaveValue("biuro@example.com");
+	await expect(city).toHaveValue("Gdańsk");
 
 	await save.click();
 	await expect(saved).toBeVisible();
@@ -114,14 +125,123 @@ test("the status and the details save on their own", async ({ page }) => {
 	await expect(deactivate).toBeEnabled();
 	await expect(load).toHaveCount(0);
 	await page.reload();
-	await expect(email).toHaveValue("biuro@example.com");
+	await expect(city).toHaveValue("Gdańsk");
 	await expect(deactivate).toBeVisible();
+});
+
+test("the e-mail and the phone change in windows of their own", async ({ page }) => {
+	const office = await addCustomer({ name: ownName("Biuro"), phone: "12 345" });
+	const email = contact(page, "e-mail");
+	const phone = contact(page, "phone");
+	const { city, save, saved, load } = card(page);
+	await open(page, `/customers/${office.id}`);
+	await city.fill("Gdańsk");
+
+	await email.change.click();
+	await expect(email.field).toBeFocused();
+	await email.field.fill(" biuro@example.com ");
+	const sent = page.waitForRequest((request) => request.method() === "POST");
+	await email.save.click();
+	const body = (await sent).postData();
+	expect(body).toContain("biuro@example.com");
+	expect(body, "only the e-mail is sent").not.toContain(office.name);
+	expect(body, "only the e-mail is sent").not.toContain("12 345");
+	await expect(email.window).toHaveCount(0);
+	await expect(email.change).toBeFocused();
+	await expect(email.section).toContainText("biuro@example.com");
+	await expect(email.section.getByRole("status")).toHaveText("The e-mail has been changed.");
+
+	await phone.change.click();
+	await expect(phone.field).toHaveValue("12 345");
+	await phone.field.fill("");
+	await phone.save.click();
+	await expect(phone.window).toHaveCount(0);
+	await expect(phone.section.getByRole("definition").last()).toContainText("–");
+	await expect(phone.section.getByRole("status")).toHaveText("The phone has been changed.");
+
+	// The same text again changes nothing.
+	await email.change.click();
+	await email.save.click();
+	await expect(email.window).toHaveCount(0);
+	await expect(email.section.getByText("has been changed")).toHaveCount(0);
+
+	// What was typed in the details is still there, and saving it keeps the new contact.
+	await expect(city).toHaveValue("Gdańsk");
+	await save.click();
+	await expect(saved).toBeVisible();
+	await expect(load).toHaveCount(0);
+	await page.reload();
+	await expect(city).toHaveValue("Gdańsk");
+	await expect(email.section).toContainText("biuro@example.com");
+	await expect(email.section).not.toContainText("12 345");
+});
+
+test("a wrong contact is refused in its window, and closing it asks first", async ({ page }) => {
+	const office = await addCustomer({ name: ownName("Biuro"), email: "biuro@example.com" });
+	const { change, window, field, save, section } = contact(page, "e-mail");
+	await open(page, `/customers/${office.id}`);
+	await change.click();
+	await field.fill("biuro");
+	await save.click();
+	await expect(field).toHaveAccessibleDescription(/wrong format\.$/);
+	await expect(field).toBeFocused();
+
+	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "Discard" }).click();
+	await expect(window).toHaveCount(0);
+	await expect(change).toBeFocused();
+	await expect(section).toContainText("biuro@example.com");
+	await change.click();
+	await expect(field).toHaveValue("biuro@example.com");
+	await expect(field).not.toHaveAttribute("aria-invalid", "true");
+});
+
+test("somebody changes the customer while the window is open", async ({ page }) => {
+	const office = await addCustomer({ name: ownName("Biuro") });
+	const { change, window, field, save, load, section } = contact(page, "e-mail");
+	await open(page, `/customers/${office.id}`);
+	await change.click();
+	await field.fill("moje@example.com");
+	await changeCustomer(office, { email: "nowy@example.com", phone: "12 345" });
+	await save.click();
+
+	await expect(window.getByRole("alert")).toContainText("What you entered is still here.");
+	await expect(field).toHaveValue("moje@example.com");
+	await load.click();
+	await expect(window.getByRole("alert")).toHaveCount(0);
+	await expect(field).toHaveValue("nowy@example.com");
+	await expect(field).toBeFocused();
+	await field.fill("moje@example.com");
+	await save.click();
+	await expect(window).toHaveCount(0);
+	await expect(section).toContainText("moje@example.com");
+	await expect(section).toContainText("12 345");
+});
+
+test("a change that came to the page in the background is not overwritten either", async ({
+	page,
+}) => {
+	const office = await addCustomer({ name: ownName("Biuro") });
+	const { change, window, field, save } = contact(page, "phone");
+	await open(page, `/customers/${office.id}`);
+	await change.click();
+	await field.fill("99 999");
+	await changeCustomer(office, { phone: "12 345" });
+	// The page reads the data again when the person comes back to it.
+	await expect(async () => {
+		await page.evaluate(() =>
+			document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
+		);
+		await expect(page.getByText("12 345")).toBeVisible({ timeout: 500 });
+	}).toPass();
+	await save.click();
+	await expect(window.getByRole("alert")).toContainText("What you entered is still here.");
 });
 
 test("shows refusals at the fields", async ({ page }) => {
 	const taken = await addCustomer({ name: ownName("Biuro") });
 	const office = await addCustomer({ name: ownName("Biuro") });
-	const { name, taxNumber, email, save, saved } = card(page);
+	const { name, taxNumber, save, saved } = card(page);
 	await open(page, `/customers/${office.id}`);
 
 	await name.fill(" ");
@@ -138,18 +258,13 @@ test("shows refusals at the fields", async ({ page }) => {
 	await expect(taxNumber).toBeFocused();
 
 	await taxNumber.fill(office.taxNumber?.number ?? "");
-	await email.fill("biuro");
-	await save.click();
-	await expect(email).toHaveAccessibleDescription(/wrong format\.$/);
-	await expect(name).toHaveValue("Biuro");
-	await email.fill("");
 	await save.click();
 	await expect(saved).toBeVisible();
 });
 
 test("two people change the customer from the same version", async ({ page }) => {
 	const office = await addCustomer({ name: ownName("Biuro") });
-	const { city, email, save, saved, load, deactivate, activate } = card(page);
+	const { city, save, saved, load, deactivate, activate } = card(page);
 	await open(page, `/customers/${office.id}`);
 	await city.fill("Gdańsk");
 	await changeCustomer(office, { email: "nowy@example.com" });
@@ -160,7 +275,7 @@ test("two people change the customer from the same version", async ({ page }) =>
 	await load.click();
 	await expect(page.getByRole("alert")).toHaveCount(0);
 	await expect(city).toHaveValue("Kraków");
-	await expect(email).toHaveValue("nowy@example.com");
+	await expect(page.getByText("nowy@example.com")).toBeVisible();
 	await city.fill("Gdańsk");
 	await save.click();
 	await expect(saved).toBeVisible();

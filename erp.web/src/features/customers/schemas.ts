@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+	type ChangeCustomerEmailRequest,
+	type ChangeCustomerPhoneRequest,
 	type ChangeCustomerRequest,
 	CountryCode,
 	type CreateCustomerRequest,
@@ -54,6 +56,9 @@ export const customerFormSchema = z
 		taxNumber: customer.kind === "person" ? null : taxNumber,
 	})) satisfies z.ZodType<CreateCustomerRequest>;
 
+/** One text of the contact, in a window of its own. An empty one removes it. */
+export const contactFormSchema = z.object({ text: optional });
+
 export type CustomerValues = z.input<typeof customerFormSchema>;
 
 export const customerSchema = z.object({
@@ -73,3 +78,13 @@ export const customerSchema = z.object({
 export const customerChangeSchema = customerSchema.extend({
 	version: z.int(),
 }) satisfies z.ZodType<ChangeCustomerRequest>;
+
+export const customerEmailChangeSchema = customerChangeSchema.pick({
+	email: true,
+	version: true,
+}) satisfies z.ZodType<ChangeCustomerEmailRequest>;
+
+export const customerPhoneChangeSchema = customerChangeSchema.pick({
+	phone: true,
+	version: true,
+}) satisfies z.ZodType<ChangeCustomerPhoneRequest>;
