@@ -2,6 +2,7 @@ package erp.accounts.application;
 
 import erp.accounts.domain.AccountErrors;
 import erp.shared.domain.Checks;
+import erp.shared.domain.Email;
 import erp.shared.domain.Result;
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -11,7 +12,6 @@ import org.springframework.stereotype.Service;
 public class SignIn {
 
     private static final int KEY_BYTES = 32;
-    private static final int MAX_EMAIL = 254;
 
     private final Sessions sessions;
     private final PasswordHasher hasher;
@@ -25,7 +25,7 @@ public class SignIn {
     /** Returns the key of the new session. All the reasons of a refusal look the same. */
     public Result<String> handle(String email, String password) {
         var checks = new Checks();
-        var login = checks.text("email", email, MAX_EMAIL);
+        var login = checks.text("email", email, Email.MAX_LENGTH);
         checks.required("password", password);
         if (checks.failed()) {
             return checks.refused();

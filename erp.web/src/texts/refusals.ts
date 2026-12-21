@@ -22,6 +22,7 @@ const REFUSALS: Record<RefusalCode, string> = {
 		"The request did not come from this application. Reload the page and try again.",
 	"general.invalid_data": "Some fields need a correction.",
 	"general.invalid_format": "This value has a wrong format.",
+	"general.invalid_tax_number": "This is not a valid tax number of the chosen country.",
 	"general.not_allowed": "You are not allowed to do this.",
 	"general.not_found": "This no longer exists or never did.",
 	"general.not_signed_in": "Your session has ended. Sign in again.",
@@ -30,6 +31,7 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"general.stale_version":
 		"Someone changed this in the meantime. Load the current data and try again.",
 	"general.too_long": "This text is too long.",
+	"general.unknown_country": "There is no such country.",
 	"general.unknown_reference": "This choice no longer exists.",
 	"product.category_inactive": "This category is inactive. Choose another one.",
 	"product.sku_taken": "Another product already has this SKU.",
