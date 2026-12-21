@@ -1,4 +1,4 @@
-import { useForm, useStore } from "@tanstack/react-form";
+import { useForm, useSelector } from "@tanstack/react-form";
 import { useEffect, useRef } from "react";
 import type { AccountResponse } from "#/api/generated/models";
 import { isStale, placeErrors } from "#/api/placeErrors";
@@ -53,7 +53,7 @@ export function AccountDetailsForm({ account, onTyping, onSaved, onStale }: Prop
 		},
 	});
 
-	const typed = useStore(form.store, (state) => !state.isDefaultValue);
+	const typed = useSelector(form.store, (state) => !state.isDefaultValue);
 	useEffect(() => onTyping(typed), [typed, onTyping]);
 
 	// Saved or loaded data takes the place of the typed text.
