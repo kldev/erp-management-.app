@@ -2,6 +2,8 @@ package erp.catalog.adapter.db;
 
 import erp.catalog.application.Products;
 import erp.shared.adapter.db.TextSearch;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.domain.Specification;
@@ -15,6 +17,8 @@ interface ProductListView
         extends Repository<ProductListRow, UUID>, JpaSpecificationExecutor<ProductListRow> {
 
     Optional<ProductListRow> findById(UUID id);
+
+    List<ProductListRow> findByIdIn(Collection<UUID> ids);
 
     static Specification<ProductListRow> matching(Products.Filter filter) {
         return Specification.allOf(

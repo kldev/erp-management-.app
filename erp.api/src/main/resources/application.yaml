@@ -23,6 +23,11 @@ erp:
   first-administrator:
     email: ${ERP_ADMIN_EMAIL:admin@local.io}
     password: ${ERP_ADMIN_PASSWORD:erp512}
+  # Where customers pick up their goods. Orders keep their own copy.
+  warehouse-address:
+    street: ${ERP_WAREHOUSE_STREET:Składowa 1}
+    postal-code: ${ERP_WAREHOUSE_POSTAL_CODE:30-002}
+    city: ${ERP_WAREHOUSE_CITY:Kraków}
   # Enough for local work. Use 12 in production.
   password-min-length: ${ERP_PASSWORD_MIN_LENGTH:6}
   # Cost of BCrypt: one more doubles the time.

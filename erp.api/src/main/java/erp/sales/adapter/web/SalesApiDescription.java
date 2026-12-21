@@ -41,6 +41,8 @@ class SalesApiDescription {
 
             property(api, "AddressBody", "country", reference("CountryCode"));
             property(api, "TaxNumberBody", "country", reference("CountryCode"));
+            property(
+                    api, "CreateOrderRequest", "deliveryAddress", nullableReference("AddressBody"));
             for (var schema :
                     List.of(
                             "CustomerResponse",
