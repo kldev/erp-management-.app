@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import type { CategoryResponse, ProductResponse } from "#/api/generated/models";
 import { ActiveMark } from "#/components/ActiveMark";
 import { DataState } from "#/components/DataState";
@@ -8,9 +9,12 @@ import { MoneyText } from "#/components/MoneyText";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
 import { SearchField } from "#/components/SearchField";
+import { SuccessAlert } from "#/components/SuccessAlert";
 import { Table } from "#/components/Table";
 import { Button } from "#/components/ui/button";
+import { useCan } from "#/features/auth/authQueries";
 import { categoriesQuery, productsQuery } from "#/features/catalog/catalogQueries";
+import { NewProductDialog } from "#/features/catalog/NewProductDialog";
 import { type ProductFilters, SEARCH_LENGTH } from "#/features/catalog/schemas";
 import { ACTIVE_NAMES, VAT_CATEGORY_NAMES } from "#/texts/catalog";
 
@@ -25,9 +29,21 @@ const NO_FILTERS = { search: undefined, category: undefined, status: undefined }
 export function ProductsPage({ filters, onFilter }: Props) {
 	const products = useQuery(productsQuery(filters));
 	const categories = useQuery(categoriesQuery);
+	const canManage = useCan("catalog.manage");
+	const [created, setCreated] = useState<string>();
 	const filtered = Object.values(filters).some((value) => value !== undefined);
 	return (
-		<Page title="Products">
+		<Page
+			title="Products"
+			actions={
+				canManage && (
+					<NewProductDialog onOpen={() => setCreated(undefined)} onCreated={setCreated} />
+				)
+			}
+		>
+			{created !== undefined && (
+				<SuccessAlert>The product {created} has been created.</SuccessAlert>
+			)}
 			<search className="flex flex-wrap items-center gap-x-4 gap-y-3">
 				<SearchField
 					label="SKU or name"

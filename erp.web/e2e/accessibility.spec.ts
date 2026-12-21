@@ -118,6 +118,15 @@ for (const [device, width] of [
 			}
 		});
 
+		test("the window of a new product is accessible", async ({ page }) => {
+			await page.goto("/products");
+			await new SignInScreen(page).signIn(ADMIN);
+			await page.getByRole("button", { name: "New product" }).click();
+			await page.getByRole("button", { name: "Create product" }).click();
+			await expect(page.getByText("This field is required.")).toHaveCount(5);
+			await check(page, "new product", true);
+		});
+
 		test("the own account page is accessible", async ({ page }) => {
 			const adam = await addPerson("administrator");
 			await page.goto(`/accounts?search=${adam.email}`);
