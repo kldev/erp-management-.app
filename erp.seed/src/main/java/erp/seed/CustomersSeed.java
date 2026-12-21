@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Made-up companies and persons, also from abroad. The tax numbers have a correct format, but start
- * with zeros, which no office gives out.
+ * Made-up companies and persons, also from abroad. The tax numbers only have a correct format. They
+ * start with zeros, so that they do not look like real ones.
  */
 class CustomersSeed implements SeedStep {
 
