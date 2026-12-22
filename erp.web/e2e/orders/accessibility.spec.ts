@@ -68,7 +68,7 @@ onEachDevice((width) => {
 		await page.getByRole("textbox", { name: /^Quantity/ }).fill("1000000");
 		await expect(page.getByText("99,999,990,000.00").first()).toBeVisible();
 		await expect(page.getByText("Only 1,000 in stock.")).toBeVisible();
-		await page.getByRole("radio", { name: "Another address in Poland" }).check();
+		await page.getByRole("radio", { name: "Another address in the EU" }).check();
 		await page.getByRole("button", { name: "Create order" }).click();
 		await expect(page.getByText("This field is required.")).toHaveCount(3);
 		await check(page, "new order");

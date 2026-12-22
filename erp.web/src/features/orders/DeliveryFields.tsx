@@ -1,10 +1,12 @@
 import { type ReactNode, useId } from "react";
 import { AddressText } from "#/components/AddressText";
+import { CountryField } from "#/components/CountryField";
 import { TextField } from "#/components/TextField";
 import {
 	type DeliveryChoice,
+	deliveryCountries,
 	deliveryOf,
-	isAbroad,
+	isTooFar,
 	type NewOrder,
 	type TypedAddress,
 } from "#/features/orders/newOrder";
@@ -20,14 +22,16 @@ export function DeliveryFields({ values, onChange, errors }: Props) {
 	const id = useId();
 	const { customer, address } = values;
 	const chosen = deliveryOf(values);
-	const abroad = isAbroad(customer);
+	const tooFar = isTooFar(customer);
+	const countries = deliveryCountries(customer);
+	const inEu = countries.length > 1;
 	const error = errors.delivery;
 	const choice = (value: DeliveryChoice) => ({
 		value,
 		checked: chosen === value,
 		onChoose: () => onChange({ delivery: value }),
 	});
-	const field = (name: keyof TypedAddress) => ({
+	const field = (name: Exclude<keyof TypedAddress, "country">) => ({
 		name: `deliveryAddress.${name}`,
 		autoComplete: "off",
 		value: address[name],
@@ -48,12 +52,17 @@ export function DeliveryFields({ values, onChange, errors }: Props) {
 						Delivery
 					</span>
 					<div className="grid gap-2.5 @md:-mt-1">
-						<Choice {...choice("customer")} name="Address of the customer" disabled={abroad}>
-							{abroad
-								? "It is outside Poland, and we deliver only in Poland."
+						<Choice {...choice("customer")} name="Address of the customer" disabled={tooFar}>
+							{tooFar
+								? inEu
+									? "It is outside the EU, and we deliver only in the EU."
+									: "It is outside Poland, and we deliver to private persons only in Poland."
 								: customer && <AddressText value={customer.address} />}
 						</Choice>
-						<Choice {...choice("other")} name="Another address in Poland" />
+						<Choice
+							{...choice("other")}
+							name={inEu ? "Another address in the EU" : "Another address in Poland"}
+						/>
 						<Choice {...choice("pickup")} name="Pickup from our warehouse" />
 					</div>
 					{error && (
@@ -68,6 +77,16 @@ export function DeliveryFields({ values, onChange, errors }: Props) {
 					<TextField label="Street" hint="With the number of the building" {...field("street")} />
 					<TextField label="Postal code" {...field("postalCode")} />
 					<TextField label="City" {...field("city")} />
+					{inEu && (
+						<CountryField
+							label="Country"
+							name="deliveryAddress.country"
+							value={address.country}
+							among={countries}
+							onChange={(country) => onChange({ address: { ...address, country } })}
+							error={errors["deliveryAddress.country"]}
+						/>
+					)}
 				</>
 			)}
 		</>

@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { ApiError } from "#/api/ApiError";
 import {
+	CountryCode,
 	Currency,
 	type CustomerResponse,
 	type PreviewOrderRequest,
@@ -65,7 +66,7 @@ function NewOrderForm({ given }: { given: CustomerResponse | null }) {
 		customer: given,
 		currency: Currency.PLN,
 		delivery: "customer",
-		address: { street: "", postalCode: "", city: "" },
+		address: { street: "", postalCode: "", city: "", country: CountryCode.PL },
 		lines: [],
 	});
 	/** From the first try on, the errors follow what is typed. */
