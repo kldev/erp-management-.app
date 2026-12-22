@@ -6,6 +6,7 @@ import erp.shared.domain.Address;
 import erp.shared.domain.Checks;
 import erp.shared.domain.CountryCode;
 import erp.shared.domain.Currency;
+import erp.shared.domain.CustomerKind;
 import erp.shared.domain.FieldError;
 import java.util.Arrays;
 import java.util.Collections;
@@ -16,6 +17,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class OrderDraftTest {
 
@@ -54,9 +56,27 @@ class OrderDraftTest {
     }
 
     @Test
-    void theGoodsStayInPoland() {
-        check(false, new Address.Input("Hafenstraße 12", "10115", "Berlin", "DE"), LINE);
+    void aCompanyMayGetTheGoodsInTheWholeEu() {
+        var delivery =
+                check(false, new Address.Input("Hafenstraße 12", "10115", "Berlin", "DE"), LINE)
+                        .delivery();
 
+        delivery.checkCustomer(checks, CustomerKind.COMPANY);
+        assertThat(checks.failed()).isFalse();
+
+        delivery.checkCustomer(checks, CustomerKind.PERSON);
+        assertErrors(new FieldError("deliveryAddress.country", "tax.country_not_supported"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CH", "GB", "NO", "US"})
+    void nobodyGetsTheGoodsOutsideTheEu(String country) {
+        var delivery =
+                check(false, new Address.Input("Main Street 1", "1000", "City", country), LINE)
+                        .delivery();
+
+        // Still one error, whoever the customer is.
+        delivery.checkCustomer(checks, CustomerKind.PERSON);
         assertErrors(new FieldError("deliveryAddress.country", "tax.country_not_supported"));
     }
 

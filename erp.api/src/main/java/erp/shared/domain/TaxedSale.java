@@ -16,6 +16,15 @@ public record TaxedSale(
     }
 
     /**
+     * Goods for a person in another EU country need rules that we do not have yet, and nothing goes
+     * outside the EU.
+     */
+    public boolean hasRules() {
+        return deliveryCountry.equals(CountryCode.POLAND)
+                || (deliveryCountry.isInEu() && buyer == CustomerKind.COMPANY);
+    }
+
+    /**
      * Whether the rate depends on the VAT number. The number may come from another country than the
      * one where the goods go.
      */

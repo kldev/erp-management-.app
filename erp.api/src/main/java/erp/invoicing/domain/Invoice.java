@@ -6,7 +6,9 @@ import erp.shared.domain.ExchangeRate;
 import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Result;
 import erp.shared.domain.TaxDecision;
+import erp.shared.domain.TaxedSale;
 import erp.shared.domain.VatCategory;
+import erp.shared.domain.VatNumberStatus;
 import erp.shared.domain.Versioned;
 import java.time.LocalDate;
 import java.util.List;
@@ -47,12 +49,16 @@ public record Invoice(
             OrderToInvoice order,
             boolean alreadyInvoiced,
             LocalDate dueDate,
+            TaxedSale sale,
             Map<VatCategory, TaxDecision> taxes) {
         if (order.cancelled()) {
             return Result.refused(InvoiceErrors.ORDER_CANCELLED);
         }
         if (alreadyInvoiced) {
             return Result.refused(InvoiceErrors.ORDER_ALREADY_INVOICED);
+        }
+        if (!sale.hasRules()) {
+            return Result.refused(InvoiceErrors.COUNTRY_NOT_SUPPORTED);
         }
         return Result.ok(
                 draft(
@@ -123,6 +129,7 @@ public record Invoice(
     public Result<Invoice> send(
             LocalDate today,
             Buyer currentBuyer,
+            TaxedSale sale,
             Map<VatCategory, TaxDecision> taxes,
             Optional<ExchangeRate> rate) {
         if (status == InvoiceStatus.SENT) {
@@ -133,6 +140,12 @@ public record Invoice(
         }
         if (dueDate.isBefore(today)) {
             return Result.refused(InvoiceErrors.DUE_DATE_PASSED);
+        }
+        if (!sale.hasRules()) {
+            return Result.refused(InvoiceErrors.COUNTRY_NOT_SUPPORTED);
+        }
+        if (sale.needsVatNumber() && sale.vatNumber() == VatNumberStatus.NOT_CHECKED) {
+            return Result.refused(InvoiceErrors.VAT_NUMBER_NOT_CHECKED);
         }
         if (currency() != Currency.PLN && rate.isEmpty()) {
             return Result.refused(GeneralErrors.EXCHANGE_RATE_MISSING);

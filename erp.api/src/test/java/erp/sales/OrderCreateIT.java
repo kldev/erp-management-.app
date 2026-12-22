@@ -78,7 +78,7 @@ class OrderCreateIT extends OrdersSupport {
                                 line(lamp, 1, null),
                                 line(null, null, null))
                         .put("customerId", unknown.toString());
-        ((ObjectNode) wrong.get("deliveryAddress")).put("country", "DE").put("city", " ");
+        ((ObjectNode) wrong.get("deliveryAddress")).put("country", "CH").put("city", " ");
         assertInvalid(
                 create(wrong),
                 "customerId general.unknown_reference",
