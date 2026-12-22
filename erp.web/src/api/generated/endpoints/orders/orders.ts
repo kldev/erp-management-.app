@@ -152,7 +152,7 @@ export const getCancelOrderUrl = (id: string,) => {
 }
 
 /**
- * Only a pending one. All its goods go back to the stock. Requires `orders.manage`.
+ * Only a pending one without an active invoice. All its goods go back to the stock. Requires `orders.manage`.
  * @summary Cancel an order
  */
 export const cancelOrder = async (id: string,

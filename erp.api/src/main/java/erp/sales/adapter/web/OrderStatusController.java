@@ -59,7 +59,8 @@ class OrderStatusController {
     @RequirePermission(Permission.ORDERS_MANAGE)
     @Operation(
             summary = "Cancel an order",
-            description = "Only a pending one. All its goods go back to the stock.")
+            description =
+                    "Only a pending one without an active invoice. All its goods go back to the stock.")
     ResponseEntity<VersionResponse> cancelOrder(
             @Parameter(description = "Order to change") @PathVariable UUID id,
             @RequestBody VersionRequest request) {

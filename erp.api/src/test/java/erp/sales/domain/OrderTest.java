@@ -136,6 +136,28 @@ class OrderTest {
         }
     }
 
+    /** The status comes first, because without the invoice the order would still be refused. */
+    @ParameterizedTest
+    @CsvSource({
+        "PENDING, order.has_active_invoice",
+        "SHIPPED, order.not_pending",
+        "DELIVERED, order.not_pending",
+    })
+    void anInvoicedOrderIsNotCancelled(OrderStatus status, String expected) {
+        assertThat(invoiced(status).cancel())
+                .isInstanceOfSatisfying(
+                        Result.Refused.class,
+                        refused -> assertThat(refused.refusal().code()).isEqualTo(expected));
+    }
+
+    @Test
+    void anInvoicedOrderIsShippedAndDelivered() {
+        assertThat(invoiced(OrderStatus.PENDING).ship())
+                .isEqualTo(Result.ok(invoiced(OrderStatus.SHIPPED)));
+        assertThat(invoiced(OrderStatus.SHIPPED).deliver())
+                .isEqualTo(Result.ok(invoiced(OrderStatus.DELIVERED)));
+    }
+
     @Test
     void aRepeatedRequestIsRecognizedAlsoAfterAMove() {
         var same =
@@ -183,8 +205,22 @@ class OrderTest {
         return order(status, new Delivery(false, ADDRESS), line);
     }
 
+    private static Order invoiced(OrderStatus status) {
+        var order = order(status);
+        return new Order(
+                order.id(),
+                order.number(),
+                order.customerId(),
+                status,
+                order.delivery(),
+                order.lines(),
+                true,
+                order.version());
+    }
+
     private static Order order(OrderStatus status, Delivery delivery, OrderLine line) {
-        return new Order(ID, "SO-2026-00001", OFFICE.id(), status, delivery, List.of(line), 7);
+        return new Order(
+                ID, "SO-2026-00001", OFFICE.id(), status, delivery, List.of(line), false, 7);
     }
 
     private static Result<NewOrder> create(Customer customer, OrderLineDraft... lines) {

@@ -1,6 +1,7 @@
 package erp.sales.adapter.db;
 
 import erp.sales.application.Orders;
+import erp.sales.domain.OrderStatus;
 import erp.shared.adapter.db.TextSearch;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,7 +23,22 @@ interface OrderListView
         return Specification.allOf(
                 TextSearch.containing(filter.text(), "number", "customerName"),
                 equal("status", filter.status() == null ? null : filter.status().code()),
-                equal("customerId", filter.customerId()));
+                equal("customerId", filter.customerId()),
+                invoiced(filter.invoiced()));
+    }
+
+    /** Without an invoice means those that still need one, so not the cancelled ones. */
+    private static Specification<OrderListRow> invoiced(Boolean invoiced) {
+        return (row, _, where) -> {
+            if (invoiced == null) {
+                return where.conjunction();
+            }
+            return invoiced
+                    ? where.isNotNull(row.get("invoiceId"))
+                    : where.and(
+                            where.isNull(row.get("invoiceId")),
+                            where.notEqual(row.get("status"), OrderStatus.CANCELLED.code()));
+        };
     }
 
     /** Without a value the condition is simply true. */

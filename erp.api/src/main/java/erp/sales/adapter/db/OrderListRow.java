@@ -35,6 +35,9 @@ class OrderListRow {
     Instant createdAt;
     UUID createdBy;
     String createdByName;
+    UUID invoiceId;
+    String invoiceNumber;
+    String invoiceStatus;
 
     protected OrderListRow() {}
 }

@@ -48,6 +48,7 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"invoice.order_cancelled": "This order is cancelled, so it cannot be invoiced.",
 	"order.customer_inactive": "This customer is inactive. Choose another one.",
 	"order.duplicate_product": "This product is already on the order.",
+	"order.has_active_invoice": "This order has an invoice. Cancel or delete the invoice first.",
 	"order.invalid_discount": "A discount is from 0 to 100 percent, with at most two decimal places.",
 	"order.key_already_used":
 		"This order was already saved with other data. Look for it on the list of orders.",

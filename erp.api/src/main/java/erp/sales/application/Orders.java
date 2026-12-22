@@ -15,8 +15,11 @@ import java.util.UUID;
  */
 public interface Orders {
 
-    /** A null field means no filter. The text is a part of the number or of the customer's name. */
-    record Filter(String text, OrderStatus status, UUID customerId) {}
+    /**
+     * A null field means no filter. The text is a part of the number or of the customer's name. Not
+     * invoiced are the orders that still need an invoice, so a cancelled one is on neither side.
+     */
+    record Filter(String text, OrderStatus status, UUID customerId, Boolean invoiced) {}
 
     /** An order on a list, without its lines. The name of the customer is the current one. */
     record Summary(
@@ -28,8 +31,12 @@ public interface Orders {
             OrderStatus status,
             Money netTotal) {}
 
+    /** The active invoice of an order. Its status is a code, because invoices know orders. */
+    record OrderInvoice(UUID id, String number, String status) {}
+
     /**
-     * An order with everything a person sees on its card. Moves that have not happened are null.
+     * An order with everything a person sees on its card. Moves that have not happened are null,
+     * and so is the invoice when there is no active one.
      */
     record Shown(
             Order order,
@@ -39,7 +46,8 @@ public interface Orders {
             String createdByName,
             Instant shippedAt,
             Instant deliveredAt,
-            Instant cancelledAt) {}
+            Instant cancelledAt,
+            OrderInvoice invoice) {}
 
     Optional<Order> find(UUID id);
 

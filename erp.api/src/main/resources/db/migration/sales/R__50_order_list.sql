@@ -19,9 +19,13 @@ select orders.id,
        orders.version,
        orders.created_at,
        orders.created_by,
-       author.name as created_by_name
+       author.name as created_by_name,
+       invoice.invoice_id,
+       invoice.number as invoice_number,
+       invoice.status as invoice_status
 from app.orders orders
 join app.customers customer on customer.id = orders.customer_id
-join app.account_name author on author.id = orders.created_by;
+join app.account_name author on author.id = orders.created_by
+left join app.order_invoice invoice on invoice.order_id = orders.id;
 
 grant select on app.order_list to erp_reader;
