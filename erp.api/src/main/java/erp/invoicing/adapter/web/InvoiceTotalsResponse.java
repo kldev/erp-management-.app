@@ -10,6 +10,8 @@ record InvoiceTotalsResponse(
         @Schema(description = "Sum of the net amounts") MoneyBody net,
         @Schema(description = "Sum of the VAT") MoneyBody vat,
         @Schema(description = "Amount to pay") MoneyBody gross,
+        @Schema(description = "Sum of the VAT in PLN. Null in PLN and before sending")
+                MoneyBody vatInPln,
         @Schema(description = "The same sums for each VAT rate, from the highest one")
                 List<VatSumResponse> rates) {
 
@@ -20,7 +22,9 @@ record InvoiceTotalsResponse(
             @Schema(description = "Why this rate") String taxBasis,
             @Schema(description = "Net amount of the lines with this rate") MoneyBody net,
             @Schema(description = "VAT of these lines") MoneyBody vat,
-            @Schema(description = "Gross amount of these lines") MoneyBody gross) {
+            @Schema(description = "Gross amount of these lines") MoneyBody gross,
+            @Schema(description = "VAT of these lines in PLN. Null in PLN and before sending")
+                    MoneyBody vatInPln) {
 
         static VatSumResponse of(InvoiceTotals.OfRate sum) {
             return new VatSumResponse(
@@ -29,7 +33,8 @@ record InvoiceTotalsResponse(
                     sum.tax().basis().code(),
                     MoneyBody.of(sum.net()),
                     MoneyBody.of(sum.vat()),
-                    MoneyBody.of(sum.gross()));
+                    MoneyBody.of(sum.gross()),
+                    MoneyBody.ofNullable(sum.vatInPln()));
         }
     }
 
@@ -38,6 +43,7 @@ record InvoiceTotalsResponse(
                 MoneyBody.of(totals.net()),
                 MoneyBody.of(totals.vat()),
                 MoneyBody.of(totals.gross()),
+                MoneyBody.ofNullable(totals.vatInPln()),
                 totals.rates().stream().map(VatSumResponse::of).toList());
     }
 }

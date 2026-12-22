@@ -41,6 +41,9 @@ class InvoiceListRow {
     long version;
     Instant createdAt;
     String createdByName;
+    BigDecimal exchangeRate;
+    String exchangeRateTable;
+    LocalDate exchangeRateDate;
 
     protected InvoiceListRow() {}
 }

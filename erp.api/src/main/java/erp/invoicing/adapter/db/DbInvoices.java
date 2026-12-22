@@ -11,6 +11,7 @@ import erp.shared.domain.Address;
 import erp.shared.domain.CountryCode;
 import erp.shared.domain.Currency;
 import erp.shared.domain.CustomerKind;
+import erp.shared.domain.ExchangeRate;
 import erp.shared.domain.Money;
 import erp.shared.domain.TaxBasis;
 import erp.shared.domain.TaxDecision;
@@ -53,7 +54,8 @@ class DbInvoices implements Invoices {
             String vatCountry,
             String taxBasis,
             BigDecimal vat,
-            BigDecimal gross) {}
+            BigDecimal gross,
+            BigDecimal vatPln) {}
 
     private final InvoiceListView rows;
     private final InvoiceLineView lines;
@@ -128,10 +130,11 @@ class DbInvoices implements Invoices {
     public long saveDraft(Invoice invoice, long expectedVersion) {
         var totals = invoice.totals();
         return newVersion(
-                "call app.invoice_change(?, ?, ?, ?, ?, ?, ?::jsonb, ?)",
+                "call app.invoice_change(?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)",
                 invoice.id(),
                 invoice.customerId(),
                 invoice.dueDate(),
+                totals.net().currency().name(),
                 totals.net().amount(),
                 totals.vat().amount(),
                 totals.gross().amount(),
@@ -144,10 +147,11 @@ class DbInvoices implements Invoices {
         var buyer = invoice.buyer();
         var taxNumber = buyer.taxNumber();
         var address = buyer.address();
+        var rate = Optional.ofNullable(invoice.exchangeRate());
         var totals = invoice.totals();
         return db.sql(
                         """
-                        call app.invoice_send(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, null)
+                        call app.invoice_send(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, null)
                         """)
                 .params(
                         invoice.id(),
@@ -160,6 +164,9 @@ class DbInvoices implements Invoices {
                         address.postalCode(),
                         address.city(),
                         address.country().value(),
+                        rate.map(ExchangeRate::rate).orElse(null),
+                        rate.map(ExchangeRate::table).orElse(null),
+                        rate.map(ExchangeRate::publishedOn).orElse(null),
                         totals.net().amount(),
                         totals.vat().amount(),
                         totals.gross().amount(),
@@ -218,10 +225,18 @@ class DbInvoices implements Invoices {
                 row.issueDate,
                 row.dueDate,
                 row.number == null ? null : toBuyer(row),
+                toRate(row, currency),
                 lines.findByInvoiceIdOrderByPosition(row.id).stream()
                         .map(line -> toDomain(line, currency))
                         .toList(),
                 row.version);
+    }
+
+    private static ExchangeRate toRate(InvoiceListRow row, Currency currency) {
+        return row.exchangeRate == null
+                ? null
+                : new ExchangeRate(
+                        currency, row.exchangeRate, row.exchangeRateTable, row.exchangeRateDate);
     }
 
     private static Buyer toBuyer(InvoiceListRow row) {
@@ -255,7 +270,8 @@ class DbInvoices implements Invoices {
                         new CountryCode(row.vatCountry),
                         TaxBasis.of(row.taxBasis).orElseThrow()),
                 new Money(row.vat, currency),
-                new Money(row.gross, currency));
+                new Money(row.gross, currency),
+                row.vatPln == null ? null : new Money(row.vatPln, Currency.PLN));
     }
 
     private static String toJson(List<InvoiceLine> lines) {
@@ -276,6 +292,7 @@ class DbInvoices implements Invoices {
                 line.tax().country().value(),
                 line.tax().basis().code(),
                 line.vat().amount(),
-                line.gross().amount());
+                line.gross().amount(),
+                line.vatInPln() == null ? null : line.vatInPln().amount());
     }
 }

@@ -32,6 +32,7 @@ class InvoiceDraftTest {
                         checks,
                         new InvoiceDraft.Input(
                                 CUSTOMER,
+                                "PLN",
                                 DUE,
                                 List.of(line("  Montaż mebli ", "reduced", 3, "150.5"))));
 
@@ -59,6 +60,7 @@ class InvoiceDraftTest {
                 new InvoiceDraft.Input(
                         null,
                         null,
+                        null,
                         Collections.unmodifiableList(
                                 Arrays.asList(
                                         LINE,
@@ -69,6 +71,7 @@ class InvoiceDraftTest {
         assertThat(checks.errors())
                 .containsExactly(
                         new FieldError("customerId", "general.required"),
+                        new FieldError("currency", "general.required"),
                         new FieldError("dueDate", "general.required"),
                         new FieldError("lines[1].name", "general.required"),
                         new FieldError("lines[1].vatCategory", "general.required"),
@@ -84,12 +87,12 @@ class InvoiceDraftTest {
 
     @Test
     void thereAreFromOneToAHundredLines() {
-        InvoiceItem.check(checks, Collections.nCopies(100, LINE));
+        InvoiceItem.check(checks, Currency.PLN, Collections.nCopies(100, LINE));
         assertThat(checks.failed()).isFalse();
 
-        InvoiceItem.check(checks, null);
-        InvoiceItem.check(checks, List.of());
-        InvoiceItem.check(checks, Collections.nCopies(101, LINE));
+        InvoiceItem.check(checks, Currency.PLN, null);
+        InvoiceItem.check(checks, Currency.PLN, List.of());
+        InvoiceItem.check(checks, Currency.PLN, Collections.nCopies(101, LINE));
         assertThat(checks.errors())
                 .containsExactly(
                         new FieldError("lines", "invoice.no_lines"),

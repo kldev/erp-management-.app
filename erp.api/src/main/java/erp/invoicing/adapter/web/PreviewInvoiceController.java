@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 class PreviewInvoiceController {
 
     record PreviewInvoiceRequest(
+            @Schema(description = "Currency of the whole invoice, also of all prices")
+                    String currency,
             @Schema(description = "From 1 to 100 lines") List<InvoiceLineRequest> lines) {}
 
     record PreviewInvoiceLineResponse(
@@ -59,7 +61,8 @@ class PreviewInvoiceController {
     ResponseEntity<PreviewInvoiceResponse> previewInvoice(
             @RequestBody PreviewInvoiceRequest request) {
         return Problems.respond(
-                previewInvoice.handle(InvoiceLineRequest.toInput(request.lines())),
+                previewInvoice.handle(
+                        request.currency(), InvoiceLineRequest.toInput(request.lines())),
                 preview ->
                         ResponseEntity.ok(
                                 new PreviewInvoiceResponse(

@@ -122,6 +122,7 @@ class InvoiceCreateIT extends InvoicesSupport {
         assertInvalid(
                 call(finance, "POST", "/api/invoices", "{}"),
                 "customerId general.required",
+                "currency general.required",
                 "dueDate general.required",
                 "lines invoice.no_lines");
         var wrong =
@@ -185,7 +186,10 @@ class InvoiceCreateIT extends InvoicesSupport {
 
     @Test
     void aPreviewReportsWrongLines() throws Exception {
-        assertInvalid(preview(JSON.createObjectNode()), "lines invoice.no_lines");
+        assertInvalid(
+                preview(JSON.createObjectNode()),
+                "currency general.required",
+                "lines invoice.no_lines");
         assertInvalid(
                 preview(lines(service("", "standard", 1, "-1"))),
                 "lines[0].name general.required",
@@ -212,7 +216,8 @@ class InvoiceCreateIT extends InvoicesSupport {
     }
 
     private static String sums(String net, String vat, String gross) {
-        return "\"net\":%s,\"vat\":%s,\"gross\":%s".formatted(pln(net), pln(vat), pln(gross));
+        return "\"net\":%s,\"vat\":%s,\"gross\":%s,\"vatInPln\":null"
+                .formatted(pln(net), pln(vat), pln(gross));
     }
 
     private static String pln(String amount) {

@@ -8,15 +8,16 @@ begin
 
     insert into app.invoice_lines (
         invoice_id, position, sku, name, vat_category, quantity, unit_price, discount, net,
-        vat_rate, vat_country, tax_basis, vat, gross)
+        vat_rate, vat_country, tax_basis, vat, gross, vat_pln)
     select p_invoice_id, line.position, line.sku, line.name, line.vat_category, line.quantity,
            line.unit_price, line.discount, line.net,
-           line.vat_rate, line.vat_country, line.tax_basis, line.vat, line.gross
+           line.vat_rate, line.vat_country, line.tax_basis, line.vat, line.gross, line.vat_pln
     from rows from (jsonb_to_recordset(p_lines) as (
              sku text, name text, vat_category text, quantity integer,
              unit_price numeric, discount numeric, net numeric,
-             vat_rate numeric, vat_country text, tax_basis text, vat numeric, gross numeric))
+             vat_rate numeric, vat_country text, tax_basis text, vat numeric, gross numeric,
+             vat_pln numeric))
          with ordinality as line (sku, name, vat_category, quantity, unit_price, discount, net,
-                                  vat_rate, vat_country, tax_basis, vat, gross, position);
+                                  vat_rate, vat_country, tax_basis, vat, gross, vat_pln, position);
 end
 $$;

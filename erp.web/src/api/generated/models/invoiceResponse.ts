@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1
  */
 import type { BuyerResponse } from './buyerResponse.ts';
+import type { ExchangeRateBody } from './exchangeRateBody.ts';
 import type { InvoiceLineResponse } from './invoiceLineResponse.ts';
 import type { InvoiceOrderResponse } from './invoiceOrderResponse.ts';
 import type { InvoiceStatus } from './invoiceStatus.ts';
@@ -26,6 +27,8 @@ export interface InvoiceResponse {
   customerId: string;
   /** Last day to pay */
   dueDate: string;
+  /** Rate of the VAT in PLN, from the issue date. Null in PLN and before sending */
+  exchangeRate: ExchangeRateBody | null;
   /** Identifier */
   id: string;
   /**

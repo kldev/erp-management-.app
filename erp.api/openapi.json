@@ -3846,6 +3846,10 @@
       "ChangeInvoiceRequest" : {
         "type" : "object",
         "properties" : {
+          "currency" : {
+            "$ref" : "#/components/schemas/Currency",
+            "description" : "Currency of the whole invoice, also of all prices"
+          },
           "customerId" : {
             "type" : "string",
             "format" : "uuid",
@@ -3869,7 +3873,7 @@
             "description" : "Version the person saw. An older one is refused"
           }
         },
-        "required" : [ "customerId", "dueDate", "lines", "version" ]
+        "required" : [ "currency", "customerId", "dueDate", "lines", "version" ]
       },
       "ChangePasswordRequest" : {
         "type" : "object",
@@ -4243,6 +4247,10 @@
       "CreateInvoiceRequest" : {
         "type" : "object",
         "properties" : {
+          "currency" : {
+            "$ref" : "#/components/schemas/Currency",
+            "description" : "Currency of the whole invoice, also of all prices"
+          },
           "customerId" : {
             "type" : "string",
             "format" : "uuid",
@@ -4261,7 +4269,7 @@
             }
           }
         },
-        "required" : [ "customerId", "dueDate", "lines" ]
+        "required" : [ "currency", "customerId", "dueDate", "lines" ]
       },
       "CreateOrderInvoiceRequest" : {
         "type" : "object",
@@ -4610,13 +4618,21 @@
             "$ref" : "#/components/schemas/VatCategory",
             "description" : "Kind of the VAT rate"
           },
+          "vatInPln" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MoneyBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "VAT in PLN, rounded on this line. Null in PLN and before sending"
+          },
           "vatRate" : {
             "type" : "string",
             "description" : "Percent with two decimal places",
             "example" : "23.00"
           }
         },
-        "required" : [ "discount", "gross", "name", "net", "quantity", "sku", "unitPrice", "vat", "vatCategory", "vatRate" ]
+        "required" : [ "discount", "gross", "name", "net", "quantity", "sku", "unitPrice", "vat", "vatCategory", "vatInPln", "vatRate" ]
       },
       "InvoiceOrderResponse" : {
         "type" : "object",
@@ -4664,6 +4680,14 @@
             "type" : "string",
             "format" : "date",
             "description" : "Last day to pay"
+          },
+          "exchangeRate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ExchangeRateBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Rate of the VAT in PLN, from the issue date. Null in PLN and before sending"
           },
           "id" : {
             "type" : "string",
@@ -4718,7 +4742,7 @@
             "description" : "Send it back with a change"
           }
         },
-        "required" : [ "buyer", "cancelledAt", "createdAt", "createdByName", "customerId", "dueDate", "id", "issueDate", "lines", "number", "order", "overdue", "paidAt", "status", "totals", "version" ]
+        "required" : [ "buyer", "cancelledAt", "createdAt", "createdByName", "customerId", "dueDate", "exchangeRate", "id", "issueDate", "lines", "number", "order", "overdue", "paidAt", "status", "totals", "version" ]
       },
       "InvoiceStatus" : {
         "type" : "string",
@@ -4800,9 +4824,17 @@
           "vat" : {
             "$ref" : "#/components/schemas/MoneyBody",
             "description" : "Sum of the VAT"
+          },
+          "vatInPln" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MoneyBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Sum of the VAT in PLN. Null in PLN and before sending"
           }
         },
-        "required" : [ "gross", "net", "rates", "vat" ]
+        "required" : [ "gross", "net", "rates", "vat", "vatInPln" ]
       },
       "MeResponse" : {
         "type" : "object",
@@ -5128,6 +5160,10 @@
       "PreviewInvoiceRequest" : {
         "type" : "object",
         "properties" : {
+          "currency" : {
+            "$ref" : "#/components/schemas/Currency",
+            "description" : "Currency of the whole invoice, also of all prices"
+          },
           "lines" : {
             "type" : "array",
             "description" : "From 1 to 100 lines",
@@ -5136,7 +5172,7 @@
             }
           }
         },
-        "required" : [ "lines" ]
+        "required" : [ "currency", "lines" ]
       },
       "PreviewInvoiceResponse" : {
         "type" : "object",
@@ -5834,13 +5870,21 @@
             "$ref" : "#/components/schemas/CountryCode",
             "description" : "Country whose VAT it is"
           },
+          "vatInPln" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MoneyBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "VAT of these lines in PLN. Null in PLN and before sending"
+          },
           "vatRate" : {
             "type" : "string",
             "description" : "Percent with two decimal places",
             "example" : "23.00"
           }
         },
-        "required" : [ "gross", "net", "taxBasis", "vat", "vatCountry", "vatRate" ]
+        "required" : [ "gross", "net", "taxBasis", "vat", "vatCountry", "vatInPln", "vatRate" ]
       },
       "VersionRequest" : {
         "type" : "object",

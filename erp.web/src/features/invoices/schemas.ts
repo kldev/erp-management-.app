@@ -32,6 +32,7 @@ export const dueDateChangeSchema = invoiceDeleteSchema.extend({ dueDate: z.strin
 
 const contentSchema = z.object({
 	customerId: z.guid(),
+	currency: z.enum(Currency),
 	dueDate: z.string(),
 	lines: z.array(
 		z.object({
@@ -46,6 +47,7 @@ const contentSchema = z.object({
 export const createInvoiceSchema = contentSchema satisfies z.ZodType<CreateInvoiceRequest>;
 
 export const invoicePreviewSchema = contentSchema.pick({
+	currency: true,
 	lines: true,
 }) satisfies z.ZodType<PreviewInvoiceRequest>;
 

@@ -13,7 +13,9 @@ select line.invoice_id,
        line.vat_country::text as vat_country,
        line.tax_basis,
        line.vat,
-       line.gross
+       line.gross,
+       -- A view in use accepts new columns only at the end.
+       line.vat_pln
 from app.invoice_lines line;
 
 grant select on app.invoice_line_list to erp_reader;

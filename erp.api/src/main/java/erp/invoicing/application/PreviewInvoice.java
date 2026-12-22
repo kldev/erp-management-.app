@@ -6,6 +6,7 @@ import erp.invoicing.domain.InvoiceTotals;
 import erp.shared.application.Today;
 import erp.shared.domain.Checks;
 import erp.shared.domain.CountryCode;
+import erp.shared.domain.Currency;
 import erp.shared.domain.Result;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -24,9 +25,10 @@ public class PreviewInvoice {
         this.today = today;
     }
 
-    public Result<Preview> handle(List<InvoiceItem.Input> input) {
+    public Result<Preview> handle(String currencyCode, List<InvoiceItem.Input> input) {
         var checks = new Checks();
-        var items = InvoiceItem.check(checks, input);
+        var currency = Currency.check(checks, "currency", currencyCode);
+        var items = InvoiceItem.check(checks, currency, input);
         if (checks.failed()) {
             return checks.refused();
         }

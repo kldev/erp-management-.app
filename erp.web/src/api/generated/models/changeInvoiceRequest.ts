@@ -4,9 +4,12 @@
  * ERP
  * OpenAPI spec version: 1
  */
+import type { Currency } from './currency.ts';
 import type { InvoiceLineRequest } from './invoiceLineRequest.ts';
 
 export interface ChangeInvoiceRequest {
+  /** Currency of the whole invoice, also of all prices */
+  currency: Currency;
   /** Active customer, or the one already on the invoice */
   customerId: string;
   /** Last day to pay */

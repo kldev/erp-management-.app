@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
 	type CreateInvoiceRequest,
+	Currency,
 	type CustomerResponse,
 	type InvoiceLineRequest,
 	type InvoiceResponse,
@@ -43,6 +44,7 @@ const lineSchema = z.object({
 
 const invoiceSchema = z.object({
 	customerId: requiredText,
+	currency: z.enum(Currency),
 	dueDate: daySchema,
 	lines: z.array(lineSchema).min(1, refusalText("invoice.no_lines")).max(MAX_LINES, TOO_MANY_LINES),
 }) satisfies z.ZodType<CreateInvoiceRequest>;
@@ -83,7 +85,12 @@ export type Checked =
 	| { invoice?: undefined; errors: Record<string, string> };
 
 export function checkInvoice({ customer, dueDate, lines }: TypedInvoice): Checked {
-	const checked = invoiceSchema.safeParse({ customerId: customer?.id ?? "", dueDate, lines });
+	const checked = invoiceSchema.safeParse({
+		customerId: customer?.id ?? "",
+		currency: Currency.PLN,
+		dueDate,
+		lines,
+	});
 	return checked.success ? { invoice: checked.data } : { errors: errorsByField(checked.error) };
 }
 

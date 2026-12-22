@@ -4,6 +4,7 @@ import type {
 	CreateInvoiceRequest,
 	CreateOrderInvoiceRequest,
 } from "#/api/generated/models";
+import { Currency } from "#/api/generated/models";
 import {
 	changeDueDateFn,
 	changeInvoiceFn,
@@ -55,7 +56,7 @@ export function invoicePreviewQuery(lines: CompleteLine[]) {
 		queryKey: ["invoice-preview", lines],
 		queryFn: async () => {
 			const counted = await previewInvoiceFn({
-				data: { lines: lines.map(({ key, ...line }) => line) },
+				data: { currency: Currency.PLN, lines: lines.map(({ key, ...line }) => line) },
 			});
 			return {
 				...counted,

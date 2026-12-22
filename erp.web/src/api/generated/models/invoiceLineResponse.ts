@@ -29,6 +29,8 @@ export interface InvoiceLineResponse {
   vat: MoneyBody;
   /** Kind of the VAT rate */
   vatCategory: VatCategory;
+  /** VAT in PLN, rounded on this line. Null in PLN and before sending */
+  vatInPln: MoneyBody | null;
   /** Percent with two decimal places */
   vatRate: string;
 }

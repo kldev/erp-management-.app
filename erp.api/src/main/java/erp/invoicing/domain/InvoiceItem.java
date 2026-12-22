@@ -35,9 +35,10 @@ public record InvoiceItem(
 
     /**
      * Items of an invoice without an order. Keeps their order and number, so an error can point at
-     * its line. The result is valid only when no check failed.
+     * its line. All prices are in the currency of the invoice. The result is valid only when no
+     * check failed.
      */
-    public static List<InvoiceItem> check(Checks checks, List<Input> lines) {
+    public static List<InvoiceItem> check(Checks checks, Currency currency, List<Input> lines) {
         if (lines == null || lines.isEmpty()) {
             checks.add("lines", InvoiceErrors.NO_LINES);
             return List.of();
@@ -49,18 +50,17 @@ public record InvoiceItem(
         var items = new ArrayList<InvoiceItem>();
         for (var line : lines) {
             var given = line == null ? new Input(null, null, null, null) : line;
-            items.add(check(checks, "lines[" + items.size() + "].", given));
+            items.add(check(checks, currency, "lines[" + items.size() + "].", given));
         }
         return List.copyOf(items);
     }
 
-    private static InvoiceItem check(Checks checks, String field, Input given) {
+    private static InvoiceItem check(Checks checks, Currency currency, String field, Input given) {
         var name = checks.text(field + "name", given.name(), MAX_NAME);
         var category = VatCategory.check(checks, field + "vatCategory", given.vatCategory());
         var quantity = checkQuantity(checks, field + "quantity", given.quantity());
         var unitPrice =
-                Money.check(
-                        checks, field + "unitPrice", given.unitPrice(), Currency.PLN, MAX_PRICE);
+                Money.check(checks, field + "unitPrice", given.unitPrice(), currency, MAX_PRICE);
         return new InvoiceItem(
                 null,
                 name,

@@ -6,6 +6,8 @@ import erp.shared.domain.Address;
 import erp.shared.domain.CountryCode;
 import erp.shared.domain.Currency;
 import erp.shared.domain.CustomerKind;
+import erp.shared.domain.ExchangeRate;
+import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Money;
 import erp.shared.domain.Refusal;
 import erp.shared.domain.Result;
@@ -18,6 +20,7 @@ import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,6 +35,7 @@ class InvoiceTest {
     private static final UUID OTHER_CUSTOMER = new UUID(0, 4);
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 9);
     private static final LocalDate DUE = LocalDate.of(2026, 10, 23);
+    private static final Optional<ExchangeRate> NO_RATE = Optional.empty();
 
     private static final Map<VatCategory, TaxDecision> TAXES =
             Map.of(
@@ -67,7 +71,8 @@ class InvoiceTest {
         assertThat(invoice.customerId()).isEqualTo(CUSTOMER);
         assertThat(invoice.number()).isNull();
         assertThat(invoice.lines())
-                .containsExactly(new InvoiceLine(LAMPS, tax("23"), pln("807.24"), pln("4316.97")));
+                .containsExactly(
+                        new InvoiceLine(LAMPS, tax("23"), pln("807.24"), pln("4316.97"), null));
         assertThat(invoice.totals().gross()).isEqualTo(pln("4316.97"));
     }
 
@@ -120,6 +125,7 @@ class InvoiceTest {
                                 pln("210.00"),
                                 pln("37.60"),
                                 pln("247.60"),
+                                null,
                                 List.of(
                                         sum("23", "150.00", "34.50", "184.50"),
                                         sum("8", "20.00", "1.60", "21.60"),
@@ -186,7 +192,7 @@ class InvoiceTest {
     void sendingKeepsTheBuyerAndTheRatesOfTheDay() {
         var invoice = ok(fromOrder(order(false), false));
 
-        var sent = ok(invoice.send(TODAY, BUYER, Map.of(VatCategory.STANDARD, tax("24"))));
+        var sent = ok(invoice.send(TODAY, BUYER, Map.of(VatCategory.STANDARD, tax("24")), NO_RATE));
 
         assertThat(sent.status()).isEqualTo(InvoiceStatus.SENT);
         assertThat(sent.issueDate()).isEqualTo(TODAY);
@@ -197,11 +203,36 @@ class InvoiceTest {
     }
 
     @Test
+    void sendingInEuroNeedsARateAndAddsVatInPln() {
+        var net = new Money(new BigDecimal("816.21"), Currency.EUR);
+        var item =
+                new InvoiceItem(null, "Lampy", VatCategory.STANDARD, 1, net, BigDecimal.ZERO, net);
+        var invoice = withoutOrder(item, item);
+        var rate = new ExchangeRate(Currency.EUR, new BigDecimal("4.3"), "1/A/NBP/2026", TODAY);
+
+        assertThat(invoice.totals().vatInPln()).isNull();
+        assertRefused(
+                invoice.send(TODAY, BUYER, TAXES, NO_RATE), GeneralErrors.EXCHANGE_RATE_MISSING);
+        assertRefused(
+                invoice.send(DUE.plusDays(1), BUYER, TAXES, NO_RATE),
+                InvoiceErrors.DUE_DATE_PASSED);
+        var sent = ok(invoice.send(TODAY, BUYER, TAXES, Optional.of(rate)));
+
+        assertThat(sent.exchangeRate()).isEqualTo(rate);
+        assertThat(sent.items()).isEqualTo(invoice.items());
+        assertThat(sent.lines().getFirst().vatInPln()).isEqualTo(pln("807.24"));
+        assertThat(sent.totals().vatInPln()).isEqualTo(pln("1614.48"));
+        assertThat(sent.totals().rates().getFirst().vatInPln()).isEqualTo(pln("1614.48"));
+    }
+
+    @Test
     void theDueDateMayBeTodayButNotEarlier() {
         var invoice = invoice(InvoiceStatus.DRAFT);
 
-        ok(invoice.send(DUE, BUYER, TAXES));
-        assertRefused(invoice.send(DUE.plusDays(1), BUYER, TAXES), InvoiceErrors.DUE_DATE_PASSED);
+        ok(invoice.send(DUE, BUYER, TAXES, NO_RATE));
+        assertRefused(
+                invoice.send(DUE.plusDays(1), BUYER, TAXES, NO_RATE),
+                InvoiceErrors.DUE_DATE_PASSED);
     }
 
     /** Every move from every status. A repeated one is a success that changes nothing. */
@@ -229,7 +260,8 @@ class InvoiceTest {
                             invoice.send(
                                     from == InvoiceStatus.DRAFT ? TODAY : DUE.plusYears(1),
                                     BUYER,
-                                    Map.of(VatCategory.STANDARD, tax("50")));
+                                    Map.of(VatCategory.STANDARD, tax("50")),
+                                    NO_RATE);
                     case PAID -> invoice.pay();
                     case CANCELLED -> invoice.cancel();
                     case DRAFT -> throw new IllegalArgumentException();
@@ -284,6 +316,7 @@ class InvoiceTest {
                 draft ? null : TODAY,
                 DUE,
                 draft ? null : BUYER,
+                null,
                 InvoiceLine.of(List.of(LAMPS), TAXES),
                 3);
     }
@@ -293,7 +326,7 @@ class InvoiceTest {
     }
 
     private static InvoiceTotals.OfRate sum(String rate, String net, String vat, String gross) {
-        return new InvoiceTotals.OfRate(tax(rate), pln(net), pln(vat), pln(gross));
+        return new InvoiceTotals.OfRate(tax(rate), pln(net), pln(vat), pln(gross), null);
     }
 
     private static TaxDecision tax(String rate) {

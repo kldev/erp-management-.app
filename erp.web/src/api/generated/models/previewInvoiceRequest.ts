@@ -4,9 +4,12 @@
  * ERP
  * OpenAPI spec version: 1
  */
+import type { Currency } from './currency.ts';
 import type { InvoiceLineRequest } from './invoiceLineRequest.ts';
 
 export interface PreviewInvoiceRequest {
+  /** Currency of the whole invoice, also of all prices */
+  currency: Currency;
   /** From 1 to 100 lines */
   lines: InvoiceLineRequest[];
 }

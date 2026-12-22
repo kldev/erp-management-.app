@@ -11,10 +11,14 @@ import erp.shared.domain.Checks;
 import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Money;
 import erp.shared.domain.Result;
+import erp.tax.ExchangeRates;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
-/** Gives a draft its number and date, and fixes the buyer and the VAT. No e-mail is sent. */
+/**
+ * Gives a draft its number and date, and fixes the buyer, the VAT and the exchange rate. No e-mail
+ * is sent.
+ */
 @Service
 public class SendInvoice {
 
@@ -24,6 +28,7 @@ public class SendInvoice {
     private final Invoices invoices;
     private final Buyers buyers;
     private final InvoiceTaxes taxes;
+    private final ExchangeRates exchangeRates;
     private final Today today;
     private final WriteSession writeSession;
 
@@ -31,11 +36,13 @@ public class SendInvoice {
             Invoices invoices,
             Buyers buyers,
             InvoiceTaxes taxes,
+            ExchangeRates exchangeRates,
             Today today,
             WriteSession writeSession) {
         this.invoices = invoices;
         this.buyers = buyers;
         this.taxes = taxes;
+        this.exchangeRates = exchangeRates;
         this.today = today;
         this.writeSession = writeSession;
     }
@@ -68,7 +75,10 @@ public class SendInvoice {
         var day = today.date();
         var customer = buyers.find(invoice.customerId()).orElseThrow();
         return invoice.send(
-                day, toBuyer(customer), taxes.of(day, invoice.deliveryCountry(), invoice.items()));
+                day,
+                toBuyer(customer),
+                taxes.of(day, invoice.deliveryCountry(), invoice.items()),
+                exchangeRates.forDocumentsOf(day, invoice.currency()));
     }
 
     private static Buyer toBuyer(BuyerData customer) {

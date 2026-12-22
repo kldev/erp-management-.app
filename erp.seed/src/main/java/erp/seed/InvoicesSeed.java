@@ -258,7 +258,7 @@ class InvoicesSeed implements SeedStep {
         parameters.add(invoice.grossTotal());
         parameters.add(invoice.linesAsJson());
         procedures.call(
-                "call app.invoice_send(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, 1, null)",
+                "call app.invoice_send(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, null, null, null, ?, ?, ?, ?::jsonb, 1, null)",
                 parameters.toArray());
     }
 

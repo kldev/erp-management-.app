@@ -47,6 +47,7 @@ export async function addInvoice({
 }: NewInvoice) {
 	const invoice: CreateInvoiceRequest = {
 		customerId: customer.id,
+		currency: "PLN",
 		dueDate,
 		lines: lines ?? [
 			{

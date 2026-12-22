@@ -1,6 +1,9 @@
 package erp.invoicing.domain;
 
 import erp.shared.domain.CountryCode;
+import erp.shared.domain.Currency;
+import erp.shared.domain.ExchangeRate;
+import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Result;
 import erp.shared.domain.TaxDecision;
 import erp.shared.domain.VatCategory;
@@ -8,11 +11,13 @@ import erp.shared.domain.Versioned;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
- * A draft may change and has no number, issue date or buyer. Sending gives it all three, and from
- * then on only the status changes. Without an order the order id is null.
+ * A draft may change and has no number, issue date or buyer. Sending gives it all three, and in EUR
+ * also an exchange rate, and from then on only the status changes. Without an order the order id is
+ * null.
  */
 public record Invoice(
         UUID id,
@@ -24,6 +29,7 @@ public record Invoice(
         LocalDate issueDate,
         LocalDate dueDate,
         Buyer buyer,
+        ExchangeRate exchangeRate,
         List<InvoiceLine> lines,
         long version)
         implements Versioned {
@@ -111,11 +117,14 @@ public record Invoice(
     }
 
     /**
-     * The buyer and the rates are the ones of this day, whatever the draft showed. The number comes
-     * from the database, because only there no other invoice can take it.
+     * The buyer and all the rates are the ones of this day, whatever the draft or the order showed.
+     * The number comes from the database, because only there no other invoice can take it.
      */
     public Result<Invoice> send(
-            LocalDate today, Buyer currentBuyer, Map<VatCategory, TaxDecision> taxes) {
+            LocalDate today,
+            Buyer currentBuyer,
+            Map<VatCategory, TaxDecision> taxes,
+            Optional<ExchangeRate> rate) {
         if (status == InvoiceStatus.SENT) {
             return Result.ok(this);
         }
@@ -125,6 +134,10 @@ public record Invoice(
         if (dueDate.isBefore(today)) {
             return Result.refused(InvoiceErrors.DUE_DATE_PASSED);
         }
+        if (currency() != Currency.PLN && rate.isEmpty()) {
+            return Result.refused(GeneralErrors.EXCHANGE_RATE_MISSING);
+        }
+        var counted = InvoiceLine.of(items(), taxes);
         return Result.ok(
                 new Invoice(
                         id,
@@ -136,7 +149,9 @@ public record Invoice(
                         today,
                         dueDate,
                         currentBuyer,
-                        InvoiceLine.of(items(), taxes),
+                        rate.orElse(null),
+                        rate.map(known -> counted.stream().map(line -> line.at(known)).toList())
+                                .orElse(counted),
                         version));
     }
 
@@ -162,6 +177,11 @@ public record Invoice(
         return status == InvoiceStatus.DRAFT
                 ? Result.ok(this)
                 : Result.refused(InvoiceErrors.NOT_DRAFT);
+    }
+
+    /** The same in all lines. */
+    public Currency currency() {
+        return lines.getFirst().item().net().currency();
     }
 
     public List<InvoiceItem> items() {
@@ -190,6 +210,7 @@ public record Invoice(
                 null,
                 dueDate,
                 null,
+                null,
                 lines,
                 version);
     }
@@ -205,6 +226,7 @@ public record Invoice(
                 issueDate,
                 dueDate,
                 buyer,
+                exchangeRate,
                 lines,
                 version);
     }
