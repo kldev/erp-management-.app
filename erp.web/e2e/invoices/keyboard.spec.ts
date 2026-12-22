@@ -42,7 +42,7 @@ test("makes invoices and takes them through every move without a mouse", async (
 		await expect(heading).toHaveText("New invoice");
 		await tabTo(page, page.getByRole("combobox", { name: "Customer" }));
 		await keyboard.type(customer.name);
-		await expect(page.getByRole("option")).toHaveCount(1);
+		await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(1);
 		await keyboard.press("Enter");
 		await tabTo(page, field("Name of line 1"));
 		await keyboard.type("Dojazd");

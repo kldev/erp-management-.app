@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from "react";
 import type { InvoiceTotalsResponse, VatSumResponse } from "#/api/generated/models";
 import { MoneyText } from "#/components/MoneyText";
 import { Section } from "#/components/Section";
@@ -9,7 +10,10 @@ export function InvoiceTotals({ totals }: { totals: InvoiceTotalsResponse }) {
 	return (
 		<Section title="VAT summary">
 			<div className="max-w-160">
-				<TotalsTable totals={totals} />
+				{/* Next to the menu the column in PLN fits only on a large screen. */}
+				<div className={totals.vatInPln ? "max-lg:hidden" : undefined}>
+					<TotalsTable totals={totals} />
+				</div>
 				<TotalsList totals={totals} />
 			</div>
 		</Section>
@@ -19,13 +23,21 @@ export function InvoiceTotals({ totals }: { totals: InvoiceTotalsResponse }) {
 const keyOf = ({ vatRate, vatCountry, taxBasis }: VatSumResponse) =>
 	`${vatRate} ${vatCountry} ${taxBasis}`;
 
-type Sums = Pick<VatSumResponse, "net" | "vat" | "gross">;
+type Sums = Pick<VatSumResponse, "net" | "vat" | "vatInPln" | "gross">;
+
+/** The VAT is due in PLN, so a sent invoice in another currency shows it in both. */
+const columnsOf = ({ net, vat, vatInPln, gross }: Sums) => [
+	{ name: "Net", value: net },
+	{ name: "VAT", value: vat },
+	...(vatInPln ? [{ name: "VAT in PLN", value: vatInPln }] : []),
+	{ name: "Gross", value: gross },
+];
 
 function TotalsTable({ totals }: { totals: InvoiceTotalsResponse }) {
 	return (
 		<Table
 			label="VAT summary"
-			head={["Rate", ...["Net", "VAT", "Gross"].map((name) => ({ name, className: "text-right" }))]}
+			head={["Rate", ...columnsOf(totals).map(({ name }) => ({ name, className: "text-right" }))]}
 		>
 			{totals.rates.map((rate) => (
 				<tr key={keyOf(rate)}>
@@ -44,8 +56,8 @@ function TotalsTable({ totals }: { totals: InvoiceTotalsResponse }) {
 }
 
 function SumCells({ sums }: { sums: Sums }) {
-	return [sums.net, sums.vat, sums.gross].map((value, index) => (
-		<td key={["net", "vat", "gross"][index]} className="text-right">
+	return columnsOf(sums).map(({ name, value }) => (
+		<td key={name} className="text-right">
 			<MoneyText value={value} />
 		</td>
 	));
@@ -54,7 +66,10 @@ function SumCells({ sums }: { sums: Sums }) {
 /** On a phone one amount under another. */
 function TotalsList({ totals }: { totals: InvoiceTotalsResponse }) {
 	return (
-		<ul aria-label="VAT summary" className="border-t border-line md:hidden">
+		<ul
+			aria-label="VAT summary"
+			className={`border-t border-line ${totals.vatInPln ? "lg:hidden" : "md:hidden"}`}
+		>
 			{totals.rates.map((rate) => (
 				<li key={keyOf(rate)} className="border-b py-2.5">
 					<SumRows name={<VatRateText value={rate.vatRate} />} sums={rate} />
@@ -67,24 +82,20 @@ function TotalsList({ totals }: { totals: InvoiceTotalsResponse }) {
 	);
 }
 
-function SumRows({ name, sums }: { name: React.ReactNode; sums: Sums }) {
+function SumRows({ name, sums }: { name: ReactNode; sums: Sums }) {
 	return (
-		<div className="grid grid-cols-[1fr_auto_auto] gap-x-3 gap-y-0.5">
-			<span className="row-span-3 font-semibold">{name}</span>
-			<span>Net</span>
-			<MoneyCell value={sums.net} />
-			<span>VAT</span>
-			<MoneyCell value={sums.vat} />
-			<span>Gross</span>
-			<MoneyCell value={sums.gross} />
+		<div className="flex justify-between gap-x-3">
+			<span className="font-semibold">{name}</span>
+			<div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5">
+				{columnsOf(sums).map(({ name, value }) => (
+					<Fragment key={name}>
+						<span>{name}</span>
+						<span className="text-right">
+							<MoneyText value={value} />
+						</span>
+					</Fragment>
+				))}
+			</div>
 		</div>
-	);
-}
-
-function MoneyCell({ value }: { value: VatSumResponse["net"] }) {
-	return (
-		<span className="text-right">
-			<MoneyText value={value} />
-		</span>
 	);
 }

@@ -3,8 +3,8 @@ import type {
 	ChangeInvoiceRequest,
 	CreateInvoiceRequest,
 	CreateOrderInvoiceRequest,
+	Currency,
 } from "#/api/generated/models";
-import { Currency } from "#/api/generated/models";
 import {
 	changeDueDateFn,
 	changeInvoiceFn,
@@ -51,12 +51,12 @@ export function invoiceQuery(id: string) {
 }
 
 /** Not among the invoices: nothing saved changes it. The lines come back with their keys. */
-export function invoicePreviewQuery(lines: CompleteLine[]) {
+export function invoicePreviewQuery(currency: Currency, lines: CompleteLine[]) {
 	return queryOptions({
-		queryKey: ["invoice-preview", lines],
+		queryKey: ["invoice-preview", currency, lines],
 		queryFn: async () => {
 			const counted = await previewInvoiceFn({
-				data: { currency: Currency.PLN, lines: lines.map(({ key, ...line }) => line) },
+				data: { currency, lines: lines.map(({ key, ...line }) => line) },
 			});
 			return {
 				...counted,

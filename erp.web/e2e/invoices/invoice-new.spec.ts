@@ -20,7 +20,9 @@ const ownName = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
 const form = (page: Page) => ({
 	heading: page.locator("h1"),
 	customer: page.getByRole("combobox", { name: "Customer" }),
-	option: page.getByRole("option"),
+	currency: page.getByRole("combobox", { name: "Currency" }),
+	// A closed list of the browser has options too.
+	option: page.getByRole("listbox").getByRole("option"),
 	due: page.getByRole("textbox", { name: "Due date" }),
 	lines: page.getByRole("list", { name: "Lines" }).getByRole("listitem"),
 	name: (line: number) => page.getByRole("textbox", { name: `Name of line ${line}` }),
@@ -79,6 +81,35 @@ test("makes an invoice for services with two VAT rates", async ({ page }) => {
 	// The way back leads to the list and not to an empty form.
 	await page.goBack();
 	await expect(heading).toHaveText("Invoices");
+});
+
+test("makes an invoice in EUR and keeps the typed prices", async ({ page }) => {
+	const customer = await addCustomer({ name: ownName("Hotel") });
+	const { heading, currency, price, lines, totals, create, save } = form(page);
+	const inEuro = /Net 900\.00 EUR\s*VAT 207\.00 EUR\s*Gross 1,107\.00 EUR/;
+	await open(page, `/invoices/new?customerId=${customer.id}`);
+	await expect(currency).toHaveValue("PLN");
+	await fillLine(page, 1, "Montaż mebli", "2", "450");
+	await expect(totals).toHaveText(/Gross 1,107\.00 PLN/);
+
+	await currency.selectOption("EUR");
+	await expect(totals).toHaveText(inEuro);
+	await expect(price(1)).toHaveValue("450");
+	await expect(lines).not.toContainText("PLN");
+	await create.click();
+	await expect(heading).toHaveText("Draft invoice");
+	const total = page.getByRole("table", { name: "VAT summary" }).locator("tbody tr").last();
+	await expect(total).toHaveText("Total900.00 EUR207.00 EUR1,107.00 EUR");
+	// The rate is the one of the day of sending.
+	await expect(page.getByText("NBP table")).toHaveCount(0);
+
+	await page.getByRole("link", { name: "Edit" }).click();
+	await expect(currency).toHaveValue("EUR");
+	await expect(totals).toHaveText(inEuro);
+	await currency.selectOption("PLN");
+	await expect(totals).toHaveText(/Gross 1,107\.00 PLN/);
+	await save.click();
+	await expect(total).toHaveText("Total900.00 PLN207.00 PLN1,107.00 PLN");
 });
 
 test("nothing is sent until all errors are corrected", async ({ page }) => {

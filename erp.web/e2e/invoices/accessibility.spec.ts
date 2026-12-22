@@ -44,6 +44,9 @@ onEachDevice((width) => {
 			await page.setViewportSize({ width: middle, height: 760 });
 			await check(page, `new invoice at ${middle}`);
 		}
+		await page.getByRole("combobox", { name: "Currency" }).selectOption("EUR");
+		await expect(page.getByRole("status").filter({ hasText: "EUR" })).toBeVisible();
+		await check(page, "new invoice in EUR");
 		await page.getByRole("button", { name: "Add line" }).click();
 		await page.getByRole("textbox", { name: "Due date" }).fill("");
 		await page.getByRole("button", { name: "Create draft" }).click();
@@ -98,6 +101,19 @@ onEachDevice((width) => {
 		await question.getByRole("button", { name: "Mark as paid" }).click();
 		await expect(page.getByRole("alert")).toContainText("in the meantime");
 		await check(page, "outdated invoice");
+
+		// In EUR the summary has one more column.
+		const inEuro = lines.map((line) => ({
+			...line,
+			unitPrice: { ...unitPrice, currency: "EUR" as const },
+		}));
+		const sent = await addInvoice({ customer, currency: "EUR", lines: inEuro, status: "sent" });
+		await page.goto(`/invoices/${sent.id}`);
+		await expect(page.getByText("NBP table")).toBeVisible();
+		for (const middle of width > 768 ? [768, 1024, 1280, width] : [width]) {
+			await page.setViewportSize({ width: middle, height: 760 });
+			await check(page, `invoice in EUR at ${middle}`);
+		}
 
 		// An order gives a discount and a code to its lines.
 		const order = await addOrder({ customer });

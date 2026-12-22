@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import { useId } from "react";
-import type { PreviewInvoiceLineResponse, VatCategory } from "#/api/generated/models";
+import type { Currency, PreviewInvoiceLineResponse, VatCategory } from "#/api/generated/models";
 import { MoneyText } from "#/components/MoneyText";
 import { Button } from "#/components/ui/button";
 import { CONTROL } from "#/components/ui/control";
@@ -10,6 +10,7 @@ import { VAT_CATEGORY_NAMES } from "#/texts/catalog";
 
 type Props = {
 	lines: TypedLine[];
+	currency: Currency;
 	/** Lines counted by the API, by their keys. */
 	counted: Map<number, PreviewInvoiceLineResponse>;
 	/** The amounts are older than what is typed. */
@@ -60,11 +61,11 @@ type LineProps = Omit<Props, "lines" | "onChange"> & {
 	onChange: (change: Partial<TypedLine>) => void;
 };
 
-function Line({ line, index, counted, outdated, onChange, onRemove, errors }: LineProps) {
+function Line({ line, index, currency, counted, outdated, onChange, onRemove, errors }: LineProps) {
 	const id = useId();
 	const count = counted.get(line.key);
 	/** An amount of what was typed before the mistake would be misleading. */
-	const complete = completeLines([line]).length > 0;
+	const complete = completeLines([line], currency).length > 0;
 	const fields = ["name", "vatCategory", "quantity", "unitPrice"] as const;
 	const errorOf = (field: (typeof fields)[number]) => errors[`lines[${index}].${field}`];
 	/** What connects a control with its label and error, and with the request. */

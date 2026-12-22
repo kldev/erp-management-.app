@@ -9,7 +9,8 @@ import { ADMIN } from "./settings";
 
 type NewInvoice = {
 	customer: { id: string };
-	/** Without lines: one service for 100.00 PLN net. */
+	currency?: CreateInvoiceRequest["currency"];
+	/** Without lines: one service for 100.00 net. */
 	lines?: CreateInvoiceRequest["lines"];
 	status?: InvoiceStatus;
 	/** By default in 14 days. */
@@ -41,20 +42,21 @@ export function dayText(day: string) {
 
 export async function addInvoice({
 	customer,
+	currency = "PLN",
 	lines,
 	status = "draft",
 	dueDate = dayFromToday(14),
 }: NewInvoice) {
 	const invoice: CreateInvoiceRequest = {
 		customerId: customer.id,
-		currency: "PLN",
+		currency,
 		dueDate,
 		lines: lines ?? [
 			{
 				name: "Assembly",
 				vatCategory: "standard",
 				quantity: 1,
-				unitPrice: { amount: "100.00", currency: "PLN" },
+				unitPrice: { amount: "100.00", currency },
 			},
 		],
 	};

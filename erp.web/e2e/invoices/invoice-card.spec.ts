@@ -4,6 +4,7 @@ import type { Role } from "../../src/api/generated/models";
 import { addPerson } from "../support/accounts";
 import { addCategory, addProduct } from "../support/catalog";
 import { addCustomer, changeCustomer } from "../support/customers";
+import { inPln, withoutExchangeRate } from "../support/exchangeRates";
 import {
 	addInvoice,
 	addOrderInvoice,
@@ -139,6 +140,64 @@ test("shows the sums of every VAT rate", async ({ page }) => {
 		/^0%1\.11 PLN0\.00 PLN1\.11 PLN$/,
 		/^Total6\.66 PLN0\.93 PLN7\.59 PLN$/,
 	]);
+});
+
+test("a sent invoice in EUR shows its rate and the VAT in PLN", async ({ page }) => {
+	const line = (vatCategory: "standard" | "reduced") =>
+		({
+			name: "Assembly",
+			vatCategory,
+			quantity: 1,
+			unitPrice: { amount: "450.00", currency: "EUR" },
+		}) as const;
+	const customer = await addCustomer({ name: "Bürobedarf Nord" });
+	const lines = [line("standard"), line("reduced")];
+	const { id } = await addInvoice({ customer, currency: "EUR", lines });
+	const { heading, send, question, vat, value } = card(page);
+	await open(page, `/invoices/${id}`);
+	await expect(vat.last()).toHaveText("Total900.00 EUR139.50 EUR1,039.50 EUR");
+	await expect(value("Exchange rate")).toHaveCount(0);
+
+	await send.click();
+	await expect(question).toContainText("Bürobedarf Nord, 1,039.50 EUR");
+	await question.getByRole("button", { name: "Send invoice" }).click();
+	await expect(heading).toHaveText(NUMBER);
+	await expect(value("Exchange rate")).toHaveText(
+		/^1 EUR = 4\.\d{4} PLN, NBP table \d{3}\/A\/NBP\/\d{4} of \d{1,2} [A-Z][a-z]{2} \d{4}$/,
+	);
+	const [, rate = ""] = /= ([\d.]+) PLN/.exec(await value("Exchange rate").innerText()) ?? [];
+	const [standard, reduced] = [inPln("103.50", rate), inPln("36.00", rate)];
+	const sum = (Number(standard) + Number(reduced)).toFixed(2);
+	await expect(vat).toHaveText([
+		`23%450.00 EUR103.50 EUR${standard} PLN553.50 EUR`,
+		`8%450.00 EUR36.00 EUR${reduced} PLN486.00 EUR`,
+		`Total900.00 EUR139.50 EUR${sum} PLN1,039.50 EUR`,
+	]);
+
+	await page.setViewportSize({ width: 360, height: 740 });
+	const rates = page.getByRole("list", { name: "VAT summary" }).getByRole("listitem");
+	await expect(rates.last()).toContainText(`VAT in PLN${sum} PLN`);
+});
+
+test("a draft in EUR waits for the rate", async ({ page }) => {
+	const customer = await addCustomer({ name: "Bürobedarf Nord" });
+	const invoice = await addInvoice({ customer, currency: "EUR" });
+	const { heading, status, send, question } = card(page);
+	await open(page, `/invoices/${invoice.id}`);
+	const bringBack = await withoutExchangeRate(page, invoice, '"send"');
+	const confirm = async () => {
+		await send.click();
+		await question.getByRole("button", { name: "Send invoice" }).click();
+	};
+
+	await confirm();
+	await expect(page.getByRole("alert")).toContainText("There is no exchange rate for today yet");
+	await expect(heading).toHaveText("Draft invoice");
+	await expect(status).toHaveText("Draft");
+	await bringBack();
+	await confirm();
+	await expect(heading).toHaveText(NUMBER);
+	await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test("a sent invoice keeps its buyer, and a draft follows the customer", async ({ page }) => {
