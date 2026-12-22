@@ -75,7 +75,7 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"supplier.tax_number_taken": "Another supplier already has this tax number.",
 	"tax.country_not_supported": "We do not deliver to this country yet.",
 	"tax.exchange_rate_missing":
-		"There is no exchange rate for today yet, so nothing can be done in EUR. Try again in a moment.",
+		"There is no exchange rate for today yet, so nothing can be done in EUR. Try again in a quarter of an hour.",
 	"tax.unknown_category": "There is no such VAT category.",
 };
 
