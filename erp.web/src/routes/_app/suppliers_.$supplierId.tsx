@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound, useParams } from "@tanstack/react-router";
 import { NotFoundPage } from "#/components/NotFoundPage";
+import { latestPurchasesQuery } from "#/features/purchases/purchaseQueries";
 import { loadPage } from "#/features/shell/loadPage";
 import { SupplierPage } from "#/features/suppliers/SupplierPage";
 import { supplierIdSchema } from "#/features/suppliers/schemas";
@@ -21,7 +22,13 @@ export const Route = createFileRoute("/_app/suppliers_/$supplierId")({
 	},
 	loader: ({ context: { queryClient }, params }) =>
 		loadPage(queryClient, "suppliers.manage", () =>
-			queryClient.query(supplierQuery(params.supplierId)),
+			Promise.all([
+				queryClient.query(supplierQuery(params.supplierId)),
+				// The section of the purchases shows its error itself.
+				loadPage(queryClient, "purchases.read", () =>
+					queryClient.query(latestPurchasesQuery(params.supplierId)),
+				),
+			]),
 		),
 	notFoundComponent: NotFoundPage,
 	component: SupplierRoute,

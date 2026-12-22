@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { check, onEachDevice } from "../support/accessibility";
+import { addCategory, addProduct } from "../support/catalog";
+import { addPurchase } from "../support/purchases";
 import { SignInScreen } from "../support/SignInScreen";
 import { ADMIN } from "../support/settings";
 import { addSupplier, changeSupplierPhone } from "../support/suppliers";
@@ -38,6 +40,11 @@ onEachDevice((width) => {
 			name: `Biuro ${"long-".repeat(30)}`,
 			email: `${"a".repeat(200)}@example.com`,
 		});
+		const category = await addCategory({ name: `Lamps ${randomUUID()}` });
+		const product = await addProduct({ name: "Lamp", category });
+		const unitCost = { amount: "99999.99", currency: "PLN" } as const;
+		await addPurchase({ supplier, lines: [{ productId: product.id, quantity: 1000, unitCost }] });
+		await addPurchase({ supplier, status: "cancelled" });
 		await page.goto(`/suppliers/${supplier.id}`);
 		await new SignInScreen(page).signIn(ADMIN);
 		const deactivate = page.getByRole("button", { name: "Deactivate supplier" });

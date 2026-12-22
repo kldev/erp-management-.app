@@ -11,6 +11,7 @@ import { Table } from "#/components/Table";
 import { Button } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
 import { movementsQuery } from "#/features/inventory/inventoryQueries";
+import { PurchaseLink } from "#/features/purchases/PurchaseLink";
 import { MOVEMENT_TYPE_NAMES } from "#/texts/inventory";
 
 type Props = {
@@ -119,11 +120,14 @@ function MovementCards({ movements }: RowsProps) {
 
 /** An adjustment has a reason, and every other movement has a document. */
 function Cause({ movement: { document, reason } }: { movement: StockMovementResponse }) {
-	const canOpen = useCan("orders.read");
+	const canOpenOrders = useCan("orders.read");
 	if (!document) {
 		return reason;
 	}
-	return canOpen && document.type === "order" ? (
+	if (document.type === "purchase_order") {
+		return <PurchaseLink id={document.id} number={document.number} />;
+	}
+	return canOpenOrders ? (
 		<OrderLink id={document.id} number={document.number} />
 	) : (
 		<span className="whitespace-nowrap">{document.number}</span>
