@@ -1,0 +1,12 @@
+# Only what the build needs.
+*
+!package.json
+!yarn.lock
+!.yarnrc.yml
+!tsconfig.json
+!vite.config.ts
+# Tailwind looks for class names in everything that is not ignored by it, also in what was just built.
+!.gitignore
+!src
+**/*.test.ts
+**/*.test.tsx
