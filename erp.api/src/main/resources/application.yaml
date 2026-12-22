@@ -19,6 +19,8 @@ spring:
 erp:
   # Address of the pages that may send changes to the API.
   public-origin: ${ERP_PUBLIC_ORIGIN:http://localhost:3000}
+  # The rest gets 503 at once. All of these fit into the memory and wait for the database for a moment only.
+  requests-at-once: ${ERP_REQUESTS_AT_ONCE:200}
   # Used only when there are no accounts yet. The defaults are for local work only.
   first-administrator:
     email: ${ERP_ADMIN_EMAIL:admin@local.io}
