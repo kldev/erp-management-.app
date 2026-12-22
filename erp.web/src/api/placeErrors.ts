@@ -29,10 +29,10 @@ export function placeErrors<Field extends string>(
 	if (place && error.code) {
 		errors.push({ field: place, code: error.code });
 	}
-	const placed = errors.filter(({ field, code }) => {
+	const placed = errors.filter(({ field, code, limit }) => {
 		const known = fields.find((name) => name === field);
 		if (known) {
-			texts[known] ??= options.texts?.[code] ?? refusalText(code);
+			texts[known] ??= options.texts?.[code] ?? refusalText(code, limit);
 		}
 		return known;
 	});

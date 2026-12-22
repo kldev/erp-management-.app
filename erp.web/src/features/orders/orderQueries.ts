@@ -1,7 +1,14 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { CreateOrderRequest, MoneyBody, OrderLineRequest } from "#/api/generated/models";
 import { PRODUCTS_KEY } from "#/features/catalog/catalogQueries";
 import { MOVEMENTS_KEY } from "#/features/inventory/inventoryQueries";
-import { getOrderFn, listOrdersFn, moveOrderFn } from "#/features/orders/orders.functions";
+import {
+	createOrderFn,
+	getOrderFn,
+	listOrdersFn,
+	moveOrderFn,
+	previewOrderFn,
+} from "#/features/orders/orders.functions";
 import type { OrderFilters, OrderMove } from "#/features/orders/schemas";
 
 const ORDERS_KEY = ["orders"];
@@ -22,6 +29,45 @@ export function orderQuery(id: string) {
 		queryKey: [...ORDERS_KEY, "one", id],
 		queryFn: () => getOrderFn({ data: id }),
 		staleTime: 5_000,
+	});
+}
+
+/** Not among the orders: it depends on the catalog and the stock. */
+export function orderPreviewQuery(lines: OrderLineRequest[]) {
+	return queryOptions({
+		queryKey: ["order-preview", lines],
+		queryFn: () => previewOrderFn({ data: { lines } }),
+		enabled: lines.length > 0,
+		// The amounts stay in place until the next ones come.
+		placeholderData: keepPreviousData,
+		staleTime: 5_000,
+	});
+}
+
+/** What the page of a new order says once, right after it was saved. */
+export type CreatedOrder = {
+	number: string;
+	netTotal: MoneyBody;
+	/** The total that the person saw and agreed to. */
+	expected: MoneyBody;
+};
+
+/** Kept in memory, so the message is gone after a reload. */
+export const createdOrderKey = (id: string) => ["created-order", id];
+
+export function useCreateOrder() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: ({ key, order }: { key: string; order: CreateOrderRequest; expected: MoneyBody }) =>
+			createOrderFn({ data: { key, order } }),
+		onSuccess: ({ id, number, netTotal }, { expected }) => {
+			const created: CreatedOrder = { number, netTotal, expected };
+			queryClient.setQueryData(createdOrderKey(id), created);
+			// Not awaited: the person goes to the page of the order at once.
+			for (const queryKey of [ORDERS_KEY, PRODUCTS_KEY, MOVEMENTS_KEY]) {
+				queryClient.invalidateQueries({ queryKey });
+			}
+		},
 	});
 }
 

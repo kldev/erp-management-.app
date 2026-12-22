@@ -14,6 +14,7 @@ export function CustomerChoice(props: Props) {
 	return (
 		<SearchChoice
 			{...props}
+			name="customerId"
 			label="Customer"
 			placeholder="Name, e-mail or tax number"
 			maxLength={SEARCH_LENGTH}

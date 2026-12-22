@@ -19,6 +19,27 @@ test("puts a text at each field and nothing above the form", () => {
 	});
 });
 
+test("says how many pieces are left at the line that asks for more", () => {
+	const lines = ["lines[0].quantity", "lines[1].quantity", "lines[2].quantity"] as const;
+	const error = new ApiError(409, {
+		status: 409,
+		code: "stock.not_enough",
+		errors: [
+			{ field: "lines[1].quantity", code: "stock.not_enough", limit: 1200 },
+			{ field: "lines[2].quantity", code: "stock.not_enough", limit: 0 },
+		],
+	});
+
+	expect(placeErrors(error, lines)).toEqual({
+		texts: {
+			"lines[1].quantity": "Only 1,200 in stock.",
+			"lines[2].quantity": "Out of stock.",
+		},
+		first: "lines[1].quantity",
+		rest: null,
+	});
+});
+
 test("an error of an unknown field stays above the form", () => {
 	const error = refusal(
 		{ field: "email", code: "general.required" },

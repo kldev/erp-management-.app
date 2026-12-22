@@ -11,6 +11,7 @@ import { OrderStatusMark } from "#/components/OrderStatusMark";
 import { Page } from "#/components/Page";
 import { Section } from "#/components/Section";
 import { useCan } from "#/features/auth/authQueries";
+import { CreatedNotice } from "#/features/orders/CreatedNotice";
 import { OrderActions } from "#/features/orders/OrderActions";
 import { OrderLines } from "#/features/orders/OrderLines";
 import { orderQuery } from "#/features/orders/orderQueries";
@@ -29,6 +30,7 @@ export function OrderPage({ id }: { id: string }) {
 			title={order.data?.number ?? "Order"}
 			beside={order.data && <OrderStatusMark status={order.data.status} />}
 		>
+			<CreatedNotice id={id} />
 			<DataState query={order}>
 				{(current) => (
 					<div className="grid max-w-268 gap-8">

@@ -1,14 +1,17 @@
 import { Combobox } from "@base-ui/react/combobox";
 import { type QueryKey, useQuery } from "@tanstack/react-query";
 import { ChevronDown, LoaderCircle } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Field, type FieldTexts } from "#/components/Field";
 import { CONTROL } from "#/components/ui/control";
+import { usePaused } from "#/components/usePaused";
 import { errorText } from "#/texts/refusals";
 
 type Found<T> = { items: T[]; hasMore: boolean };
 
 type Props<T extends { id: string }> = FieldTexts & {
+	/** The name of the field in the request, by which a form finds it. */
+	name: string;
 	/** What a person may look for, e.g. "Name or tax number". */
 	placeholder: string;
 	/** Always null when each choice is only added somewhere, and then the field is empty again. */
@@ -24,6 +27,7 @@ type Props<T extends { id: string }> = FieldTexts & {
 
 /** A choice from more things than a select can hold. The server looks for them while the person types. */
 export function SearchChoice<T extends { id: string }>({
+	name,
 	placeholder,
 	value,
 	onChoose,
@@ -77,6 +81,7 @@ export function SearchChoice<T extends { id: string }>({
 					<div className="relative w-full">
 						<Combobox.Input
 							{...control}
+							name={name}
 							placeholder={placeholder}
 							onKeyDown={(event) => {
 								// Pressed before there is anything to choose, it would drop the text or send the form.
@@ -100,6 +105,8 @@ export function SearchChoice<T extends { id: string }>({
 			<Combobox.Portal>
 				<Combobox.Positioner sideOffset={4} className="z-10">
 					<Combobox.Popup
+						// The field has the focus all the time. After a choice the page may move it on.
+						finalFocus={false}
 						aria-busy={searching}
 						className="max-h-[min(var(--available-height),22rem)] w-(--anchor-width) overflow-y-auto overscroll-contain rounded-lg border bg-card py-1 shadow-dialog outline-none"
 					>
@@ -140,14 +147,4 @@ function statusOf(error: unknown, found: Found<unknown> | undefined) {
 		return <p>Nothing found.</p>;
 	}
 	return found?.hasMore && <p>These are the first ones. Type more to find others.</p>;
-}
-
-/** The text after a short pause in typing. */
-function usePaused(text: string) {
-	const [paused, setPaused] = useState(text);
-	useEffect(() => {
-		const pause = setTimeout(() => setPaused(text), 250);
-		return () => clearTimeout(pause);
-	}, [text]);
-	return paused;
 }
