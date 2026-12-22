@@ -5,9 +5,9 @@ import erp.invoicing.domain.InvoiceLine;
 import erp.invoicing.domain.InvoiceTotals;
 import erp.shared.application.Today;
 import erp.shared.domain.Checks;
-import erp.shared.domain.CountryCode;
 import erp.shared.domain.Currency;
 import erp.shared.domain.Result;
+import erp.shared.domain.TaxedSale;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -32,7 +32,7 @@ public class PreviewInvoice {
         if (checks.failed()) {
             return checks.refused();
         }
-        var lines = InvoiceLine.of(items, taxes.of(today.date(), CountryCode.POLAND, items));
+        var lines = InvoiceLine.of(items, taxes.of(today.date(), TaxedSale.inPoland(), items));
         return Result.ok(new Preview(lines, InvoiceTotals.of(lines)));
     }
 }

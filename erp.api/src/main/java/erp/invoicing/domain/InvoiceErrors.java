@@ -1,5 +1,6 @@
 package erp.invoicing.domain;
 
+import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Refusal;
 import erp.shared.domain.RefusalKind;
 
@@ -13,6 +14,12 @@ public final class InvoiceErrors {
     public static final Refusal NOT_SENT = conflict("not_sent");
     public static final Refusal ALREADY_PAID = conflict("already_paid");
     public static final Refusal CUSTOMER_INACTIVE = conflict("customer_inactive");
+
+    public static final Refusal VAT_NUMBER_NOT_CHECKED = conflict("vat_number_not_checked");
+
+    /** The customer has become a person since the goods were ordered for another EU country. */
+    public static final Refusal COUNTRY_NOT_SUPPORTED =
+            Refusal.of(GeneralErrors.COUNTRY_NOT_SUPPORTED, RefusalKind.CONFLICT);
 
     public static final String NO_LINES = "invoice.no_lines";
 

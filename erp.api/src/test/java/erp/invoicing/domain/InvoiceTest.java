@@ -1,5 +1,8 @@
 package erp.invoicing.domain;
 
+import static erp.shared.domain.VatNumberStatus.INVALID;
+import static erp.shared.domain.VatNumberStatus.NOT_CHECKED;
+import static erp.shared.domain.VatNumberStatus.VALID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import erp.shared.domain.Address;
@@ -14,7 +17,9 @@ import erp.shared.domain.Result;
 import erp.shared.domain.TaxBasis;
 import erp.shared.domain.TaxDecision;
 import erp.shared.domain.TaxNumber;
+import erp.shared.domain.TaxedSale;
 import erp.shared.domain.VatCategory;
+import erp.shared.domain.VatNumberStatus;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
@@ -192,7 +197,14 @@ class InvoiceTest {
     void sendingKeepsTheBuyerAndTheRatesOfTheDay() {
         var invoice = ok(fromOrder(order(false), false));
 
-        var sent = ok(invoice.send(TODAY, BUYER, Map.of(VatCategory.STANDARD, tax("24")), NO_RATE));
+        var sent =
+                ok(
+                        invoice.send(
+                                TODAY,
+                                BUYER,
+                                TaxedSale.inPoland(),
+                                Map.of(VatCategory.STANDARD, tax("24")),
+                                NO_RATE));
 
         assertThat(sent.status()).isEqualTo(InvoiceStatus.SENT);
         assertThat(sent.issueDate()).isEqualTo(TODAY);
@@ -212,11 +224,12 @@ class InvoiceTest {
 
         assertThat(invoice.totals().vatInPln()).isNull();
         assertRefused(
-                invoice.send(TODAY, BUYER, TAXES, NO_RATE), GeneralErrors.EXCHANGE_RATE_MISSING);
+                invoice.send(TODAY, BUYER, TaxedSale.inPoland(), TAXES, NO_RATE),
+                GeneralErrors.EXCHANGE_RATE_MISSING);
         assertRefused(
-                invoice.send(DUE.plusDays(1), BUYER, TAXES, NO_RATE),
+                invoice.send(DUE.plusDays(1), BUYER, TaxedSale.inPoland(), TAXES, NO_RATE),
                 InvoiceErrors.DUE_DATE_PASSED);
-        var sent = ok(invoice.send(TODAY, BUYER, TAXES, Optional.of(rate)));
+        var sent = ok(invoice.send(TODAY, BUYER, TaxedSale.inPoland(), TAXES, Optional.of(rate)));
 
         assertThat(sent.exchangeRate()).isEqualTo(rate);
         assertThat(sent.items()).isEqualTo(invoice.items());
@@ -229,9 +242,9 @@ class InvoiceTest {
     void theDueDateMayBeTodayButNotEarlier() {
         var invoice = invoice(InvoiceStatus.DRAFT);
 
-        ok(invoice.send(DUE, BUYER, TAXES, NO_RATE));
+        ok(invoice.send(DUE, BUYER, TaxedSale.inPoland(), TAXES, NO_RATE));
         assertRefused(
-                invoice.send(DUE.plusDays(1), BUYER, TAXES, NO_RATE),
+                invoice.send(DUE.plusDays(1), BUYER, TaxedSale.inPoland(), TAXES, NO_RATE),
                 InvoiceErrors.DUE_DATE_PASSED);
     }
 
@@ -260,6 +273,7 @@ class InvoiceTest {
                             invoice.send(
                                     from == InvoiceStatus.DRAFT ? TODAY : DUE.plusYears(1),
                                     BUYER,
+                                    TaxedSale.inPoland(),
                                     Map.of(VatCategory.STANDARD, tax("50")),
                                     NO_RATE);
                     case PAID -> invoice.pay();
@@ -284,8 +298,47 @@ class InvoiceTest {
         }
     }
 
+    /** What the person can put right comes first, and the exchange rate last. */
+    @Test
+    void anInvoiceWaitsForTheCheckOfTheVatNumber() {
+        var invoice = ok(fromOrder(order(false), false));
+
+        assertRefused(
+                invoice.send(DUE.plusDays(1), BUYER, toBerlin(NOT_CHECKED), TAXES, NO_RATE),
+                InvoiceErrors.DUE_DATE_PASSED);
+        assertRefused(
+                invoice.send(TODAY, BUYER, toBerlin(NOT_CHECKED), TAXES, NO_RATE),
+                InvoiceErrors.VAT_NUMBER_NOT_CHECKED);
+        // Also a negative result is enough: then the VAT is Polish.
+        ok(invoice.send(TODAY, BUYER, toBerlin(INVALID), TAXES, NO_RATE));
+        var sent = ok(invoice.send(TODAY, BUYER, toBerlin(VALID), TAXES, NO_RATE));
+        assertThat(ok(sent.send(DUE.plusDays(1), BUYER, toBerlin(NOT_CHECKED), TAXES, NO_RATE)))
+                .isEqualTo(sent);
+    }
+
+    /** A company may be changed to a person after the goods were ordered. */
+    @Test
+    void aPersonAbroadGetsNoInvoice() {
+        var sale = new TaxedSale(new CountryCode("DE"), CustomerKind.PERSON, null, NOT_CHECKED);
+
+        assertRefused(
+                Invoice.fromOrder(ID, order(false), false, DUE, sale, Map.of()),
+                InvoiceErrors.COUNTRY_NOT_SUPPORTED);
+        var invoice = ok(fromOrder(order(false), false));
+        assertRefused(
+                invoice.send(TODAY, BUYER, sale, Map.of(), NO_RATE),
+                InvoiceErrors.COUNTRY_NOT_SUPPORTED);
+        var sent = ok(invoice.send(TODAY, BUYER, TaxedSale.inPoland(), TAXES, NO_RATE));
+        assertThat(ok(sent.send(TODAY, BUYER, sale, Map.of(), NO_RATE))).isEqualTo(sent);
+    }
+
+    private static TaxedSale toBerlin(VatNumberStatus status) {
+        var germany = new CountryCode("DE");
+        return new TaxedSale(germany, CustomerKind.COMPANY, germany, status);
+    }
+
     private static Result<Invoice> fromOrder(OrderToInvoice order, boolean alreadyInvoiced) {
-        return Invoice.fromOrder(ID, order, alreadyInvoiced, DUE, TAXES);
+        return Invoice.fromOrder(ID, order, alreadyInvoiced, DUE, TaxedSale.inPoland(), TAXES);
     }
 
     private static OrderToInvoice order(boolean cancelled) {

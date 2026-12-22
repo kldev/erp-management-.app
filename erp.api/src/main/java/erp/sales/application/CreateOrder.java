@@ -78,6 +78,7 @@ public class CreateOrder {
             }
         }
         var customer = findCustomer(checks, draft.customerId());
+        customer.ifPresent(known -> draft.delivery().checkCustomer(checks, known.details().kind()));
         var products = orderProducts.find(checks, draft.lines());
         if (checks.failed()) {
             return checks.refused();

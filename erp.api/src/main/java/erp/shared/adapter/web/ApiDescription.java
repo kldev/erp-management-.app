@@ -46,6 +46,7 @@ public class ApiDescription {
                     "RefusalCode",
                     refusalCodes.stream()
                             .flatMap(codes -> codes.values().stream())
+                            .distinct()
                             .sorted()
                             .toList());
             api.getComponents().addSchemas("Problem", problem());

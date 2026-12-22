@@ -32,7 +32,9 @@ class CreateOrderController {
             @Schema(description = "Currency of the whole order. Prices in EUR are converted")
                     String currency,
             @Schema(description = "The customer takes the goods from the warehouse") Boolean pickup,
-            @Schema(description = "Address in Poland. Not read for a pickup")
+            @Schema(
+                            description =
+                                    "Address in Poland, or for a company in any EU country. Not read for a pickup")
                     AddressBody deliveryAddress,
             @Schema(description = "From 1 to 100 lines") List<OrderLineRequest> lines) {
 

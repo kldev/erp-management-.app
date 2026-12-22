@@ -47,6 +47,7 @@ export const RefusalCode = {
   invoicenot_sent: 'invoice.not_sent',
   invoiceorder_already_invoiced: 'invoice.order_already_invoiced',
   invoiceorder_cancelled: 'invoice.order_cancelled',
+  invoicevat_number_not_checked: 'invoice.vat_number_not_checked',
   ordercustomer_inactive: 'order.customer_inactive',
   orderduplicate_product: 'order.duplicate_product',
   orderhas_active_invoice: 'order.has_active_invoice',

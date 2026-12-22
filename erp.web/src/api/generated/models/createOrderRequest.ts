@@ -13,7 +13,7 @@ export interface CreateOrderRequest {
   currency: Currency;
   /** Active customer */
   customerId: string;
-  /** Address in Poland. Not read for a pickup */
+  /** Address in Poland, or for a company in any EU country. Not read for a pickup */
   deliveryAddress: AddressBody | null;
   /** From 1 to 100 lines */
   lines: OrderLineRequest[];

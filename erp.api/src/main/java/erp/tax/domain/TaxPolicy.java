@@ -1,7 +1,6 @@
 package erp.tax.domain;
 
 import erp.shared.domain.CountryCode;
-import erp.shared.domain.CustomerKind;
 import erp.shared.domain.TaxBasis;
 import erp.shared.domain.TaxDecision;
 import erp.shared.domain.TaxedSale;
@@ -28,7 +27,7 @@ public record TaxPolicy(List<VatRate> rates) {
      */
     public TaxDecision decide(LocalDate date, TaxedSale sale, VatCategory category) {
         // Such orders are refused much earlier, so this would be a bug.
-        if (!hasRules(sale)) {
+        if (!sale.hasRules()) {
             throw new IllegalArgumentException("No VAT rules for " + sale);
         }
         if (sale.needsVatNumber() && sale.vatNumber() == VatNumberStatus.VALID) {
@@ -38,11 +37,6 @@ public record TaxPolicy(List<VatRate> rates) {
                 rate(date, CountryCode.POLAND, category).rate(),
                 CountryCode.POLAND,
                 TaxBasis.DOMESTIC);
-    }
-
-    private static boolean hasRules(TaxedSale sale) {
-        return sale.deliveryCountry().equals(CountryCode.POLAND)
-                || (sale.deliveryCountry().isInEu() && sale.buyer() == CustomerKind.COMPANY);
     }
 
     private VatRate rate(LocalDate date, CountryCode country, VatCategory category) {

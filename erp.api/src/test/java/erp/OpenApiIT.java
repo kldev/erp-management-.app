@@ -52,6 +52,8 @@ class OpenApiIT extends ApiSupport {
                                 .stream()
                                 .filter(type -> type.getSimpleName().endsWith("Errors"))
                                 .flatMap(type -> RefusalCodes.of(type.reflect()).values().stream())
+                                // The same code may refuse a field and a whole operation.
+                                .distinct()
                                 .toList();
 
         var described =

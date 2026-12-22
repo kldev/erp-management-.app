@@ -4,6 +4,7 @@ import erp.invoicing.domain.DueDate;
 import erp.invoicing.domain.Invoice;
 import erp.invoicing.domain.InvoiceItem;
 import erp.invoicing.domain.OrderToInvoice;
+import erp.sales.Buyers;
 import erp.sales.InvoicedOrders;
 import erp.sales.InvoicedOrders.InvoicedOrder;
 import erp.shared.application.Today;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Service;
 public class CreateOrderInvoice {
 
     private final InvoicedOrders orders;
+    private final Buyers buyers;
     private final Invoices invoices;
     private final InvoiceTaxes taxes;
     private final Today today;
@@ -29,11 +31,13 @@ public class CreateOrderInvoice {
 
     CreateOrderInvoice(
             InvoicedOrders orders,
+            Buyers buyers,
             Invoices invoices,
             InvoiceTaxes taxes,
             Today today,
             WriteSession writeSession) {
         this.orders = orders;
+        this.buyers = buyers;
         this.invoices = invoices;
         this.taxes = taxes;
         this.today = today;
@@ -50,13 +54,16 @@ public class CreateOrderInvoice {
         }
         var order = found.orElseThrow();
         var toInvoice = toDomain(order);
+        var customer = buyers.find(order.customerId()).orElseThrow();
+        var sale = InvoiceTaxes.saleTo(order.deliveryCountry(), customer);
         var decided =
                 Invoice.fromOrder(
                         Uuid7.create(),
                         toInvoice,
                         invoices.hasActiveFor(orderId),
                         dueDate,
-                        taxes.of(today.date(), order.deliveryCountry(), toInvoice.items()));
+                        sale,
+                        taxes.of(today.date(), sale, toInvoice.items()));
         return switch (decided) {
             case Result.Refused<Invoice>(var refusal) -> Result.refused(refusal);
             case Result.Ok<Invoice>(var invoice) -> {

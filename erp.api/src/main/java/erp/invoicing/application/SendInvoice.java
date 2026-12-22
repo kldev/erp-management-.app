@@ -74,10 +74,12 @@ public class SendInvoice {
     private Result<Invoice> decide(Invoice invoice) {
         var day = today.date();
         var customer = buyers.find(invoice.customerId()).orElseThrow();
+        var sale = InvoiceTaxes.saleTo(invoice.deliveryCountry(), customer);
         return invoice.send(
                 day,
                 toBuyer(customer),
-                taxes.of(day, invoice.deliveryCountry(), invoice.items()),
+                sale,
+                taxes.of(day, sale, invoice.items()),
                 exchangeRates.forDocumentsOf(day, invoice.currency()));
     }
 

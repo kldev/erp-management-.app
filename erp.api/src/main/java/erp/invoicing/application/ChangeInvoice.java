@@ -5,6 +5,7 @@ import erp.shared.application.AggregateChange;
 import erp.shared.application.Today;
 import erp.shared.domain.Checks;
 import erp.shared.domain.Result;
+import erp.shared.domain.TaxedSale;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -43,7 +44,7 @@ public class ChangeInvoice {
                         invoice.change(
                                 draft,
                                 customer.orElseThrow().active(),
-                                taxes.of(today.date(), invoice.deliveryCountry(), draft.items())),
+                                taxes.of(today.date(), TaxedSale.inPoland(), draft.items())),
                 invoice -> invoices.saveDraft(invoice, version));
     }
 }
