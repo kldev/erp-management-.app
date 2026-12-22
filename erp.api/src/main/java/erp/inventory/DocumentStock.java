@@ -1,8 +1,10 @@
 package erp.inventory;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -11,8 +13,23 @@ import java.util.UUID;
  */
 public interface DocumentStock {
 
+    /** The database has the same list in a constraint. */
     enum DocumentType {
-        ORDER
+        ORDER("order");
+
+        private final String code;
+
+        DocumentType(String code) {
+            this.code = code;
+        }
+
+        public String code() {
+            return code;
+        }
+
+        public static Optional<DocumentType> of(String code) {
+            return Arrays.stream(values()).filter(type -> type.code.equals(code)).findFirst();
+        }
     }
 
     /** The document that causes the movement. */

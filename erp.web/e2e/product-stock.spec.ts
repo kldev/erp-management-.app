@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { addPerson } from "./accounts";
 import { addCategory, addProduct, adjustStock } from "./catalog";
+import { addCustomer } from "./customers";
+import { addOrder } from "./orders";
 import { SignInScreen } from "./SignInScreen";
 
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
@@ -12,9 +14,9 @@ async function addLamp(stock?: number) {
 	return addProduct({ name: "Lampa", category, stock });
 }
 
-async function open(page: Page, address: string) {
+async function open(page: Page, address: string, role: "sales" | "warehouse" = "sales") {
 	await page.goto(address);
-	await new SignInScreen(page).signIn(await addPerson("sales"));
+	await new SignInScreen(page).signIn(await addPerson(role));
 	await expect(section(page, "Movements")).toBeVisible();
 }
 
@@ -85,4 +87,25 @@ test("on a phone each movement is a card", async ({ page }) => {
 	for (const text of ["Adjustment", "+5", "Stock after: 5", "Opening stock", "Administrator"]) {
 		await expect(card).toContainText(text);
 	}
+});
+
+test("a movement leads to its order, but only a person who may see it", async ({ page }) => {
+	const lamp = await addLamp(10);
+	const { id, number } = await addOrder({
+		customer: await addCustomer({ name: "Biuro" }),
+		lines: [{ productId: lamp.id, quantity: 3, discount: "" }],
+		status: "cancelled",
+	});
+	await open(page, `/products/${lamp.id}`, "warehouse");
+	await expect(rows(page)).toHaveCount(3);
+	await expect(rows(page).nth(0)).toContainText(number);
+	await expect(rows(page).nth(1)).toContainText(number);
+	await expect(rows(page).nth(2)).toContainText("Opening stock");
+	await expect(rows(page).getByRole("link")).toHaveCount(0);
+
+	await page.context().clearCookies();
+	await open(page, `/products/${lamp.id}`);
+	await rows(page).nth(1).getByRole("link", { name: number }).click();
+	await expect(page).toHaveURL(`/orders/${id}`);
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(number);
 });

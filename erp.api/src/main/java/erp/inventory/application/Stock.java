@@ -1,5 +1,6 @@
 package erp.inventory.application;
 
+import erp.inventory.DocumentStock.Document;
 import erp.inventory.domain.MovementType;
 import erp.inventory.domain.StockAdjustment;
 import erp.shared.application.Chunk;
@@ -9,7 +10,7 @@ import java.util.UUID;
 /** Port. Methods that change data need an open write session. */
 public interface Stock {
 
-    /** The reason is null unless it is an adjustment. */
+    /** An adjustment has a reason, every other movement has a document. The other one is null. */
     record Movement(
             UUID id,
             MovementType type,
@@ -17,7 +18,8 @@ public interface Stock {
             int quantityAfter,
             String reason,
             Instant createdAt,
-            String createdByName) {}
+            String createdByName,
+            Document document) {}
 
     boolean hasProduct(UUID productId);
 

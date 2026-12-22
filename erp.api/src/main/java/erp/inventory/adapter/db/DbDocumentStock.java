@@ -73,18 +73,12 @@ class DbDocumentStock implements DocumentStock {
     private void move(String call, Document document, List<Line> lines) {
         db.sql(call)
                 .params(
-                        code(document.type()),
+                        document.type().code(),
                         document.id(),
                         document.number(),
                         lines.stream().map(_ -> Uuid7.create()).toArray(UUID[]::new),
                         lines.stream().map(Line::productId).toArray(UUID[]::new),
                         lines.stream().map(Line::quantity).toArray(Integer[]::new))
                 .update();
-    }
-
-    private static String code(DocumentType type) {
-        return switch (type) {
-            case ORDER -> "order";
-        };
     }
 }

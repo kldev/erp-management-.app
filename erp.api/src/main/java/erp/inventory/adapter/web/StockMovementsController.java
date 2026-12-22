@@ -1,5 +1,6 @@
 package erp.inventory.adapter.web;
 
+import erp.inventory.DocumentStock.Document;
 import erp.inventory.application.Stock;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
@@ -37,7 +38,9 @@ class StockMovementsController {
                             nullable = true)
                     String reason,
             @Schema(description = "When it happened") Instant createdAt,
-            @Schema(description = "Name of the person who did it") String createdByName) {
+            @Schema(description = "Name of the person who did it") String createdByName,
+            @Schema(description = "What moved the goods. Null for an adjustment")
+                    MovementDocumentResponse document) {
 
         static StockMovementResponse of(Stock.Movement movement) {
             return new StockMovementResponse(
@@ -47,7 +50,22 @@ class StockMovementsController {
                     movement.quantityAfter(),
                     movement.reason(),
                     movement.createdAt(),
-                    movement.createdByName());
+                    movement.createdByName(),
+                    MovementDocumentResponse.of(movement.document()));
+        }
+    }
+
+    /** Only what anybody who sees the movement may know about the document. */
+    record MovementDocumentResponse(
+            @Schema(description = "Kind of the document") String type,
+            @Schema(description = "Identifier of the document") UUID id,
+            @Schema(description = "Number for people") String number) {
+
+        static MovementDocumentResponse of(Document document) {
+            return document == null
+                    ? null
+                    : new MovementDocumentResponse(
+                            document.type().code(), document.id(), document.number());
         }
     }
 

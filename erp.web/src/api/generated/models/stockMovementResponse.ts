@@ -4,6 +4,7 @@
  * ERP
  * OpenAPI spec version: 1
  */
+import type { MovementDocumentResponse } from './movementDocumentResponse.ts';
 import type { MovementType } from './movementType.ts';
 
 export interface StockMovementResponse {
@@ -13,6 +14,8 @@ export interface StockMovementResponse {
   createdAt: string;
   /** Name of the person who did it */
   createdByName: string;
+  /** What moved the goods. Null for an adjustment */
+  document: MovementDocumentResponse | null;
   /** Identifier */
   id: string;
   /** Stock after the movement */

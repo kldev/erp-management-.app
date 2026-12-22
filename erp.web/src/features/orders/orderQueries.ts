@@ -5,6 +5,7 @@ import { MOVEMENTS_KEY } from "#/features/inventory/inventoryQueries";
 import {
 	createOrderFn,
 	getOrderFn,
+	listLatestOrdersFn,
 	listOrdersFn,
 	moveOrderFn,
 	previewOrderFn,
@@ -20,6 +21,14 @@ export function ordersQuery(filters: OrderFilters) {
 		// The rows stay in place until the next ones come.
 		placeholderData: keepPreviousData,
 		// The browser does not ask again for what has just come with the page.
+		staleTime: 5_000,
+	});
+}
+
+export function latestOrdersQuery(customerId: string) {
+	return queryOptions({
+		queryKey: [...ORDERS_KEY, "latest", customerId],
+		queryFn: () => listLatestOrdersFn({ data: customerId }),
 		staleTime: 5_000,
 	});
 }

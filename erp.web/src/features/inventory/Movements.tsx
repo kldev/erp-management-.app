@@ -4,10 +4,12 @@ import { ChangeText } from "#/components/ChangeText";
 import { DataState } from "#/components/DataState";
 import { DateTimeText } from "#/components/DateTimeText";
 import { groupThousands } from "#/components/MoneyText";
+import { OrderLink } from "#/components/OrderLink";
 import { Paging } from "#/components/Paging";
 import { Section } from "#/components/Section";
 import { Table } from "#/components/Table";
 import { Button } from "#/components/ui/button";
+import { useCan } from "#/features/auth/authQueries";
 import { movementsQuery } from "#/features/inventory/inventoryQueries";
 import { MOVEMENT_TYPE_NAMES } from "#/texts/inventory";
 
@@ -61,7 +63,7 @@ const COLUMNS = [
 	"Type",
 	{ name: "Change", className: "text-right" },
 	{ name: "Stock after", className: "text-right whitespace-nowrap" },
-	"Reason",
+	"Document or reason",
 	"Person",
 ];
 
@@ -78,7 +80,9 @@ function MovementTable({ movements }: RowsProps) {
 						<ChangeText change={movement.change} />
 					</td>
 					<td className="text-right">{groupThousands(String(movement.quantityAfter))}</td>
-					<td className="w-full wrap-anywhere">{movement.reason ?? "–"}</td>
+					<td className="w-full wrap-anywhere">
+						<Cause movement={movement} />
+					</td>
 					<td className="max-w-40 truncate" title={movement.createdByName}>
 						{movement.createdByName}
 					</td>
@@ -103,10 +107,25 @@ function MovementCards({ movements }: RowsProps) {
 						<DateTimeText value={movement.createdAt} />
 						<span>Stock after: {groupThousands(String(movement.quantityAfter))}</span>
 					</div>
-					{movement.reason && <p className="wrap-anywhere">{movement.reason}</p>}
+					<p className="wrap-anywhere">
+						<Cause movement={movement} />
+					</p>
 					<p className="wrap-anywhere text-muted-foreground">{movement.createdByName}</p>
 				</li>
 			))}
 		</ul>
+	);
+}
+
+/** An adjustment has a reason, and every other movement has a document. */
+function Cause({ movement: { document, reason } }: { movement: StockMovementResponse }) {
+	const canOpen = useCan("orders.read");
+	if (!document) {
+		return reason;
+	}
+	return canOpen && document.type === "order" ? (
+		<OrderLink id={document.id} number={document.number} />
+	) : (
+		<span className="whitespace-nowrap">{document.number}</span>
 	);
 }

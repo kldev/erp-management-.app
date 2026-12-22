@@ -12,6 +12,7 @@ import { ChangeableDetails } from "#/features/customers/ChangeableDetails";
 import { CustomerDetails } from "#/features/customers/CustomerDetails";
 import { CustomerStatus } from "#/features/customers/CustomerStatus";
 import { customerQuery, useIsChangingCustomer } from "#/features/customers/customerQueries";
+import { CustomerOrders } from "#/features/orders/CustomerOrders";
 
 /** On a wide screen longer fields would only be harder to read. */
 const COLUMNS = "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]";
@@ -19,6 +20,7 @@ const COLUMNS = "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]";
 export function CustomerPage({ id }: { id: string }) {
 	const customer = useQuery(customerQuery(id));
 	const canManage = useCan("customers.manage");
+	const canSeeOrders = useCan("orders.read");
 	if (customer.error instanceof ApiError && customer.error.status === 404) {
 		return <NotFoundPage />;
 	}
@@ -29,7 +31,7 @@ export function CustomerPage({ id }: { id: string }) {
 		>
 			<DataState query={customer}>
 				{(current) => (
-					<div className="max-w-268">
+					<div className="grid max-w-268 gap-8">
 						{canManage ? (
 							<CustomerCard
 								customer={current}
@@ -44,6 +46,7 @@ export function CustomerPage({ id }: { id: string }) {
 								<CustomerDetails customer={current} />
 							</div>
 						)}
+						{canSeeOrders && <CustomerOrders customer={current} />}
 					</div>
 				)}
 			</DataState>

@@ -111,6 +111,7 @@ class StockIT extends AccountsSupport {
         assertThat(broken.get("quantityAfter").asInt()).isEqualTo(70);
         assertThat(broken.get("reason").asString()).isEqualTo("Broken");
         assertThat(broken.get("createdByName").asString()).isEqualTo("olga");
+        assertThat(broken.get("document").isNull()).isTrue();
         assertThat(Instant.parse(broken.get("createdAt").asString()))
                 .isBetween(Instant.now().minusSeconds(60), Instant.now().plusSeconds(60));
 

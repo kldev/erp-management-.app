@@ -1,5 +1,7 @@
 package erp.inventory.adapter.db;
 
+import erp.inventory.DocumentStock.Document;
+import erp.inventory.DocumentStock.DocumentType;
 import erp.inventory.application.Stock;
 import erp.inventory.domain.MovementType;
 import erp.inventory.domain.StockAdjustment;
@@ -55,6 +57,16 @@ class DbStock implements Stock {
                 row.quantityAfter,
                 row.reason,
                 row.createdAt,
-                row.createdByName);
+                row.createdByName,
+                toDocument(row));
+    }
+
+    private static Document toDocument(StockMovementRow row) {
+        return row.documentType == null
+                ? null
+                : new Document(
+                        DocumentType.of(row.documentType).orElseThrow(),
+                        row.documentId,
+                        row.documentNumber);
     }
 }
