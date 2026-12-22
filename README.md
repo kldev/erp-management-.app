@@ -154,6 +154,30 @@ java -jar target/erp-seed.jar         # reads infrastructure/.env, needs ERP_SEE
 <http://127.0.0.1:8080/actuator/health/readiness> answers `{"status":"UP"}` when both database users can connect. All endpoints
 are described in [`erp.api/openapi.json`](erp.api/openapi.json), and the front end generates its client from this file.
 
+### A large database
+
+[`erp.perf`](erp.perf), written in Kotlin, fills a separate database with made-up data for measuring performance: 500,000
+products, 100,000 orders, 100,000 invoices, 40,000 purchases, 20,000 customers, 5,000 suppliers and 50 people, with over a
+million stock movements and the whole history of changes. It writes with `COPY`, past the procedures, but keeps their rules: the
+stock equals its movements, the totals equal the lines, and the numbers have no gaps. It takes about a minute and 1.6 GB of disk.
+
+```powershell
+cd infrastructure                     # once: creates the empty database erp_perf next to the usual one
+docker compose run --rm -e DB_NAME=erp_perf db-roles
+cd ../erp.perf
+./mvnw.cmd package -DskipTests
+java -jar target/erp-perf.jar         # --help shows the options, e.g. --invoices=1000000
+```
+
+It creates the tables itself and refuses a database that already has any data. To look at it, start `fakes` and then the API.
+**Without the two addresses the API would ask the real VIES about made-up numbers:**
+
+```powershell
+cd erp.api
+$env:DB_NAME = "erp_perf"; $env:ERP_NBP_URL = "http://localhost:8090/nbp"; $env:ERP_VIES_URL = "http://localhost:8090/vies"
+./mvnw.cmd spring-boot:run            # sign in as user01@example.com with ERP_SEED_PASSWORD
+```
+
 ### Outside services
 
 [`fakes`](fakes) is a separate program that stands in for services of other companies. It answers like the exchange
@@ -180,6 +204,11 @@ cd erp.api
 ```powershell
 cd erp.seed
 ./mvnw.cmd verify                     # the sample data, on a real PostgreSQL with the migrations of the API
+```
+
+```powershell
+cd erp.perf
+./mvnw.cmd verify                     # a small version of the large database: its sums, stock, numbers and history
 ```
 
 ```powershell
