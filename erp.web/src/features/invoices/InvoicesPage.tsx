@@ -2,10 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { DataState } from "#/components/DataState";
-import { FilterSelect } from "#/components/FilterSelect";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
 import { SearchField } from "#/components/SearchField";
+import { StatusTabs } from "#/components/StatusTabs";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
 import { CustomerFilter } from "#/features/customers/CustomerFilter";
@@ -49,12 +49,6 @@ export function InvoicesPage({ filters, onFilter }: Props) {
 					// One step of the Back button leaves the list, not a letter of the text.
 					onSearch={(search) => onFilter({ search }, { replace: true })}
 				/>
-				<FilterSelect
-					label="Status"
-					value={filters.status}
-					names={INVOICE_STATE_NAMES}
-					onChange={(status) => onFilter({ status })}
-				/>
 			</search>
 			{filters.customerId && (
 				<CustomerFilter
@@ -63,6 +57,11 @@ export function InvoicesPage({ filters, onFilter }: Props) {
 					onClear={() => onFilter({ customerId: undefined })}
 				/>
 			)}
+			<StatusTabs label="Invoices by status" value={filters.status} names={INVOICE_STATE_NAMES}>
+				{(status, tab) => (
+					<Link {...tab} to="/invoices" search={{ ...filters, status, page: undefined }} />
+				)}
+			</StatusTabs>
 			<div
 				aria-busy={invoices.isPlaceholderData}
 				className={invoices.isPlaceholderData ? "opacity-60" : undefined}

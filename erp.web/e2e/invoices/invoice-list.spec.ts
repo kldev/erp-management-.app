@@ -13,6 +13,9 @@ const DAY = /^\d{1,2} [A-Z][a-z]{2} \d{4}$/;
 const rows = (page: Page) => page.getByRole("table", { name: "Invoices" }).locator("tbody tr");
 const searchField = (page: Page) =>
 	page.getByRole("searchbox", { name: "Number, order or customer" });
+const tabs = (page: Page) => page.getByRole("navigation", { name: "Invoices by status" });
+const tab = (page: Page, name: string) => tabs(page).getByRole("link", { name });
+const currentTab = (page: Page) => tabs(page).locator('[aria-current="page"]');
 
 async function open(page: Page, address: string, role: "sales" | "finance" = "finance") {
 	await page.goto(address);
@@ -55,7 +58,7 @@ test("shows the newest invoices first and keeps the filters in the address", asy
 		"123.00 PLN",
 	]);
 
-	await page.getByLabel("Status").selectOption("Paid");
+	await tab(page, "Paid").click();
 	await expect(rows(page)).toHaveCount(1);
 	await expect(rows(page)).toContainText(paid.number);
 	await expect(page).toHaveURL(/status=paid/);
@@ -63,13 +66,47 @@ test("shows the newest invoices first and keeps the filters in the address", asy
 	await page.reload();
 	await expect(rows(page)).toHaveCount(1);
 	await expect(searchField(page)).toHaveValue(customer.name.toUpperCase());
-	await expect(page.getByLabel("Status")).toHaveValue("paid");
+	await expect(currentTab(page)).toHaveText("Paid");
 
-	await page.getByLabel("Status").selectOption("Cancelled");
+	await tab(page, "Cancelled").click();
 	await expect(page.getByText("No invoices match these filters.")).toBeVisible();
 	await page.getByRole("button", { name: "Clear filters" }).click();
 	await expect(page).toHaveURL("/invoices");
 	await expect(rows(page).first()).toBeVisible();
+});
+
+test("each status has its own view, which keeps the other filters", async ({ page }) => {
+	const customer = await addCustomer({ name: ownName("Biuro") });
+	for (const status of ["draft", "sent", "paid", "cancelled"] as const) {
+		await addInvoice({ customer, status });
+	}
+	await open(page, `/invoices?customerId=${customer.id}`);
+	await expect(tabs(page).getByRole("link")).toHaveText([
+		"All",
+		"Draft",
+		"Sent",
+		"Overdue",
+		"Paid",
+		"Cancelled",
+	]);
+	await expect(currentTab(page)).toHaveText(["All"]);
+	await expect(rows(page)).toHaveCount(4);
+
+	for (const name of ["Draft", "Sent", "Paid", "Cancelled"]) {
+		await tab(page, name).click();
+		await expect(currentTab(page)).toHaveText([name]);
+		await expect(rows(page)).toHaveCount(1);
+		await expect(rows(page).getByRole("cell", { name, exact: true })).toBeVisible();
+	}
+	await expect(page.getByText(`Only invoices of ${customer.name}`)).toBeVisible();
+
+	await page.goBack();
+	await expect(currentTab(page)).toHaveText(["Paid"]);
+	await tab(page, "All").focus();
+	await page.keyboard.press("Enter");
+	await expect(currentTab(page)).toHaveText(["All"]);
+	await expect(rows(page)).toHaveCount(4);
+	await expect(page).not.toHaveURL(/status=/);
 });
 
 test("finds an invoice by its number and its order, and opens it", async ({ page }) => {
@@ -93,7 +130,7 @@ test("shows what is overdue", async ({ page }) => {
 	await expect(rows(page)).toHaveCount(1);
 	await expect(rows(page)).toContainText("Sent");
 
-	await page.getByLabel("Status").selectOption("Overdue");
+	await tab(page, "Overdue").click();
 	await expect(page.getByText("No invoices match these filters.")).toBeVisible();
 	await searchField(page).fill(OVERDUE.buyerName);
 	await expect(rows(page)).toHaveCount(1);
@@ -101,7 +138,7 @@ test("shows what is overdue", async ({ page }) => {
 	await expect(rows(page).getByText("Overdue")).toBeVisible();
 
 	// It is still a sent invoice.
-	await page.getByLabel("Status").selectOption("Sent");
+	await tab(page, "Sent").click();
 	await expect(rows(page)).toContainText(OVERDUE.number);
 });
 
@@ -135,7 +172,7 @@ test("goes through the pages", async ({ page }) => {
 	await expect(rows(page)).toContainText(number);
 	await expect(page).toHaveURL(/page=2/);
 
-	await page.getByLabel("Status").selectOption("Draft");
+	await tab(page, "Draft").click();
 	await expect(rows(page)).toHaveCount(20);
 	await expect(page).not.toHaveURL(/page=/);
 });
@@ -149,7 +186,7 @@ test("wrong filters in the address are left out", async ({ page }) => {
 	);
 
 	await expect(rows(page)).toHaveCount(1);
-	await expect(page.getByLabel("Status")).toHaveValue("");
+	await expect(currentTab(page)).toHaveText("All");
 	await expect(page.getByText("Only invoices of")).toHaveCount(0);
 });
 
@@ -164,4 +201,13 @@ test("on a phone each invoice is a card", async ({ page }) => {
 	for (const text of [number, customer.name, "Paid", "Due", "123.00 PLN"]) {
 		await expect(card).toContainText(text);
 	}
+
+	// All tabs are visible without scrolling them.
+	const { scrollWidth, clientWidth } = await tabs(page).evaluate((nav) => ({
+		scrollWidth: nav.scrollWidth,
+		clientWidth: nav.clientWidth,
+	}));
+	expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+	await tab(page, "Cancelled").click();
+	await expect(page.getByText("No invoices match these filters.")).toBeVisible();
 });
