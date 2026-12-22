@@ -112,7 +112,7 @@ class SeedIT {
                                 """))
                 .containsExactly("Adam Król|t", "Jan Bielecki|t", "System|f");
         assertThat(query("select from audit.change_log where operation = 'insert'"))
-                .hasSize(9 + 10 + 6 + 24 + 12 + 11 + 10 + 5 + 7);
+                .hasSize(9 + 10 + 6 + 24 + 12 + 11 + 20 + 5 + 7);
         assertThat(
                         query(
                                 """
@@ -164,7 +164,7 @@ class SeedIT {
                         "Stock: 0 added, 20 already there",
                         "Customers: 0 added, 12 already there",
                         "Orders: 0 added, 11 already there",
-                        "Invoices: 0 added, 10 already there",
+                        "Invoices: 0 added, 20 already there",
                         "Suppliers: 0 added, 5 already there",
                         "Purchases: 0 added, 7 already there")
                 .doesNotContain("skipped");
@@ -345,7 +345,7 @@ class SeedIT {
                         "Orders: 8 added, 0 already there",
                         "- skipped: Order of Biuro Plus: no such active customer",
                         "- skipped: Order of Pracownia Architektoniczna Żuraw: not enough LMP-002",
-                        "Invoices: 8 added, 0 already there",
+                        "Invoices: 18 added, 0 already there",
                         "- skipped: Invoice for Biuro Plus: no such order to invoice",
                         "- skipped: Invoice for Biuro Plus: no such active customer");
         // Nothing was issued, and then 20 pieces came with a purchase.
@@ -361,7 +361,7 @@ class SeedIT {
         assertThat(run(settings())).isZero();
 
         assertThat(text(out))
-                .contains("Invoices: 10 added, 0 already there", "+ INV-", "+ Draft Biuro Plus")
+                .contains("Invoices: 20 added, 0 already there", "+ INV-", "+ Draft Biuro Plus")
                 .doesNotContain("skipped");
         assertThat(
                         query(
@@ -380,15 +380,25 @@ class SeedIT {
                         "707|Biuro Plus|-|draft|f|550.00|99.50|649.50",
                         "708|Bürobedarf Nord GmbH|00009|sent|f|209.10|48.09|257.19",
                         "709|Bürobedarf Nord GmbH|00010|sent|f|899.00|0.00|899.00",
-                        "710|Bureau Central SA|00011|draft|f|899.00|206.77|1105.77");
-        // In January the oldest one still belongs to the previous year.
+                        "710|Bureau Central SA|00011|draft|f|899.00|206.77|1105.77",
+                        "711|Pracownia Architektoniczna Żuraw|-|paid|f|1800.00|414.00|2214.00",
+                        "712|Magazyn Północ|-|paid|f|1360.00|312.80|1672.80",
+                        "713|Szkoła Językowa Lingua|-|paid|f|780.00|179.40|959.40",
+                        "714|Hotel Pod Łabędziem|-|paid|f|1680.00|386.40|2066.40",
+                        "715|Pracownia Architektoniczna Żuraw|-|paid|f|1700.00|391.00|2091.00",
+                        "716|Magazyn Północ|-|sent|t|950.00|218.50|1168.50",
+                        "717|Łukasz Żak|-|paid|f|255.00|58.65|313.65",
+                        "718|Szkoła Językowa Lingua|-|paid|f|2400.00|552.00|2952.00",
+                        "719|Hotel Pod Łabędziem|-|paid|f|1260.00|289.80|1549.80",
+                        "720|Pracownia Architektoniczna Żuraw|-|sent|t|600.00|138.00|738.00");
+        // Numbers grow together with dates, and each year starts again from one.
         assertThat(
                         query(
                                 """
                                 select id from (
                                     select id, number, 'INV-' || extract(year from issue_date) || '-'
                                         || lpad(row_number() over (
-                                            partition by extract(year from issue_date) order by id)::text, 5, '0')
+                                            partition by extract(year from issue_date) order by issue_date, id)::text, 5, '0')
                                         as expected
                                     from app.invoices where number is not null) numbered
                                 where number <> expected
@@ -409,6 +419,23 @@ class SeedIT {
                                 where invoice_id is null and status <> 'cancelled' order by number
                                 """))
                 .containsExactly("00006", "00007", "00008");
+    }
+
+    @Test
+    void sellsInEachOfTheLastSixMonths() throws Exception {
+        assertThat(run(settings())).isZero();
+
+        assertThat(
+                        query(
+                                """
+                                select to_char(month, 'YYYY-MM') from generate_series(
+                                    date_trunc('month', now() at time zone 'Europe/Warsaw') - interval '5 months',
+                                    date_trunc('month', now() at time zone 'Europe/Warsaw'), interval '1 month') month
+                                where not exists (
+                                    select from app.sales_line_list
+                                    where date_trunc('month', issue_date::timestamp) = month and net > 0)
+                                """))
+                .isEmpty();
     }
 
     @Test
@@ -509,7 +536,7 @@ class SeedIT {
                 .contains(
                         "Orders: 10 added, 0 already there",
                         "- skipped: Order of Bürobedarf Nord GmbH: no exchange rate for today yet",
-                        "Invoices: 9 added, 0 already there",
+                        "Invoices: 19 added, 0 already there",
                         "- skipped: Invoice for Bürobedarf Nord GmbH: no such order to invoice",
                         "Purchases: 6 added, 0 already there",
                         "- skipped: Purchase from Nordlicht Leuchten GmbH: no exchange rate for today yet");
@@ -521,7 +548,7 @@ class SeedIT {
         assertThat(text(out))
                 .contains(
                         "Orders: 1 added, 10 already there",
-                        "Invoices: 1 added, 9 already there",
+                        "Invoices: 1 added, 19 already there",
                         "Purchases: 1 added, 6 already there")
                 .doesNotContain("skipped");
     }
@@ -645,7 +672,7 @@ class SeedIT {
 
         assertThat(text(out))
                 .contains(
-                        "Invoices: 9 added, 0 already there",
+                        "Invoices: 19 added, 0 already there",
                         "- skipped: Invoice for Bürobedarf Nord GmbH: the VAT number is not valid today");
 
         execute(
@@ -658,7 +685,7 @@ class SeedIT {
         assertThat(text(out))
                 .contains(
                         "- skipped: Invoice for Bürobedarf Nord GmbH: the VAT number has changed");
-        assertThat(query("select from app.invoices")).hasSize(9);
+        assertThat(query("select from app.invoices")).hasSize(19);
     }
 
     @Test
@@ -678,9 +705,9 @@ class SeedIT {
 
         assertThat(text(out))
                 .contains(
-                        "Invoices: 0 added, 9 already there",
+                        "Invoices: 0 added, 19 already there",
                         "- skipped: Invoice for Hotel Pod Łabędziem: no such order to invoice");
-        assertThat(query("select from app.invoices")).hasSize(10);
+        assertThat(query("select from app.invoices")).hasSize(20);
     }
 
     @Test
@@ -708,15 +735,16 @@ class SeedIT {
 
     @Test
     void aFailureLeavesNoHalfOfAnInvoice() throws Exception {
-        // Fails after the second invoice has got its number.
-        execute("drop procedure app.invoice_pay");
+        // Fails after the invoice, the first one of its order, has got its number.
+        execute("drop procedure app.invoice_cancel");
 
         assertThat(run(settings())).isEqualTo(1);
 
-        assertThat(query("select right(id::text, 3) from app.invoices")).containsExactly("701");
+        assertThat(query("select right(id::text, 3) from app.invoices where order_id is not null"))
+                .containsExactlyInAnyOrder("702", "703");
         assertThat(query("select sum(last_number) from app.document_numbers where kind = 'INV'"))
-                .containsExactly("1");
-        assertThat(query("select from app.order_list where invoice_id is not null")).isEmpty();
+                .isEqualTo(query("select count(*) from app.invoices"));
+        assertThat(query("select from app.order_list where invoice_id is not null")).hasSize(2);
     }
 
     @Test
