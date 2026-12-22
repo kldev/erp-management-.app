@@ -4,10 +4,11 @@
 Receiving a purchase raises the stock, a customer order lowers it at once, and an invoice takes its lines from the
 order, so nobody types the same data twice.
 
-> **Status: invoices.** People sign in and see the pages their roles allow. Administrators manage accounts. The warehouse keeps
-> categories, products with prices and their stock, and sales and purchasing look them up. Sales keeps the customers and takes
-> their orders from the stock to the delivery. Finance invoices the orders and services, and marks what is paid. Purchasing comes
-> next and its pages are still empty. This page describes the solution being built.
+> **Status: the first version is complete.** People sign in and see the pages their roles allow. Administrators manage
+> accounts. The warehouse keeps categories, products with prices and their stock, and sales and purchasing look them up. Sales
+> keeps the customers and takes their orders from the stock to the delivery. Finance invoices the orders and services, and
+> marks what is paid. Purchasing keeps the suppliers and buys from them, and the warehouse receives the goods into stock. Trade
+> within the EU comes next.
 
 | | |
 |---|---|
@@ -18,12 +19,14 @@ order, so nobody types the same data twice.
 | <img src="screenshots/products.png" alt="List of products with filters above it" /> | <img src="screenshots/product.png" alt="Product page with details and status" /> |
 | **Products**: low stock is marked with a word, not only a colour, and has its own filter. | **Product**: the details, the stock and the status save on their own, and none of them takes what is typed in another. |
 | <img src="screenshots/movements.png" alt="Product page of a person from sales, with the stock and its movements" /> | <img src="screenshots/adjustment.png" alt="Window with a change of the stock and its reason" /> |
-| **Movements**: each change of the stock with its author and its order or reason. People who may only read see the same without the form. | **Adjustment**: a person types the difference and sees the result before saving. |
+| **Movements**: each change of the stock with its author and its document or reason. People who may only read see the same without the form. | **Adjustment**: a person types the difference and sees the result before saving. |
+| <img src="screenshots/purchases.png" alt="List of purchases with a tab for each status" /> | <img src="screenshots/purchase.png" alt="Page of a submitted purchase, which its author cannot approve" /> |
+| **Purchases**: each status has its own tab, so it is clear what waits for approval or for the goods. | **Purchase**: the author of a large one cannot approve it, and the page says so instead of showing a button that would fail. |
 | <img src="screenshots/customers.png" alt="List of customers with their tax numbers and filters above it" /> | <img src="screenshots/customer.png" alt="Customer page with a button next to the details, the address, the e-mail and the phone" /> |
 | **Customers**: the search finds a tax number typed with spaces, dashes or the country prefix. | **Customer**: each change has its own window and sends only its part. Two customers never share a tax number. |
 | <img src="screenshots/new-order.png" alt="New order with a customer, a delivery and two products, one of them marked as missing in stock" /> | <img src="screenshots/order.png" alt="Order page with the delivery, the status and the products with their prices" /> |
 | **New order**: the server counts the prices, and a line above the stock is marked before anybody tries to save it. | **Order**: only the moves that fit the status are offered. The prices stay as they were when it was created. |
-| <img src="screenshots/invoices.png" alt="List of invoices with drafts, sent, paid, cancelled and overdue ones" /> | <img src="screenshots/invoice.png" alt="Invoice page with the buyer, the lines, the VAT of each and a summary by rate" /> |
+| <img src="screenshots/invoices.png" alt="List of invoices with a tab for each status" /> | <img src="screenshots/invoice.png" alt="Invoice page with the buyer, the lines, the VAT of each and a summary by rate" /> |
 | **Invoices**: a draft has no number yet, and an overdue invoice is marked with a word, not only a colour. | **Invoice**: VAT is rounded on each line, and the totals are sums of the lines. Once sent, only the status can change. |
 
 ## The flow
