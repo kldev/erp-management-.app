@@ -42,7 +42,7 @@ class OwnPasswordController {
 
     /** The session that changes the password stays, the other sessions of the person end. */
     @PutMapping("/password")
-    @SignedIn
+    @SignedIn(alsoWithTemporaryPassword = true)
     @ApiResponse(responseCode = "204")
     @Operation(
             summary = "Change the own password",

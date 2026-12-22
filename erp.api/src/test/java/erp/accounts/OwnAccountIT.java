@@ -38,7 +38,8 @@ class OwnAccountIT extends ApiSupport {
                         "invoices.manage",
                         "invoices.read",
                         "orders.manage",
-                        "orders.read");
+                        "orders.read",
+                        "reports.read");
         assertThat(me.get("mustChangePassword").asBoolean()).isFalse();
     }
 

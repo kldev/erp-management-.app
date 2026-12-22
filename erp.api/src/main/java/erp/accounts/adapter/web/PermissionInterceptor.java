@@ -32,11 +32,12 @@ class PermissionInterceptor implements HandlerInterceptor {
                 || !(authentication.getPrincipal() instanceof SignedInPerson person)) {
             throw new RefusedException(GeneralErrors.NOT_SIGNED_IN);
         }
-        if (endpoint.hasMethodAnnotation(SignedIn.class)) {
+        var signedIn = endpoint.getMethodAnnotation(SignedIn.class);
+        if (signedIn != null && signedIn.alsoWithTemporaryPassword()) {
             return true;
         }
         var required = endpoint.getMethodAnnotation(RequirePermission.class);
-        if (required == null) {
+        if (signedIn == null && required == null) {
             log.error("{} does not say who may call it", endpoint);
             throw new RefusedException(GeneralErrors.NOT_ALLOWED);
         }
@@ -44,7 +45,7 @@ class PermissionInterceptor implements HandlerInterceptor {
         if (person.mustChangePassword()) {
             throw new RefusedException(AccountErrors.PASSWORD_CHANGE_REQUIRED);
         }
-        if (!person.actor().can(required.value())) {
+        if (required != null && !person.actor().can(required.value())) {
             throw new RefusedException(GeneralErrors.NOT_ALLOWED);
         }
         return true;

@@ -58,6 +58,7 @@ class EndpointAccessIT extends ApiSupport {
                     403,
                     "account.password_change_required");
         }
+        assertRefused(call(key, "GET", "/api/dashboard"), 403, "account.password_change_required");
         var me = call(key, "GET", "/api/auth/me");
         assertThat(me.statusCode()).isEqualTo(200);
         assertThat(json(me).get("mustChangePassword").asBoolean()).isTrue();
