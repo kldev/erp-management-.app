@@ -8,7 +8,7 @@ order, so nobody types the same data twice.
 > accounts. The warehouse keeps categories, products with prices and their stock, and sales and purchasing look them up. Sales
 > keeps the customers and takes their orders from the stock to the delivery. Finance invoices the orders and services, and
 > marks what is paid. Purchasing keeps the suppliers and buys from them, and the warehouse receives the goods into stock. Orders,
-> invoices and purchases can be in PLN or in EUR. The rest of the trade within the EU comes next.
+> invoices and purchases can be in PLN or in EUR, and companies can get their goods in any EU country. Reports come next.
 
 | | |
 |---|---|
@@ -28,6 +28,8 @@ order, so nobody types the same data twice.
 | **New order**: the server counts the prices, also in EUR, and a line above the stock is marked before anybody tries to save it. | **Order**: only the moves that fit the status are offered. The prices stay as they were when it was created. |
 | <img src="screenshots/invoices.png" alt="List of invoices with a tab for each status" /> | <img src="screenshots/invoice.png" alt="Invoice page in EUR with the buyer, the exchange rate, the lines and a summary with the VAT in PLN" /> |
 | **Invoices**: a draft has no number yet, and an overdue invoice is marked with a word, not only a colour. | **Invoice**: VAT is rounded on each line, and the totals are sums of the lines. In EUR the VAT is also in PLN. Once sent, only the status can change. |
+| <img src="screenshots/invoice-eu-draft.png" alt="Draft invoice for a company in Belgium, whose EU VAT number is not valid, with Polish VAT" /> | <img src="screenshots/invoice-eu.png" alt="Sent invoice for a company in Germany with 0% VAT and a warning that evidence of export is missing" /> |
+| **Draft for the EU**: the VAT number is checked in the background, and the page shows with which VAT the invoice will be sent. | **Sale to the EU**: with a valid number the goods have 0% VAT, and the page reminds that a document must prove they left Poland. |
 
 ## The flow
 
@@ -41,8 +43,8 @@ flowchart LR
   stock -.->|"low stock: time to buy"| po
 ```
 
-So far the goods stay in Poland, and documents are in PLN or in EUR. The rest of the trade within the EU comes next: VAT by the
-country of delivery and checks of EU VAT numbers.
+Documents are in PLN or in EUR. Companies can get their goods in any EU country, and private persons in Poland. The goods are always
+sold from Poland, with Polish VAT or, for a company in another EU country, with 0%.
 
 ## Rules worth a look
 
@@ -54,6 +56,10 @@ country of delivery and checks of EU VAT numbers.
 - **A document keeps its prices and buyer details**, whatever changes later in the catalog.
 - **A document in EUR keeps its exchange rate**: the last one that the National Bank of Poland published before its day. Without
   a rate for today it waits, and an older one is never used instead. Documents in PLN work as usual.
+- **0% VAT needs a VAT number that is valid on the day of the invoice.** The number is checked in VIES in the background. When VIES
+  does not answer, orders and shipping go on, and only sending the invoice waits. Sales may also confirm the number by hand, with
+  a note that stays on the invoice.
+- **Each sale with 0% VAT needs evidence that the goods left Poland.** Invoices without it have their own list.
 
 ## Architecture
 
@@ -111,8 +117,9 @@ The sample people have the same password, unless `ERP_SEED_PASSWORD` says otherw
 them under Accounts. A separate program, [`erp.seed`](erp.seed), adds them through the same procedures as the API, on behalf of
 a system account that nobody can sign in to. Only the purchases are made by the sample people, because a large one needs
 somebody else than its author to approve it. All sample data is made up, also the tax numbers, which only have
-a correct format. Three of the documents are in EUR. When the API has no exchange rate for today yet, they are skipped, and
-the next run adds them.
+a correct format. One sale goes to a company in Berlin without VAT and still needs its evidence, and one to a company in
+Brussels, whose number is not valid. Three of the documents are in EUR. When the API has no exchange rate for today yet, they are
+skipped, and the next run adds them.
 
 The first start creates this administrator. The credentials are for local work only. Elsewhere set `ERP_ADMIN_EMAIL`,
 `ERP_ADMIN_PASSWORD`, `ERP_PUBLIC_ORIGIN` and `ERP_PASSWORD_MIN_LENGTH=12`.
