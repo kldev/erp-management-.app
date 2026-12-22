@@ -2,10 +2,17 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { ApiError } from "#/api/ApiError";
-import type { CustomerResponse, OrderLineRequest, ProductResponse } from "#/api/generated/models";
+import {
+	Currency,
+	type CustomerResponse,
+	type PreviewOrderRequest,
+	type ProductResponse,
+} from "#/api/generated/models";
 import { placeErrors } from "#/api/placeErrors";
 import { newRequestKey } from "#/api/requestKey";
+import { CurrencyField } from "#/components/CurrencyField";
 import { ErrorAlert } from "#/components/ErrorAlert";
+import { ExchangeRateText } from "#/components/ExchangeRateText";
 import { LeaveQuestion } from "#/components/LeaveQuestion";
 import { MoneyText } from "#/components/MoneyText";
 import { Page } from "#/components/Page";
@@ -27,7 +34,6 @@ import {
 	MAX_LINES,
 	type NewOrder,
 	TOO_MANY_LINES,
-	type TypedLine,
 } from "#/features/orders/newOrder";
 import { OrderLinesField } from "#/features/orders/OrderLinesField";
 import { orderPreviewQuery, useCreateOrder } from "#/features/orders/orderQueries";
@@ -57,6 +63,7 @@ function NewOrderForm({ given }: { given: CustomerResponse | null }) {
 	const [key] = useState(newRequestKey);
 	const [values, setValues] = useState<NewOrder>({
 		customer: given,
+		currency: Currency.PLN,
 		delivery: "customer",
 		address: { street: "", postalCode: "", city: "" },
 		lines: [],
@@ -66,7 +73,7 @@ function NewOrderForm({ given }: { given: CustomerResponse | null }) {
 	const [saving, setSaving] = useState(false);
 	const [refusal, setRefusal] = useState<unknown>(null);
 	const { form, focus } = useFieldFocus();
-	const { preview, fresh, waiting, current } = usePreview(values.lines);
+	const { preview, last, fresh, waiting, current } = usePreview(values);
 	const saved = useRef(false);
 
 	const refused = placeOrderErrors(refusal, values);
@@ -76,7 +83,7 @@ function NewOrderForm({ given }: { given: CustomerResponse | null }) {
 		...(tried && checkNewOrder(values).errors),
 	};
 	/** The last total stays, but dimmed, until the next one comes. */
-	const shown = waiting ? preview.data : current;
+	const shown = waiting ? last : current;
 
 	const change = (next: Partial<NewOrder>) => {
 		setValues((before) => ({ ...before, ...next }));
@@ -147,10 +154,18 @@ function NewOrderForm({ given }: { given: CustomerResponse | null }) {
 					</div>
 				</Section>
 				<Section title="Products">
+					<div className="max-w-160">
+						<CurrencyField
+							value={values.currency}
+							onChange={(currency) => change({ currency })}
+							error={errors.currency}
+						/>
+					</div>
 					{values.lines.length > 0 && (
 						<OrderLinesField
 							lines={values.lines}
-							counted={new Map(preview.data?.lines.map((line) => [line.productId, line]))}
+							currency={values.currency}
+							counted={new Map(last?.lines.map((line) => [line.productId, line]))}
 							outdated={!fresh}
 							onChange={(lines) => change({ lines })}
 							onRemove={(product) => {
@@ -161,7 +176,14 @@ function NewOrderForm({ given }: { given: CustomerResponse | null }) {
 						/>
 					)}
 					<div className="max-w-160">
-						<ProductChoice name="lines" label="Add product" onChoose={add} error={errors.lines} />
+						<ProductChoice
+							name="lines"
+							label="Add product"
+							// The price in the catalog is not the one of an order in EUR.
+							amount={values.currency === Currency.PLN ? "price" : null}
+							onChoose={add}
+							error={errors.lines}
+						/>
 					</div>
 				</Section>
 			</div>
@@ -179,6 +201,11 @@ function NewOrderForm({ given }: { given: CustomerResponse | null }) {
 							Count again
 						</Button>
 					</ErrorAlert>
+				)}
+				{shown?.exchangeRate && (
+					<p className="text-right text-sm text-muted-foreground">
+						<ExchangeRateText value={shown.exchangeRate} />
+					</p>
 				)}
 				<div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-3">
 					<p role="status" aria-busy={waiting && !preview.error} className="flex gap-4">
@@ -204,17 +231,19 @@ const placeOrderErrors = (error: unknown, values: NewOrder) =>
 	placeErrors(error, fieldsOf(values), { places: { "order.customer_inactive": "customerId" } });
 
 /** Prices, stock and the total from the API, a moment after the person stops typing. */
-function usePreview(lines: TypedLine[]) {
+function usePreview({ currency, lines }: Pick<NewOrder, "currency" | "lines">) {
 	const complete = completeLines(lines);
-	const wanted = JSON.stringify(complete);
+	const wanted = JSON.stringify({ currency, lines: complete });
 	const asked = usePaused(wanted);
-	const preview = useQuery(orderPreviewQuery(JSON.parse(asked) as OrderLineRequest[]));
+	const preview = useQuery(orderPreviewQuery(JSON.parse(asked) as PreviewOrderRequest));
+	/** Amounts in another currency than the chosen one would only mislead. */
+	const last = preview.data?.netTotal.currency === currency ? preview.data : undefined;
 	const all = lines.length > 0 && complete.length === lines.length;
 	// With nothing to count there is nothing to wait for.
 	const fresh =
 		asked === wanted &&
 		(complete.length === 0 || !(preview.isFetching || preview.isPlaceholderData));
 	/** Only when it is about everything that is typed now. */
-	const current = all && fresh ? preview.data : undefined;
-	return { preview, fresh, current, waiting: all && !current };
+	const current = all && fresh ? last : undefined;
+	return { preview, last, fresh, current, waiting: all && !current };
 }

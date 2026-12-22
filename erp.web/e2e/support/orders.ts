@@ -10,6 +10,7 @@ import { ADMIN } from "./settings";
 
 type NewOrder = {
 	customer: { id: string };
+	currency?: CreateOrderRequest["currency"];
 	/** Without products a new one is ordered, enough of it in stock. */
 	lines?: CreateOrderRequest["lines"];
 	status?: OrderStatus;
@@ -27,6 +28,7 @@ const MOVES: Record<OrderStatus, string[]> = {
 /** Without lines: one piece for 129.99 PLN. */
 export async function addOrder({
 	customer,
+	currency = "PLN",
 	lines,
 	status = "pending",
 	deliveryAddress = null,
@@ -34,7 +36,7 @@ export async function addOrder({
 	const admin = await signIn(ADMIN);
 	const order: CreateOrderRequest = {
 		customerId: customer.id,
-		currency: "PLN",
+		currency,
 		pickup: deliveryAddress === null,
 		deliveryAddress,
 		lines: lines ?? [{ productId: (await addLamp()).id, quantity: 1, discount: "" }],

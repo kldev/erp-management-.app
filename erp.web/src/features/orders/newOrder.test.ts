@@ -20,6 +20,7 @@ const line = (id: string, quantity = "1", discount = "") => ({
 
 const order = (change: Partial<NewOrder> = {}): NewOrder => ({
 	customer,
+	currency: "PLN",
 	delivery: "customer",
 	address: { street: "", postalCode: "", city: "" },
 	lines: [line("p1", " 30 ", "12,5")],
@@ -34,6 +35,10 @@ test("sends numbers as the API takes them, to the address of the customer", () =
 		currency: "PLN",
 		lines: [{ productId: "p1", quantity: 30, discount: "12.5" }],
 	});
+});
+
+test("sends the chosen currency", () => {
+	expect(checkNewOrder(order({ currency: "EUR" })).order?.currency).toBe("EUR");
 });
 
 test("another address is always in Poland, and a pickup has none", () => {

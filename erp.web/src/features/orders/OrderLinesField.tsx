@@ -1,6 +1,6 @@
 import { TriangleAlert, X } from "lucide-react";
 import { useId } from "react";
-import type { PreviewLineResponse, ProductResponse } from "#/api/generated/models";
+import type { Currency, PreviewLineResponse, ProductResponse } from "#/api/generated/models";
 import { groupThousands, MoneyText } from "#/components/MoneyText";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -9,6 +9,7 @@ import { stockText } from "#/texts/refusals";
 
 type Props = {
 	lines: TypedLine[];
+	currency: Currency;
 	/** Lines counted by the API, by the product. */
 	counted: Map<string, PreviewLineResponse>;
 	/** The amounts are older than what is typed. */
@@ -54,7 +55,7 @@ export function OrderLinesField({ lines, onChange, errors, ...common }: Props) {
 	);
 }
 
-type LineProps = Pick<Props, "counted" | "outdated" | "onRemove"> & {
+type LineProps = Pick<Props, "currency" | "counted" | "outdated" | "onRemove"> & {
 	line: TypedLine;
 	/** As in the request. */
 	name: string;
@@ -63,11 +64,13 @@ type LineProps = Pick<Props, "counted" | "outdated" | "onRemove"> & {
 	errors: [string | undefined, string | undefined];
 };
 
-function Line({ line, name, counted, outdated, onChange, onRemove, errors }: LineProps) {
+function Line({ line, name, currency, counted, outdated, onChange, onRemove, errors }: LineProps) {
 	const id = useId();
 	const { product, quantity, discount } = line;
 	const count = counted.get(product.id);
-	const { stock, unitPrice, active } = count ?? { ...product, unitPrice: product.price };
+	const { stock, active } = count ?? product;
+	/** The catalog knows only its own currency. */
+	const unitPrice = count?.unitPrice ?? (product.price.currency === currency && product.price);
 	const [quantityError, discountError] = errors;
 	/** An amount of what was typed before the mistake would be misleading. */
 	const complete = completeLines([line]).length > 0;
@@ -86,7 +89,7 @@ function Line({ line, name, counted, outdated, onChange, onRemove, errors }: Lin
 			</div>
 			<div className="col-span-full @3xl:col-span-1 @3xl:text-right">
 				<span className="sr-only">Unit price </span>
-				<MoneyText value={unitPrice} />
+				{unitPrice ? <MoneyText value={unitPrice} /> : "–"}
 			</div>
 			<div className="grid gap-1">
 				<label htmlFor={`${id}-quantity`} className="text-sm @3xl:sr-only">

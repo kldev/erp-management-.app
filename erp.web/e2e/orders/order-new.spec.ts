@@ -4,6 +4,7 @@ import type { Role } from "../../src/api/generated/models";
 import { addPerson, send, signIn } from "../support/accounts";
 import { addCategory, addProduct, adjustStock, changeProduct } from "../support/catalog";
 import { addCustomer } from "../support/customers";
+import { inEuro, withoutExchangeRate } from "../support/exchangeRates";
 import { SignInScreen } from "../support/SignInScreen";
 import { ADMIN } from "../support/settings";
 
@@ -12,8 +13,10 @@ const ownName = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
 const form = (page: Page) => ({
 	heading: page.locator("h1"),
 	customer: page.getByRole("combobox", { name: "Customer" }),
+	currency: page.getByRole("combobox", { name: "Currency" }),
 	product: page.getByRole("combobox", { name: "Add product" }),
-	option: page.getByRole("option"),
+	// A closed list of the browser has options too.
+	option: page.getByRole("listbox").getByRole("option"),
 	delivery: (name: string) => page.getByRole("radio", { name }),
 	lines: page.getByRole("list", { name: "Products" }).getByRole("listitem"),
 	quantity: (name: string) => page.getByRole("textbox", { name: `Quantity of ${name}` }),
@@ -79,6 +82,71 @@ test("orders goods with a discount and takes them from stock", async ({ page }) 
 	await expect(
 		page.getByText("70", { exact: true }).filter({ visible: true }).first(),
 	).toBeVisible();
+});
+
+test("orders in EUR at the rate of the day", async ({ page }) => {
+	const lamp = await addGoods();
+	const customer = await addCustomer({ name: ownName("Bürobedarf") });
+	const { heading, currency, product, option, lines, quantity, total, create } = form(page);
+	const rateText = page.getByText(
+		/^1 EUR = 4\.\d{4} PLN, NBP table \d{3}\/A\/NBP\/\d{4} of \d{1,2} [A-Z][a-z]{2} \d{4}$/,
+	);
+	await open(page, `/orders/new?customerId=${customer.id}`);
+	await expect(currency).toHaveValue("PLN");
+	await choose(page, "product", lamp.sku);
+	await quantity(lamp.name).fill("3");
+	await expect(total).toHaveText("Net total389.97 PLN");
+	await expect(rateText).toHaveCount(0);
+
+	await currency.selectOption("EUR");
+	await expect(total).toContainText("EUR");
+	const [, rate = ""] = /= ([\d.]+) PLN/.exec((await rateText.textContent()) ?? "") ?? [];
+	const price = inEuro("129.99", rate);
+	const net = `${(Number(price) * 3).toFixed(2)} EUR`;
+	await expect(total).toHaveText(`Net total${net}`);
+	await expect(lines).toContainText(`${price} EUR`);
+	await expect(lines).not.toContainText("PLN");
+	await expect(quantity(lamp.name)).toHaveValue("3");
+	// The price in the catalog is not the one of this order.
+	await product.fill(lamp.sku);
+	await expect(option).toHaveCount(1);
+	await expect(option).not.toContainText("PLN");
+	await product.press("Escape");
+	await create.click();
+
+	await expect(heading).toHaveText(/^SO-/);
+	await expect(rateText).toBeVisible();
+	await expect(page.getByText(net).filter({ visible: true }).first()).toBeVisible();
+	await page.goto(`/orders?customerId=${customer.id}`);
+	await expect(page.getByRole("table", { name: "Orders" })).toContainText(net);
+});
+
+test("without a rate waits with an order in EUR and keeps what was typed", async ({ page }) => {
+	const lamp = await addGoods();
+	const customer = await addCustomer({ name: ownName("Biuro") });
+	const { heading, currency, quantity, total, create, alert } = form(page);
+	await open(page, `/orders/new?customerId=${customer.id}`);
+	await choose(page, "product", lamp.sku);
+	await quantity(lamp.name).fill("3");
+	await expect(total).toHaveText("Net total389.97 PLN");
+	const bringBack = await withoutExchangeRate(page, lamp);
+
+	await currency.selectOption("EUR");
+	await expect(alert).toContainText("There is no exchange rate for today yet");
+	await expect(total).toHaveText("Net total–");
+	await expect(create).toBeDisabled();
+	await currency.selectOption("PLN");
+	await expect(alert).toHaveCount(0);
+	await expect(total).toHaveText("Net total389.97 PLN");
+
+	await currency.selectOption("EUR");
+	await expect(alert).toBeVisible();
+	await bringBack();
+	await page.getByRole("button", { name: "Count again" }).click();
+	await expect(total).toContainText("EUR");
+	await expect(quantity(lamp.name)).toHaveValue("3");
+	await create.click();
+	await expect(heading).toHaveText(/^SO-/);
 });
 
 test("says when the price changed between the total and the order", async ({ page }) => {

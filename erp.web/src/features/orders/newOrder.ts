@@ -21,6 +21,8 @@ export type TypedAddress = { street: string; postalCode: string; city: string };
 /** What a person has entered so far. */
 export type NewOrder = {
 	customer: CustomerResponse | null;
+	/** Of all amounts of the order. */
+	currency: Currency;
 	delivery: DeliveryChoice;
 	/** Stays also when another delivery is chosen, so nothing typed is lost. */
 	address: TypedAddress;
@@ -47,6 +49,7 @@ const lineSchema = z.object({
 const orderSchema = z
 	.object({
 		customerId: requiredText,
+		currency: z.enum(Currency),
 		delivery: z.enum(["customer", "other", "pickup"], "Choose where the goods go."),
 		deliveryAddress: z
 			.object({
@@ -60,7 +63,6 @@ const orderSchema = z
 	})
 	.transform(({ delivery, ...order }) => ({
 		...order,
-		currency: Currency.PLN,
 		pickup: delivery === "pickup",
 	})) satisfies z.ZodType<CreateOrderRequest>;
 
@@ -81,7 +83,7 @@ export type Checked =
 
 export function checkNewOrder(values: NewOrder): Checked {
 	const delivery = deliveryOf(values);
-	const { customer, address, lines } = values;
+	const { customer, currency, address, lines } = values;
 	const deliveryAddress = {
 		customer: customer?.address ?? null,
 		other: { ...address, country: CountryCode.PL },
@@ -89,6 +91,7 @@ export function checkNewOrder(values: NewOrder): Checked {
 	};
 	const checked = orderSchema.safeParse({
 		customerId: customer?.id ?? "",
+		currency,
 		delivery,
 		deliveryAddress: delivery ? deliveryAddress[delivery] : null,
 		lines: lines.map(toRequest),
