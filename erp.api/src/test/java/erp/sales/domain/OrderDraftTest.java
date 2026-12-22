@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import erp.shared.domain.Address;
 import erp.shared.domain.Checks;
 import erp.shared.domain.CountryCode;
+import erp.shared.domain.Currency;
 import erp.shared.domain.FieldError;
 import java.util.Arrays;
 import java.util.Collections;
@@ -39,6 +40,7 @@ class OrderDraftTest {
                         new Delivery(
                                 false,
                                 new Address("Długa 14", "31-147", "Kraków", CountryCode.POLAND)));
+        assertThat(draft.currency()).isEqualTo(Currency.EUR);
         assertThat(draft.lines()).hasSize(1);
         assertThat(draft.lines().getFirst().quantity()).isEqualTo(30);
     }
@@ -71,11 +73,12 @@ class OrderDraftTest {
         OrderDraft.check(
                 checks,
                 new OrderDraft.Input(
-                        null, null, null, List.of(new OrderLineDraft.Input(null, null, "x"))),
+                        null, null, null, null, List.of(new OrderLineDraft.Input(null, null, "x"))),
                 WAREHOUSE);
 
         assertErrors(
                 new FieldError("customerId", "general.required"),
+                new FieldError("currency", "general.required"),
                 new FieldError("pickup", "general.required"),
                 new FieldError("lines[0].productId", "general.required"),
                 new FieldError("lines[0].quantity", "general.required"),
@@ -162,7 +165,9 @@ class OrderDraftTest {
 
     private OrderDraft check(boolean pickup, Address.Input address, OrderLineDraft.Input... lines) {
         return OrderDraft.check(
-                checks, new OrderDraft.Input(CUSTOMER, pickup, address, List.of(lines)), WAREHOUSE);
+                checks,
+                new OrderDraft.Input(CUSTOMER, "EUR", pickup, address, List.of(lines)),
+                WAREHOUSE);
     }
 
     private static List<OrderLineDraft.Input> differentLines(int count) {

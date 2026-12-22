@@ -4,10 +4,13 @@
  * ERP
  * OpenAPI spec version: 1
  */
+import type { ExchangeRateBody } from './exchangeRateBody.ts';
 import type { MoneyBody } from './moneyBody.ts';
 import type { PreviewLineResponse } from './previewLineResponse.ts';
 
 export interface PreviewOrderResponse {
+  /** Rate of the prices. Null in PLN */
+  exchangeRate: ExchangeRateBody | null;
   /** Lines in the same order as in the request */
   lines: PreviewLineResponse[];
   /** Sum of the lines */

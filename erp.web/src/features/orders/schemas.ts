@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
 	CountryCode,
 	type CreateOrderRequest,
+	Currency,
 	OrderStatus,
 	type PreviewOrderRequest,
 } from "#/api/generated/models";
@@ -43,6 +44,7 @@ const linesSchema = z.array(
 );
 
 export const orderPreviewSchema = z.object({
+	currency: z.enum(Currency),
 	lines: linesSchema,
 }) satisfies z.ZodType<PreviewOrderRequest>;
 
@@ -51,6 +53,7 @@ export const createOrderSchema = z.object({
 	key: z.guid(),
 	order: z.object({
 		customerId: z.guid(),
+		currency: z.enum(Currency),
 		pickup: z.boolean(),
 		deliveryAddress: z
 			.object({

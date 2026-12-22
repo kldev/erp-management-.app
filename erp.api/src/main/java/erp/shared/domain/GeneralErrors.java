@@ -13,6 +13,10 @@ public final class GeneralErrors {
     public static final Refusal STALE_VERSION =
             Refusal.of("general.stale_version", RefusalKind.CONFLICT);
 
+    /** There is no rate for today yet, so no document in another currency than PLN. */
+    public static final Refusal EXCHANGE_RATE_MISSING =
+            Refusal.of("tax.exchange_rate_missing", RefusalKind.CONFLICT);
+
     /** Code of the whole answer, with the fields listed next to it. */
     public static final String INVALID_DATA = "general.invalid_data";
 

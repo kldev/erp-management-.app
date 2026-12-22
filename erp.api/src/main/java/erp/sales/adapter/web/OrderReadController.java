@@ -4,6 +4,7 @@ import erp.sales.application.Orders;
 import erp.sales.domain.OrderLine;
 import erp.sales.domain.OrderStatus;
 import erp.shared.adapter.web.AddressBody;
+import erp.shared.adapter.web.ExchangeRateBody;
 import erp.shared.adapter.web.MoneyBody;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
@@ -103,6 +104,8 @@ class OrderReadController {
             @Schema(description = "Lines in the order in which they were given")
                     List<OrderLineResponse> lines,
             @Schema(description = "Sum of the lines") MoneyBody netTotal,
+            @Schema(description = "Rate of the prices, from the day of the order. Null in PLN")
+                    ExchangeRateBody exchangeRate,
             @Schema(description = "When the order was created") Instant createdAt,
             @Schema(description = "Name of the person who created it") String createdByName,
             @Schema(description = "Null when it was not shipped", nullable = true)
@@ -129,6 +132,7 @@ class OrderReadController {
                     AddressBody.of(order.delivery().address()),
                     order.lines().stream().map(OrderLineResponse::of).toList(),
                     MoneyBody.of(shown.netTotal()),
+                    ExchangeRateBody.of(shown.exchangeRate()),
                     shown.createdAt(),
                     shown.createdByName(),
                     shown.shippedAt(),

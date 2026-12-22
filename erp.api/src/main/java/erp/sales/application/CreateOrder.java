@@ -10,6 +10,7 @@ import erp.sales.domain.OrderDraft;
 import erp.sales.domain.OrderErrors;
 import erp.sales.domain.OrderLine;
 import erp.shared.application.RefusedException;
+import erp.shared.application.Today;
 import erp.shared.application.WriteSession;
 import erp.shared.domain.Checks;
 import erp.shared.domain.FieldError;
@@ -17,6 +18,7 @@ import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Money;
 import erp.shared.domain.Result;
 import erp.shared.domain.Uuid7;
+import erp.tax.ExchangeRates;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -41,6 +43,8 @@ public class CreateOrder {
     private final OrderProducts orderProducts;
     private final DocumentStock stock;
     private final Warehouse warehouse;
+    private final ExchangeRates exchangeRates;
+    private final Today today;
     private final WriteSession writeSession;
 
     CreateOrder(
@@ -49,12 +53,16 @@ public class CreateOrder {
             OrderProducts orderProducts,
             DocumentStock stock,
             Warehouse warehouse,
+            ExchangeRates exchangeRates,
+            Today today,
             WriteSession writeSession) {
         this.orders = orders;
         this.customers = customers;
         this.orderProducts = orderProducts;
         this.stock = stock;
         this.warehouse = warehouse;
+        this.exchangeRates = exchangeRates;
+        this.today = today;
         this.writeSession = writeSession;
     }
 
@@ -74,9 +82,11 @@ public class CreateOrder {
         if (checks.failed()) {
             return checks.refused();
         }
+        var rate = exchangeRates.forDocumentsOf(today.date(), draft.currency());
         // The customer or a product may change before the write. Nobody waits for that, because
         // the result is the same as if the order had been saved a moment earlier.
-        return switch (NewOrder.create(Uuid7.create(), draft, customer.orElseThrow(), products)) {
+        return switch (NewOrder.create(
+                Uuid7.create(), draft, customer.orElseThrow(), products, rate)) {
             case Result.Refused<NewOrder>(var refusal) -> Result.refused(refusal);
             case Result.Ok<NewOrder>(var order) -> save(order, requestKey, draft);
         };

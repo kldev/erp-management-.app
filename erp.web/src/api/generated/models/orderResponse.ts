@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1
  */
 import type { AddressBody } from './addressBody.ts';
+import type { ExchangeRateBody } from './exchangeRateBody.ts';
 import type { MoneyBody } from './moneyBody.ts';
 import type { OrderInvoiceResponse } from './orderInvoiceResponse.ts';
 import type { OrderLineResponse } from './orderLineResponse.ts';
@@ -31,6 +32,8 @@ export interface OrderResponse {
   deliveredAt: string | null;
   /** Where the goods go. For a pickup the address of the warehouse */
   deliveryAddress: AddressBody;
+  /** Rate of the prices, from the day of the order. Null in PLN */
+  exchangeRate: ExchangeRateBody | null;
   /** Identifier */
   id: string;
   /** Invoice that is not cancelled, also a draft. With one the order cannot be cancelled */

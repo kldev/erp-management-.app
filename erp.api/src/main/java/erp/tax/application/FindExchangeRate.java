@@ -18,6 +18,6 @@ class FindExchangeRate implements ExchangeRates {
 
     @Override
     public Optional<ExchangeRate> forDocumentsOf(LocalDate day, Currency currency) {
-        return saved.find(day, currency);
+        return currency == Currency.PLN ? Optional.empty() : saved.find(day, currency);
     }
 }

@@ -5,9 +5,12 @@
  * OpenAPI spec version: 1
  */
 import type { AddressBody } from './addressBody.ts';
+import type { Currency } from './currency.ts';
 import type { OrderLineRequest } from './orderLineRequest.ts';
 
 export interface CreateOrderRequest {
+  /** Currency of the whole order. Prices in EUR are converted */
+  currency: Currency;
   /** Active customer */
   customerId: string;
   /** Address in Poland. Not read for a pickup */

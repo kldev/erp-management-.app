@@ -32,7 +32,7 @@ class OrderReadIT extends OrdersSupport {
                         "productName":"Lampa biurkowa","vatCategory":"standard","quantity":30,\
                         "unitPrice":{"amount":"129.99","currency":"PLN"},"discount":"10.00",\
                         "net":{"amount":"3509.73","currency":"PLN"}}],\
-                        "netTotal":{"amount":"3509.73","currency":"PLN"},"createdByName":"piotr",\
+                        "netTotal":{"amount":"3509.73","currency":"PLN"},"exchangeRate":null,"createdByName":"piotr",\
                         "shippedAt":null,"deliveredAt":null,"cancelledAt":null,"invoice":null,\
                         "version":1}\
                         """

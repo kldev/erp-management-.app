@@ -22,7 +22,11 @@ select orders.id,
        author.name as created_by_name,
        invoice.invoice_id,
        invoice.number as invoice_number,
-       invoice.status as invoice_status
+       invoice.status as invoice_status,
+       -- A view in use accepts new columns only at the end.
+       orders.exchange_rate,
+       orders.exchange_rate_table,
+       orders.exchange_rate_date
 from app.orders orders
 join app.customers customer on customer.id = orders.customer_id
 join app.account_name author on author.id = orders.created_by

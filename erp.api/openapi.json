@@ -4282,6 +4282,10 @@
       "CreateOrderRequest" : {
         "type" : "object",
         "properties" : {
+          "currency" : {
+            "$ref" : "#/components/schemas/Currency",
+            "description" : "Currency of the whole order. Prices in EUR are converted"
+          },
           "customerId" : {
             "type" : "string",
             "format" : "uuid",
@@ -4307,7 +4311,7 @@
             "description" : "The customer takes the goods from the warehouse"
           }
         },
-        "required" : [ "customerId", "deliveryAddress", "lines", "pickup" ]
+        "required" : [ "currency", "customerId", "deliveryAddress", "lines", "pickup" ]
       },
       "CreateProductRequest" : {
         "type" : "object",
@@ -4517,6 +4521,27 @@
       "DocumentType" : {
         "type" : "string",
         "enum" : [ "order", "purchase_order" ]
+      },
+      "ExchangeRateBody" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "When the table was published"
+          },
+          "rate" : {
+            "type" : "string",
+            "description" : "PLN for one unit of the currency",
+            "example" : "4.3000"
+          },
+          "table" : {
+            "type" : "string",
+            "description" : "Number of the table of the National Bank of Poland",
+            "example" : "246/A/NBP/2026"
+          }
+        },
+        "required" : [ "date", "rate", "table" ]
       },
       "InvoiceLineRequest" : {
         "type" : "object",
@@ -4973,6 +4998,14 @@
             "$ref" : "#/components/schemas/AddressBody",
             "description" : "Where the goods go. For a pickup the address of the warehouse"
           },
+          "exchangeRate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ExchangeRateBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Rate of the prices, from the day of the order. Null in PLN"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid",
@@ -5021,7 +5054,7 @@
             "description" : "Send it back with a change"
           }
         },
-        "required" : [ "cancelledAt", "createdAt", "createdByName", "customerId", "customerName", "deliveredAt", "deliveryAddress", "id", "invoice", "lines", "netTotal", "number", "pickup", "shippedAt", "status", "version" ]
+        "required" : [ "cancelledAt", "createdAt", "createdByName", "customerId", "customerName", "deliveredAt", "deliveryAddress", "exchangeRate", "id", "invoice", "lines", "netTotal", "number", "pickup", "shippedAt", "status", "version" ]
       },
       "OrderStatus" : {
         "type" : "string",
@@ -5161,6 +5194,10 @@
       "PreviewOrderRequest" : {
         "type" : "object",
         "properties" : {
+          "currency" : {
+            "$ref" : "#/components/schemas/Currency",
+            "description" : "Currency of the whole order"
+          },
           "lines" : {
             "type" : "array",
             "description" : "From 1 to 100 lines",
@@ -5169,11 +5206,19 @@
             }
           }
         },
-        "required" : [ "lines" ]
+        "required" : [ "currency", "lines" ]
       },
       "PreviewOrderResponse" : {
         "type" : "object",
         "properties" : {
+          "exchangeRate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ExchangeRateBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Rate of the prices. Null in PLN"
+          },
           "lines" : {
             "type" : "array",
             "description" : "Lines in the same order as in the request",
@@ -5186,7 +5231,7 @@
             "description" : "Sum of the lines"
           }
         },
-        "required" : [ "lines", "netTotal" ]
+        "required" : [ "exchangeRate", "lines", "netTotal" ]
       },
       "PreviewPurchaseLineResponse" : {
         "type" : "object",
@@ -5575,7 +5620,7 @@
       },
       "RefusalCode" : {
         "type" : "string",
-        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "invoice.already_paid", "invoice.customer_inactive", "invoice.due_date_passed", "invoice.lines_from_order", "invoice.no_lines", "invoice.not_draft", "invoice.not_sent", "invoice.order_already_invoiced", "invoice.order_cancelled", "order.customer_inactive", "order.duplicate_product", "order.has_active_invoice", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "purchase_order.already_received", "purchase_order.author_cannot_approve", "purchase_order.duplicate_product", "purchase_order.key_already_used", "purchase_order.no_lines", "purchase_order.not_approved", "purchase_order.not_draft", "purchase_order.not_submitted", "purchase_order.product_inactive", "purchase_order.supplier_inactive", "stock.not_enough", "stock.reason_required", "supplier.tax_number_taken", "tax.country_not_supported", "tax.unknown_category" ]
+        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "invoice.already_paid", "invoice.customer_inactive", "invoice.due_date_passed", "invoice.lines_from_order", "invoice.no_lines", "invoice.not_draft", "invoice.not_sent", "invoice.order_already_invoiced", "invoice.order_cancelled", "order.customer_inactive", "order.duplicate_product", "order.has_active_invoice", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "purchase_order.already_received", "purchase_order.author_cannot_approve", "purchase_order.duplicate_product", "purchase_order.key_already_used", "purchase_order.no_lines", "purchase_order.not_approved", "purchase_order.not_draft", "purchase_order.not_submitted", "purchase_order.product_inactive", "purchase_order.supplier_inactive", "stock.not_enough", "stock.reason_required", "supplier.tax_number_taken", "tax.country_not_supported", "tax.exchange_rate_missing", "tax.unknown_category" ]
       },
       "RenameCategoryRequest" : {
         "type" : "object",

@@ -42,8 +42,8 @@ public record Order(
     }
 
     /**
-     * Whether the same request would ask for this order. Prices do not count, because they are not
-     * in a request, and neither does the address of a pickup.
+     * Whether the same request would ask for this order. Prices and the exchange rate do not count,
+     * because they are not in a request, and neither does the address of a pickup.
      */
     public boolean isResultOf(OrderDraft draft) {
         var asked =
@@ -54,7 +54,10 @@ public record Order(
                         .toList();
         var sameDelivery =
                 delivery.pickup() ? draft.delivery().pickup() : delivery.equals(draft.delivery());
-        return customerId.equals(draft.customerId()) && sameDelivery && asked.equals(draft.lines());
+        return customerId.equals(draft.customerId())
+                && OrderLine.total(lines).currency() == draft.currency()
+                && sameDelivery
+                && asked.equals(draft.lines());
     }
 
     /** An order already in the requested status stays as it is, and that is a success. */

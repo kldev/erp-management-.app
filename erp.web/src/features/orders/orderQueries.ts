@@ -1,5 +1,10 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { CreateOrderRequest, MoneyBody, OrderLineRequest } from "#/api/generated/models";
+import {
+	type CreateOrderRequest,
+	Currency,
+	type MoneyBody,
+	type OrderLineRequest,
+} from "#/api/generated/models";
 import { PRODUCTS_KEY } from "#/features/catalog/catalogQueries";
 import { MOVEMENTS_KEY } from "#/features/inventory/inventoryQueries";
 import {
@@ -45,7 +50,7 @@ export function orderQuery(id: string) {
 export function orderPreviewQuery(lines: OrderLineRequest[]) {
 	return queryOptions({
 		queryKey: ["order-preview", lines],
-		queryFn: () => previewOrderFn({ data: { lines } }),
+		queryFn: () => previewOrderFn({ data: { currency: Currency.PLN, lines } }),
 		enabled: lines.length > 0,
 		// The amounts stay in place until the next ones come.
 		placeholderData: keepPreviousData,
