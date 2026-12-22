@@ -5,6 +5,7 @@ const CODES = [
 	"invoice.not_draft",
 	"invoice.not_sent",
 	"invoice.already_paid",
+	"invoice.evidence_not_needed",
 	"general.not_found",
 ];
 

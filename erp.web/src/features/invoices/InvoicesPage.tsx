@@ -13,7 +13,7 @@ import { CustomerFilter } from "#/features/customers/CustomerFilter";
 import { InvoiceRows } from "#/features/invoices/InvoiceRows";
 import { DELETED_INVOICE_KEY, invoicesQuery } from "#/features/invoices/invoiceQueries";
 import { type InvoiceFilters, SEARCH_LENGTH } from "#/features/invoices/schemas";
-import { INVOICE_STATE_NAMES } from "#/texts/invoices";
+import { INVOICE_VIEW_NAMES } from "#/texts/invoices";
 
 type Props = {
 	filters: InvoiceFilters;
@@ -59,7 +59,7 @@ export function InvoicesPage({ filters, onFilter }: Props) {
 					onClear={() => onFilter({ customerId: undefined })}
 				/>
 			)}
-			<StatusTabs label="Invoices by status" value={filters.status} names={INVOICE_STATE_NAMES}>
+			<StatusTabs label="Invoices by status" value={filters.status} names={INVOICE_VIEW_NAMES}>
 				{(status, tab) => (
 					<Link {...tab} to="/invoices" search={{ ...filters, status, page: undefined }} />
 				)}
