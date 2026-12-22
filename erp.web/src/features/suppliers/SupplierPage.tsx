@@ -7,6 +7,8 @@ import { DataState } from "#/components/DataState";
 import { NotFoundPage } from "#/components/NotFoundPage";
 import { Page } from "#/components/Page";
 import { StaleNotice } from "#/components/StaleNotice";
+import { useCan } from "#/features/auth/authQueries";
+import { SupplierPurchases } from "#/features/purchases/SupplierPurchases";
 import { ChangeableDetails } from "#/features/suppliers/ChangeableDetails";
 import { SupplierStatus } from "#/features/suppliers/SupplierStatus";
 import { supplierQuery, useIsChangingSupplier } from "#/features/suppliers/supplierQueries";
@@ -16,6 +18,7 @@ const COLUMNS = "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]";
 
 export function SupplierPage({ id }: { id: string }) {
 	const supplier = useQuery(supplierQuery(id));
+	const canSeePurchases = useCan("purchases.read");
 	if (supplier.error instanceof ApiError && supplier.error.status === 404) {
 		return <NotFoundPage />;
 	}
@@ -26,7 +29,7 @@ export function SupplierPage({ id }: { id: string }) {
 		>
 			<DataState query={supplier}>
 				{(current) => (
-					<div className="max-w-268">
+					<div className="grid max-w-268 gap-8">
 						<SupplierCard
 							supplier={current}
 							loading={supplier.isFetching}
@@ -35,6 +38,7 @@ export function SupplierPage({ id }: { id: string }) {
 								return isError ? undefined : data;
 							}}
 						/>
+						{canSeePurchases && <SupplierPurchases supplier={current} />}
 					</div>
 				)}
 			</DataState>

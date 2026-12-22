@@ -11,6 +11,7 @@ import {
 	createPurchaseFn,
 	deletePurchaseFn,
 	getPurchaseFn,
+	listLatestPurchasesFn,
 	listPurchasesFn,
 	movePurchaseFn,
 	previewPurchaseFn,
@@ -26,6 +27,14 @@ export function purchasesQuery(filters: PurchaseFilters) {
 		// The rows stay in place until the next ones come.
 		placeholderData: keepPreviousData,
 		// The browser does not ask again for what has just come with the page.
+		staleTime: 5_000,
+	});
+}
+
+export function latestPurchasesQuery(supplierId: string) {
+	return queryOptions({
+		queryKey: [...PURCHASES_KEY, "latest", supplierId],
+		queryFn: () => listLatestPurchasesFn({ data: supplierId }),
 		staleTime: 5_000,
 	});
 }

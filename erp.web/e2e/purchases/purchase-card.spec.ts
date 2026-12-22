@@ -194,7 +194,21 @@ test("the warehouse receives the goods into stock", async ({ page }) => {
 	await lines.first().getByRole("link").click();
 	await expect(stock).toHaveCount(1);
 	await expect(stock).toContainText("+100");
+	await stock.getByRole("link", { name: number }).click();
+	await expect(page).toHaveURL(`/purchases/${id}`);
+});
+
+test("sales sees in the stock only the number of the purchase", async ({ page }) => {
+	const lamp = await addGoods();
+	const { number } = await addPurchase({
+		supplier: await addSupplier({ name: "Hurt" }),
+		lines: bought(lamp, 10),
+		status: "received",
+	});
+	await open(page, `/products/${lamp.id}`, "sales");
+	const stock = page.getByRole("table", { name: "Movements" }).locator("tbody tr");
 	await expect(stock).toContainText(number);
+	await expect(stock.getByRole("link")).toHaveCount(0);
 });
 
 test("a deleted draft is gone and the list says so once", async ({ page }) => {

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import {
 	approvePurchase,
 	cancelPurchase,
@@ -25,6 +26,11 @@ import {
 export const listPurchasesFn = createServerFn({ method: "GET" })
 	.validator(purchaseFiltersSchema)
 	.handler(({ data: { page, ...filters } }) => listPurchases({ ...filters, ...pageParams(page) }));
+
+/** A few newest ones, for the page of the supplier. */
+export const listLatestPurchasesFn = createServerFn({ method: "GET" })
+	.validator(z.guid())
+	.handler(({ data: supplierId }) => listPurchases({ supplierId, size: 5 }));
 
 export const getPurchaseFn = createServerFn({ method: "GET" })
 	.validator(purchaseIdSchema)

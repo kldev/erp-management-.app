@@ -7,6 +7,8 @@ import { PurchaseLink } from "#/features/purchases/PurchaseLink";
 
 type Props = {
 	purchases: PurchaseSummaryResponse[];
+	/** All are from one supplier, whose name is already on the page. */
+	ofOne?: boolean;
 };
 
 /** A table, or cards on a phone. */
@@ -22,14 +24,14 @@ export function PurchaseRows(props: Props) {
 /** Next to the menu there is no room for all columns. */
 const FROM_LARGE = "max-lg:hidden";
 
-function PurchaseTable({ purchases }: Props) {
+function PurchaseTable({ purchases, ofOne }: Props) {
 	return (
 		<Table
 			label="Purchases"
 			head={[
 				"Number",
-				{ name: "Created", className: FROM_LARGE },
-				"Supplier",
+				{ name: "Created", className: ofOne ? "" : FROM_LARGE },
+				...(ofOne ? [] : ["Supplier"]),
 				"Status",
 				{ name: "Net total", className: "text-right" },
 			]}
@@ -39,12 +41,14 @@ function PurchaseTable({ purchases }: Props) {
 					<td>
 						<PurchaseLink id={id} number={number} />
 					</td>
-					<td className={FROM_LARGE}>
+					<td className={ofOne ? "w-full" : FROM_LARGE}>
 						<DateTimeText value={createdAt} />
 					</td>
-					<td className="w-full max-w-0 truncate" title={supplierName}>
-						{supplierName}
-					</td>
+					{!ofOne && (
+						<td className="w-full max-w-0 truncate" title={supplierName}>
+							{supplierName}
+						</td>
+					)}
 					<td>
 						<PurchaseStatusMark status={status} />
 					</td>
@@ -57,7 +61,7 @@ function PurchaseTable({ purchases }: Props) {
 	);
 }
 
-function PurchaseCards({ purchases }: Props) {
+function PurchaseCards({ purchases, ofOne }: Props) {
 	return (
 		<ul aria-label="Purchases" className="border-t border-line md:hidden">
 			{purchases.map(({ id, number, createdAt, supplierName, status, netTotal }) => (
@@ -66,7 +70,7 @@ function PurchaseCards({ purchases }: Props) {
 						<PurchaseLink id={id} number={number} />
 						<PurchaseStatusMark status={status} />
 					</div>
-					<span className="wrap-anywhere">{supplierName}</span>
+					{!ofOne && <span className="wrap-anywhere">{supplierName}</span>}
 					<div className="flex flex-wrap items-start justify-between gap-x-3">
 						<span className="text-muted-foreground">
 							<DateTimeText value={createdAt} />
