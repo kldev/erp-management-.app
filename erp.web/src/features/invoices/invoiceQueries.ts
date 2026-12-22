@@ -1,9 +1,11 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ApiError } from "#/api/ApiError";
 import type {
 	ChangeInvoiceRequest,
 	CreateInvoiceRequest,
 	CreateOrderInvoiceRequest,
 	Currency,
+	InvoiceResponse,
 } from "#/api/generated/models";
 import {
 	changeDueDateFn,
@@ -47,7 +49,19 @@ export function invoiceQuery(id: string) {
 		queryKey: [...INVOICES_KEY, "one", id],
 		queryFn: () => getInvoiceFn({ data: id }),
 		staleTime: 5_000,
+		// VIES is asked in the background, so the page waits for the answer together with the person.
+		refetchInterval: ({ state }) => (state.data && isWaitingForVies(state.data) ? 5_000 : false),
 	});
+}
+
+/** Nobody can send such a draft yet. */
+export function isWaitingForVies({ status, vatNumberCheck }: InvoiceResponse) {
+	return status === "draft" && vatNumberCheck?.status === "not_checked";
+}
+
+/** The page has a result from another day, and the API already needs a new one. */
+export function isNotChecked(error: unknown) {
+	return error instanceof ApiError && error.code === "invoice.vat_number_not_checked";
 }
 
 /** Not among the invoices: nothing saved changes it. The lines come back with their keys. */
@@ -78,6 +92,10 @@ export function useMoveInvoice(id: string) {
 	return useMutation({
 		mutationFn: (change: { move: InvoiceMove; version: number }) =>
 			moveInvoiceFn({ data: { id, ...change } }),
+		onError: (error) =>
+			isNotChecked(error)
+				? queryClient.invalidateQueries({ queryKey: invoiceQuery(id).queryKey })
+				: undefined,
 		// Awaited, so the page already shows the new status when its buttons work again.
 		onSuccess: () =>
 			Promise.all(CHANGED.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
