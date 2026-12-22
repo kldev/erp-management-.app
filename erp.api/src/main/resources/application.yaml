@@ -30,6 +30,11 @@ erp:
     city: ${ERP_WAREHOUSE_CITY:Kraków}
   # Net total in PLN from which a purchase has to be approved by somebody else than its author.
   author-approval-limit: ${ERP_AUTHOR_APPROVAL_LIMIT:10000.00}
+  # Where the exchange rates come from. Without a rate for today there are no documents in EUR.
+  nbp-url: ${ERP_NBP_URL:https://api.nbp.pl}
+  exchange-rates:
+    first-check-after: 0s
+    check-every: 1m
   # Enough for local work. Use 12 in production.
   password-min-length: ${ERP_PASSWORD_MIN_LENGTH:6}
   # Cost of BCrypt: one more doubles the time.
