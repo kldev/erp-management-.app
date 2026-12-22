@@ -36,7 +36,7 @@ test("makes invoices and takes them through every move without a mouse", async (
 		await keyboard.press("Enter");
 		await expect(heading).toHaveText("Invoices");
 	};
-	const create = async () => {
+	const create = async (currency: "PLN" | "EUR") => {
 		await tabTo(page, page.getByRole("link", { name: "New invoice" }));
 		await keyboard.press("Enter");
 		await expect(heading).toHaveText("New invoice");
@@ -44,6 +44,8 @@ test("makes invoices and takes them through every move without a mouse", async (
 		await keyboard.type(customer.name);
 		await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(1);
 		await keyboard.press("Enter");
+		await tabTo(page, page.getByRole("combobox", { name: "Currency" }));
+		await keyboard.type(currency);
 		await tabTo(page, field("Name of line 1"));
 		await keyboard.type("Dojazd");
 		await tabTo(page, field("Net unit price of line 1"));
@@ -73,7 +75,7 @@ test("makes invoices and takes them through every move without a mouse", async (
 	await move("Mark as paid", "Paid");
 
 	await openList();
-	await create();
+	await create("EUR");
 	await tabTo(page, page.getByRole("link", { name: "Edit" }));
 	await keyboard.press("Enter");
 	await tabTo(page, field("Quantity of line 1"));
@@ -82,12 +84,13 @@ test("makes invoices and takes them through every move without a mouse", async (
 	await tabTo(page, button("Save"));
 	await keyboard.press("Enter");
 	await expect(heading).toHaveText("Draft invoice");
-	await expect(page.getByRole("table", { name: "VAT summary" })).toContainText("184.50 PLN");
+	await expect(page.getByRole("table", { name: "VAT summary" })).toContainText("184.50 EUR");
 	await move("Send invoice", "Sent");
+	await expect(page.getByRole("table", { name: "VAT summary" })).toContainText("VAT in PLN");
 	await move("Cancel invoice", "Cancelled");
 
 	await openList();
-	await create();
+	await create("PLN");
 	await confirm("Delete draft");
 	await expect(heading).toHaveText("Invoices");
 	await expect(page.locator(":focus")).toHaveText(

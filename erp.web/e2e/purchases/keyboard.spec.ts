@@ -99,11 +99,13 @@ test("makes and changes a purchase without a mouse", async ({ page }) => {
 	await tabTo(page, page.getByRole("link", { name: "Edit" }));
 	await keyboard.press("Enter");
 	await expect(heading).toHaveText(/^Edit PO-/);
+	await tabTo(page, page.getByRole("combobox", { name: "Currency" }));
+	await keyboard.type("EUR");
 	await tabTo(page, quantity);
 	await keyboard.press("ControlOrMeta+a");
 	await keyboard.type("10");
 	await tabTo(page, page.getByRole("button", { name: "Save" }));
 	await keyboard.press("Enter");
 	await expect(heading).toHaveText(/^PO-/);
-	await expect(page.getByText("Net total795.00 PLN")).toBeVisible();
+	await expect(page.getByText("Net total795.00 EUR")).toBeVisible();
 });

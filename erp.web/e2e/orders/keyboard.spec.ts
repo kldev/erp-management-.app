@@ -16,25 +16,31 @@ test("creates orders and takes them through every move without a mouse", async (
 	const lamp = await addProduct({ name, category: await addCategory({ name }), stock: 10 });
 	const customer = await addCustomer({ name: `Biuro ${randomUUID()}` });
 
-	const order = async () => {
+	const order = async (currency: "PLN" | "EUR") => {
 		await tabTo(page, page.getByRole("link", { name: "New order" }));
 		await keyboard.press("Enter");
 		await expect(heading).toHaveText("New order");
 		await tabTo(page, field("Customer"));
 		await keyboard.type(customer.name);
-		await expect(page.getByRole("option")).toHaveCount(1);
+		await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(1);
 		await keyboard.press("Enter");
 		await tabTo(page, page.getByRole("radio", { name: "Address of the customer" }));
 		await keyboard.press("ArrowDown");
 		await keyboard.press("ArrowDown");
 		await expect(page.getByRole("radio", { name: "Pickup from our warehouse" })).toBeChecked();
+		await tabTo(page, field("Currency"));
+		await keyboard.type(currency);
+		await expect(field("Currency")).toHaveValue(currency);
 		await tabTo(page, field("Add product"));
 		await keyboard.type(lamp.sku);
-		await expect(page.getByRole("option")).toHaveCount(1);
+		await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(1);
 		await keyboard.press("Enter");
 		await expect(page.getByRole("textbox", { name: "Quantity" })).toBeFocused();
 		await keyboard.type("2");
-		await expect(page.getByText("Net total259.98 PLN")).toBeVisible();
+		const total = page.getByRole("status").filter({ hasText: "Net total" });
+		await expect(total).toHaveText(
+			currency === "PLN" ? "Net total259.98 PLN" : /^Net total\d+\.\d\d EUR$/,
+		);
 		await tabTo(page, button("Create order"));
 		await keyboard.press("Enter");
 		await expect(heading).toHaveText(/^SO-/);
@@ -54,7 +60,7 @@ test("creates orders and takes them through every move without a mouse", async (
 
 	await page.goto("/orders");
 	await new SignInScreen(page).signIn(await addPerson("sales"));
-	await order();
+	await order("PLN");
 	await move("Mark as shipped", "Shipped");
 	await move("Mark as delivered", "Delivered");
 
@@ -62,6 +68,6 @@ test("creates orders and takes them through every move without a mouse", async (
 	await tabTo(page, menu.getByRole("link", { name: "Orders" }));
 	await keyboard.press("Enter");
 	await expect(heading).toHaveText("Orders");
-	await order();
+	await order("EUR");
 	await move("Cancel order", "Cancelled");
 });

@@ -7,8 +7,8 @@ order, so nobody types the same data twice.
 > **Status: the first version is complete.** People sign in and see the pages their roles allow. Administrators manage
 > accounts. The warehouse keeps categories, products with prices and their stock, and sales and purchasing look them up. Sales
 > keeps the customers and takes their orders from the stock to the delivery. Finance invoices the orders and services, and
-> marks what is paid. Purchasing keeps the suppliers and buys from them, and the warehouse receives the goods into stock. Trade
-> within the EU comes next.
+> marks what is paid. Purchasing keeps the suppliers and buys from them, and the warehouse receives the goods into stock. Orders,
+> invoices and purchases can be in PLN or in EUR. The rest of the trade within the EU comes next.
 
 | | |
 |---|---|
@@ -20,14 +20,14 @@ order, so nobody types the same data twice.
 | **Products**: low stock is marked with a word, not only a colour, and has its own filter. | **Product**: the details, the stock and the status save on their own, and none of them takes what is typed in another. |
 | <img src="screenshots/movements.png" alt="Product page of a person from sales, with the stock and its movements" /> | <img src="screenshots/adjustment.png" alt="Window with a change of the stock and its reason" /> |
 | **Movements**: each change of the stock with its author and its document or reason. People who may only read see the same without the form. | **Adjustment**: a person types the difference and sees the result before saving. |
-| <img src="screenshots/purchases.png" alt="List of purchases with a tab for each status" /> | <img src="screenshots/purchase.png" alt="Page of a submitted purchase, which its author cannot approve" /> |
-| **Purchases**: each status has its own tab, so it is clear what waits for approval or for the goods. | **Purchase**: the author of a large one cannot approve it, and the page says so instead of showing a button that would fail. |
+| <img src="screenshots/purchases.png" alt="List of purchases with a tab for each status" /> | <img src="screenshots/purchase.png" alt="Page of a submitted purchase in EUR with its total in PLN, which its author cannot approve" /> |
+| **Purchases**: each status has its own tab, so it is clear what waits for approval or for the goods. | **Purchase**: the author of a large one cannot approve it, and the page says so instead of showing a button that would fail. In EUR the total in PLN decides. |
 | <img src="screenshots/customers.png" alt="List of customers with their tax numbers and filters above it" /> | <img src="screenshots/customer.png" alt="Customer page with a button next to the details, the address, the e-mail and the phone" /> |
 | **Customers**: the search finds a tax number typed with spaces, dashes or the country prefix. | **Customer**: each change has its own window and sends only its part. Two customers never share a tax number. |
-| <img src="screenshots/new-order.png" alt="New order with a customer, a delivery and two products, one of them marked as missing in stock" /> | <img src="screenshots/order.png" alt="Order page with the delivery, the status and the products with their prices" /> |
-| **New order**: the server counts the prices, and a line above the stock is marked before anybody tries to save it. | **Order**: only the moves that fit the status are offered. The prices stay as they were when it was created. |
-| <img src="screenshots/invoices.png" alt="List of invoices with a tab for each status" /> | <img src="screenshots/invoice.png" alt="Invoice page with the buyer, the lines, the VAT of each and a summary by rate" /> |
-| **Invoices**: a draft has no number yet, and an overdue invoice is marked with a word, not only a colour. | **Invoice**: VAT is rounded on each line, and the totals are sums of the lines. Once sent, only the status can change. |
+| <img src="screenshots/new-order.png" alt="New order in EUR with two products, one of them marked as missing in stock, and the exchange rate above the total" /> | <img src="screenshots/order.png" alt="Order page with the delivery, the status and the products with their prices" /> |
+| **New order**: the server counts the prices, also in EUR, and a line above the stock is marked before anybody tries to save it. | **Order**: only the moves that fit the status are offered. The prices stay as they were when it was created. |
+| <img src="screenshots/invoices.png" alt="List of invoices with a tab for each status" /> | <img src="screenshots/invoice.png" alt="Invoice page in EUR with the buyer, the exchange rate, the lines and a summary with the VAT in PLN" /> |
+| **Invoices**: a draft has no number yet, and an overdue invoice is marked with a word, not only a colour. | **Invoice**: VAT is rounded on each line, and the totals are sums of the lines. In EUR the VAT is also in PLN. Once sent, only the status can change. |
 
 ## The flow
 
@@ -41,8 +41,8 @@ flowchart LR
   stock -.->|"low stock: time to buy"| po
 ```
 
-The first version covers domestic trade in PLN. Trade within the EU comes next: documents in EUR, VAT by the country
-of delivery, checks of EU VAT numbers.
+So far the goods stay in Poland, and documents are in PLN or in EUR. The rest of the trade within the EU comes next: VAT by the
+country of delivery and checks of EU VAT numbers.
 
 ## Rules worth a look
 
@@ -52,6 +52,8 @@ of delivery, checks of EU VAT numbers.
 - **An order has at most one active invoice**, and a sent invoice gets its number without gaps in the year.
 - **The author of a large purchase does not approve it.** This applies to administrators too.
 - **A document keeps its prices and buyer details**, whatever changes later in the catalog.
+- **A document in EUR keeps its exchange rate**: the last one that the National Bank of Poland published before its day. Without
+  a rate for today it waits, and an older one is never used instead. Documents in PLN work as usual.
 
 ## Architecture
 
@@ -109,7 +111,8 @@ The sample people have the same password, unless `ERP_SEED_PASSWORD` says otherw
 them under Accounts. A separate program, [`erp.seed`](erp.seed), adds them through the same procedures as the API, on behalf of
 a system account that nobody can sign in to. Only the purchases are made by the sample people, because a large one needs
 somebody else than its author to approve it. All sample data is made up, also the tax numbers, which only have
-a correct format.
+a correct format. Three of the documents are in EUR. When the API has no exchange rate for today yet, they are skipped, and
+the next run adds them.
 
 The first start creates this administrator. The credentials are for local work only. Elsewhere set `ERP_ADMIN_EMAIL`,
 `ERP_ADMIN_PASSWORD`, `ERP_PUBLIC_ORIGIN` and `ERP_PASSWORD_MIN_LENGTH=12`.
