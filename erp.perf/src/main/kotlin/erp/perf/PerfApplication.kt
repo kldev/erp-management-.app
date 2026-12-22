@@ -18,7 +18,11 @@ fun main(arguments: Array<String>) {
         return
     }
     try {
-        fill(Settings.load(LOCAL_SETTINGS, System.getenv()), Sizes.parse(arguments), ::println)
+        fill(
+            Settings.load(LOCAL_SETTINGS, System.getenv()),
+            Sizes.parse(arguments),
+            report = ::println,
+        )
     } catch (e: PerfException) {
         System.err.println(e.message)
         exitProcess(1)
@@ -28,7 +32,13 @@ fun main(arguments: Array<String>) {
     }
 }
 
-fun fill(settings: Settings, sizes: Sizes, report: (String) -> Unit) {
+/** Nothing in the data is later than now. */
+fun fill(
+    settings: Settings,
+    sizes: Sizes,
+    now: Instant = Instant.now(),
+    report: (String) -> Unit,
+) {
     val started = Instant.now()
     fun seconds() = "%.1f s".format(Duration.between(started, Instant.now()).toMillis() / 1000.0)
 
@@ -37,15 +47,18 @@ fun fill(settings: Settings, sizes: Sizes, report: (String) -> Unit) {
     database.migrate()
     database.load { connection ->
         report("Making the data")
-        val dice = Dice(sizes.seed, started)
-        val basics = Basics(sizes, dice, started.day)
+        val dice = Dice(sizes.seed, now)
+        val basics = Basics(sizes, dice, now.day, settings.administrator)
         val documents = Documents(sizes, dice, basics)
-        // One hash for everybody: each takes a quarter of a second on purpose.
-        val hash = BCryptPasswordEncoder(PASSWORD_STRENGTH).encode(settings.password)!!
+        // One hash for all the others: each takes a quarter of a second on purpose.
+        val encoder = BCryptPasswordEncoder(PASSWORD_STRENGTH)
+        val administratorHash = encoder.encode(settings.administratorPassword)!!
+        val hash = encoder.encode(settings.password)!!
+        val hashOf = { user: User -> if (user === basics.users[0]) administratorHash else hash }
         report("Writing, after ${seconds()}")
-        val rows = Load(basics, documents, dice, hash, report).run(connection)
+        val rows = Load(basics, documents, dice, hashOf, report).run(connection)
         report("Saving %,d rows, after %s".format(rows, seconds()))
     }
     database.analyze()
-    report("Ready in ${seconds()}. The administrator is user01@example.com")
+    report("Ready in ${seconds()}. The administrator is ${settings.administrator}")
 }

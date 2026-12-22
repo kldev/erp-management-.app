@@ -3,10 +3,12 @@ package erp.perf
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
+import java.time.Instant
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.MountableFile
 
@@ -242,6 +244,19 @@ class PerfIT {
         )
     }
 
+    @Test
+    fun keepsTheAdministratorOfTheApi() {
+        val hashes = owner {
+            it.texts("select password_hash from app.accounts where email = 'boss@example.com'")
+        }
+        val others = owner {
+            it.texts("select distinct password_hash from app.accounts where email like 'user%'")
+        }
+        val encoder = BCryptPasswordEncoder()
+        assertThat(encoder.matches("boss password", hashes.single())).isTrue()
+        assertThat(encoder.matches("common password", others.single())).isTrue()
+    }
+
     /** The triggers are off only during the load. */
     @Test
     fun leavesTheTriggersOn() {
@@ -291,6 +306,8 @@ class PerfIT {
 
     companion object {
         private const val SECRET = "test-database"
+        /** With so few documents every status appears only on some days, so the day is fixed. */
+        private val NOW = Instant.parse("2026-12-22T13:00:00Z")
         private val SMALL =
             Sizes(
                 invoices = 600,
@@ -328,7 +345,7 @@ class PerfIT {
                         "bash /roles.sh",
                 )
             check(roles.exitCode == 0) { roles.stderr }
-            fill(settings(), SMALL, ::println)
+            fill(settings(), SMALL, NOW, ::println)
         }
 
         private fun settings() =
@@ -338,6 +355,8 @@ class PerfIT {
                     "DB_PORT" to POSTGRES.firstMappedPort.toString(),
                     "DB_OWNER_PASSWORD" to SECRET,
                     "ERP_SEED_PASSWORD" to "common password",
+                    "ERP_ADMIN_EMAIL" to "boss@example.com",
+                    "ERP_ADMIN_PASSWORD" to "boss password",
                     "PERF_MIGRATIONS" to
                         Path.of("../erp.api/src/main/resources/db/migration").toString(),
                 ),
