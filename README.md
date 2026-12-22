@@ -95,7 +95,7 @@ You need Docker. The commands are for PowerShell 7.
 ```powershell
 ./infrastructure/start.ps1 -InitEnv   # once: creates infrastructure/.env with local passwords
 ./infrastructure/start.ps1 -Dev       # the database, the API and the front end; the first start downloads what it needs
-./infrastructure/start.ps1 -Seed      # sample people, one for each role, customers, products with stock, orders, and invoices; safe to run again
+./infrastructure/start.ps1 -Seed      # sample people for each role, customers, suppliers, products with stock, orders, invoices, and purchases; safe to run again
 ```
 
 Open <http://localhost:3000> and sign in as `admin@local.io` with the password `erp512`. The development server fills them in
@@ -104,7 +104,8 @@ for you. Use `localhost`, not `127.0.0.1`: the API accepts changes only from thi
 The sample people have the same password, unless `ERP_SEED_PASSWORD` says otherwise: `piotr.wrona@example.com` works in sales,
 `ewa.nowak@example.com` in finance, and `zofia.lis@example.com` has to change the password first. The administrator sees all of
 them under Accounts. A separate program, [`erp.seed`](erp.seed), adds them through the same procedures as the API, on behalf of
-a system account that nobody can sign in to. All sample data is made up, also the tax numbers, which only have
+a system account that nobody can sign in to. Only the purchases are made by the sample people, because a large one needs
+somebody else than its author to approve it. All sample data is made up, also the tax numbers, which only have
 a correct format.
 
 The first start creates this administrator. The credentials are for local work only. Elsewhere set `ERP_ADMIN_EMAIL`,

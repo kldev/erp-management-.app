@@ -43,7 +43,7 @@ class CustomersSeedTest {
                 });
     }
 
-    private static int checkDigit(String number) {
+    static int checkDigit(String number) {
         var sum = 0;
         for (var i = 0; i < WEIGHTS.length; i++) {
             sum += WEIGHTS[i] * (number.charAt(i) - '0');

@@ -63,7 +63,7 @@ class SeedIT {
     void addsPeopleReadyToWork() throws Exception {
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out)).contains("Accounts: 8 added, 0 already there", "+ ewa.nowak@");
+        assertThat(text(out)).contains("Accounts: 9 added, 0 already there", "+ ewa.nowak@");
         assertThat(
                         query(
                                 """
@@ -78,7 +78,8 @@ class SeedIT {
                         "Ewa Nowak|finance|active|f",
                         "Zofia Lis|hr|active|t",
                         "Marek Dudek|finance+sales|active|f",
-                        "Tomasz Gil|warehouse|blocked|t");
+                        "Tomasz Gil|warehouse|blocked|t",
+                        "Adam Król|purchasing|active|f");
         var encoder = new BCryptPasswordEncoder();
         var hashes = query("select password_hash from app.accounts where kind = 'person'");
         assertThat(hashes)
@@ -87,20 +88,21 @@ class SeedIT {
     }
 
     @Test
-    void theSystemCreatesTheData() throws Exception {
+    void theSystemCreatesTheDataAndPeopleMakePurchases() throws Exception {
         run(settings());
 
         assertThat(
                         query(
                                 """
-                                select distinct author.name
+                                select distinct author.name, change.row_id in (select id from app.purchase_orders)
                                 from audit.change_log change
                                 join app.accounts author on author.id = change.actor_id
                                 where change.operation = 'insert' and change.row_id <> author.id
+                                order by 1
                                 """))
-                .containsExactly("System");
+                .containsExactly("Adam Król|t", "Jan Bielecki|t", "System|f");
         assertThat(query("select from audit.change_log where operation = 'insert'"))
-                .hasSize(8 + 9 + 6 + 24 + 12 + 8 + 7);
+                .hasSize(9 + 10 + 6 + 24 + 12 + 8 + 7 + 5 + 6);
         assertThat(
                         query(
                                 """
@@ -110,6 +112,7 @@ class SeedIT {
                 .containsExactly(
                         "System|adjustment|Opening stock",
                         "System|issue|order",
+                        "Olga Sowa|receipt|purchase_order",
                         "System|return|order");
     }
 
@@ -131,7 +134,11 @@ class SeedIT {
                 where name = 'Biuro Plus';
                 update app.customers set name = 'Lucas', active = false where name = 'Łukasz Żak';
                 call app.invoice_pay('00000000-0000-7000-8000-000000000701', 2);
-                call app.invoice_cancel('00000000-0000-7000-8000-000000000706', 1)
+                call app.invoice_cancel('00000000-0000-7000-8000-000000000706', 1);
+                update app.suppliers set name = 'Ciemność', tax_number = '1234563218', active = false
+                where name = 'Światło';
+                call app.purchase_order_cancel('00000000-0000-7000-8000-000000000904', 3);
+                call app.purchase_order_submit('00000000-0000-7000-8000-000000000906', 1)
                 """);
         var before = everything();
         var changes = query("select id from audit.change_log");
@@ -141,12 +148,14 @@ class SeedIT {
 
         assertThat(text(out))
                 .contains(
-                        "Accounts: 0 added, 8 already there",
+                        "Accounts: 0 added, 9 already there",
                         "Catalog: 0 added, 30 already there",
                         "Stock: 0 added, 20 already there",
                         "Customers: 0 added, 12 already there",
                         "Orders: 0 added, 8 already there",
-                        "Invoices: 0 added, 7 already there")
+                        "Invoices: 0 added, 7 already there",
+                        "Suppliers: 0 added, 5 already there",
+                        "Purchases: 0 added, 6 already there")
                 .doesNotContain("skipped");
         assertThat(everything()).isEqualTo(before);
         assertThat(query("select id from audit.change_log")).isEqualTo(changes);
@@ -294,7 +303,7 @@ class SeedIT {
                                 """))
                 .isEmpty();
         assertThat(query("select stock from app.product_list where sku = 'LMP-002'"))
-                .containsExactly("14");
+                .containsExactly("34");
         assertThat(
                         query(
                                 "select from app.stock_movement_list"
@@ -324,8 +333,9 @@ class SeedIT {
                         "Invoices: 5 added, 0 already there",
                         "- skipped: Invoice for Biuro Plus: no such order to invoice",
                         "- skipped: Invoice for Biuro Plus: no such active customer");
+        // Nothing was issued, and then 20 pieces came with a purchase.
         assertThat(query("select stock from app.product_list where sku = 'LMP-002'"))
-                .containsExactly("3");
+                .containsExactly("23");
         // No gap after the skipped ones.
         assertThat(query("select last_number from app.document_numbers where kind = 'SO'"))
                 .containsExactly("5");
@@ -381,6 +391,100 @@ class SeedIT {
                                 where invoice_id is null and status <> 'cancelled' order by number
                                 """))
                 .containsExactly("00006", "00007", "00008");
+    }
+
+    @Test
+    void addsSuppliersAlsoFromAbroadAndAnInactiveOne() throws Exception {
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out)).contains("Suppliers: 5 added, 0 already there", "+ Meble Podhale");
+        assertThat(query("select name, tax_id, city, active from app.supplier_list order by id"))
+                .containsExactly(
+                        "Światło|PL0001000717|Katowice|t",
+                        "Meble Podhale|PL0001000723|Nowy Targ|t",
+                        "Papier Hurt|PL0001000746|Łódź|t",
+                        "Nordlicht Leuchten GmbH|DE000000804|Hamburg|t",
+                        "Dywany Wschód|PL0001000752|Białystok|f");
+    }
+
+    @Test
+    void addsPurchasesInEveryStatusAndReceivesTheirGoods() throws Exception {
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out))
+                .contains("Purchases: 6 added, 0 already there", "+ PO-")
+                .doesNotContain("skipped");
+        assertThat(
+                        query(
+                                """
+                                select right(number, 5), supplier_name, status, author_name,
+                                       coalesce(approved_by_name, '-'), coalesce(received_by_name, '-'), net_total
+                                from app.purchase_order_list order by number
+                                """))
+                .containsExactly(
+                        "00001|Światło|received|Adam Król|Adam Król|Olga Sowa|8151.00",
+                        "00002|Meble Podhale|received|Jan Bielecki|Adam Król|Olga Sowa|11400.00",
+                        "00003|Meble Podhale|cancelled|Adam Król|-|-|4050.00",
+                        "00004|Światło|approved|Adam Król|Adam Król|-|8000.00",
+                        "00005|Meble Podhale|submitted|Jan Bielecki|-|-|15200.00",
+                        "00006|Papier Hurt|draft|Adam Król|-|-|2219.50");
+        assertThat(
+                        query(
+                                """
+                                select id from app.purchase_orders
+                                where net_total <> (select sum(net) from app.purchase_order_lines
+                                                    where purchase_order_id = id)
+                                """))
+                .isEmpty();
+        assertThat(
+                        query(
+                                """
+                                select product.sku, movement.change, movement.quantity_after, right(movement.document_number, 5)
+                                from app.stock_movements movement
+                                join app.products product on product.id = movement.product_id
+                                where movement.type = 'receipt' order by 1
+                                """))
+                .containsExactly(
+                        "KRZ-001|30|48|00002", "LMP-002|20|34|00001", "LMP-003|30|50|00001");
+    }
+
+    @Test
+    void skipsPurchasesWithoutTheirSupplierGoodsOrPeople() throws Exception {
+        execute(
+                """
+                call app.supplier_create(gen_random_uuid(), 'Mine', 'PL', '0001000746', '', '',
+                    'Długa 1', '30-001', 'Kraków', 'PL');
+                call app.category_create('00000000-0000-7000-8000-000000000201', 'Lampy');
+                call app.product_create(gen_random_uuid(), 'LMP-001', 'Mine', '',
+                    '00000000-0000-7000-8000-000000000201', 1, 'PLN', 1, 'PLN', 'zero', 0);
+                insert into app.accounts (id, email, name, password_hash, must_change_password)
+                values (gen_random_uuid(), 'jan.bielecki@example.com', 'Mine', 'hash', false)
+                """);
+
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out))
+                .contains(
+                        "Suppliers: 4 added, 1 already there",
+                        "Purchases: 2 added, 0 already there",
+                        "- skipped: Purchase from Meble Podhale: Jan Bielecki does not work in purchasing",
+                        "- skipped: Purchase from Światło: no such active product LMP-001",
+                        "- skipped: Purchase from Papier Hurt: no such active supplier");
+        // No gap after the skipped ones.
+        assertThat(query("select last_number from app.document_numbers where kind = 'PO'"))
+                .containsExactly("2");
+    }
+
+    @Test
+    void aFailureLeavesNoHalfOfAPurchase() throws Exception {
+        // Fails after the first purchase has been approved.
+        execute("drop procedure app.purchase_order_receive");
+
+        assertThat(run(settings())).isEqualTo(1);
+
+        assertThat(query("select from app.purchase_orders")).isEmpty();
+        assertThat(query("select from app.document_numbers where kind = 'PO'")).isEmpty();
+        assertThat(query("select from app.stock_movements where type = 'receipt'")).isEmpty();
     }
 
     @Test
@@ -529,7 +633,7 @@ class SeedIT {
 
         assertThat(run(settings())).isZero();
 
-        assertThat(text(out)).contains("Accounts: 7 added, 1 already there");
+        assertThat(text(out)).contains("Accounts: 8 added, 1 already there");
         assertThat(query("select name from app.accounts where lower(email) like 'ewa%'"))
                 .containsExactly("Mine");
     }
@@ -637,6 +741,9 @@ class SeedIT {
                 union all select order_lines::text from app.order_lines
                 union all select invoices::text from app.invoices
                 union all select invoice_lines::text from app.invoice_lines
+                union all select suppliers::text from app.suppliers
+                union all select purchase_orders::text from app.purchase_orders
+                union all select purchase_order_lines::text from app.purchase_order_lines
                 union all select document_numbers::text from app.document_numbers
                 order by 1
                 """);

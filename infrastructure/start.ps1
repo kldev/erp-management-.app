@@ -18,7 +18,7 @@ param(
     [Parameter(ParameterSetName = 'InitEnv')][switch]$InitEnv,
     # Start the database, the API and the front end, which reloads after each change.
     [Parameter(ParameterSetName = 'Dev')][switch]$Dev,
-    # Add sample people, customers, products with their stock, orders, and invoices, when -Dev has already run once. Data that is already there does not change.
+    # Add sample people, customers, suppliers, products with their stock, orders, invoices, and purchases, when -Dev has already run once. Data that is already there does not change.
     [Parameter(ParameterSetName = 'Seed')][switch]$Seed,
     # Show the containers.
     [Parameter(ParameterSetName = 'Status')][switch]$Status,

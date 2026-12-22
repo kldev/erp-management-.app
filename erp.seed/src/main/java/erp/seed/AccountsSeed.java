@@ -6,7 +6,10 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-/** Made-up people: one for each role, one with two roles and one blocked. */
+/**
+ * Made-up people: one for each role, one with two roles and one blocked. A large purchase has to be
+ * approved by somebody else than its author, so two of them buy.
+ */
 class AccountsSeed implements SeedStep {
 
     /** The same cost as in the API. */
@@ -22,7 +25,8 @@ class AccountsSeed implements SeedStep {
                     person(5, "Ewa Nowak", "ewa.nowak", State.READY, "finance"),
                     person(6, "Zofia Lis", "zofia.lis", State.TEMPORARY_PASSWORD, "hr"),
                     person(7, "Marek Dudek", "marek.dudek", State.READY, "sales", "finance"),
-                    person(8, "Tomasz Gil", "tomasz.gil", State.BLOCKED, "warehouse"));
+                    person(8, "Tomasz Gil", "tomasz.gil", State.BLOCKED, "warehouse"),
+                    person(9, "Adam Król", "adam.krol", State.READY, "purchasing"));
 
     enum State {
         /** Can sign in with the common password at once. */

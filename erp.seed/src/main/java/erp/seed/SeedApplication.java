@@ -44,7 +44,9 @@ public final class SeedApplication {
                 new StockSeed(),
                 new CustomersSeed(),
                 new OrdersSeed(),
-                new InvoicesSeed());
+                new InvoicesSeed(),
+                new SuppliersSeed(),
+                new PurchasesSeed());
     }
 
     private static void print(String name, SeedStep.Summary summary, PrintStream out) {
