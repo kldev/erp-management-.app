@@ -118,7 +118,7 @@ test("keeps what was typed when the customer is refused", async ({ page }) => {
 	const other = await addCustomer({ name: ownName("Sklep") });
 	const fields = form(page);
 	await open(page, `/invoices/new?customerId=${customer.id}`);
-	await expect(fields.customer).toHaveValue(customer.name);
+	await expect(page.getByRole("button", { name: `Remove ${customer.name}` })).toBeVisible();
 	await fillLine(page, 1, "Dojazd", "3", "99,99");
 	await send(await signIn(ADMIN), "POST", `/api/customers/${customer.id}/deactivate`, {
 		version: 1,
@@ -186,7 +186,7 @@ test("changes everything in a draft", async ({ page }) => {
 	await open(page, `/invoices/${id}`);
 	await page.getByRole("link", { name: "Edit" }).click();
 	await expect(heading).toHaveText("Edit draft invoice");
-	await expect(fields.customer).toHaveValue(customer.name);
+	await expect(page.getByRole("button", { name: `Remove ${customer.name}` })).toBeVisible();
 	await expect(due).toHaveValue(dayText(dayFromToday(14)));
 	await expect(fields.name(1)).toHaveValue("Assembly");
 	await expect(fields.price(1)).toHaveValue("100.00");
@@ -226,7 +226,7 @@ test("a draft of a customer that is no longer active can be changed", async ({ p
 	});
 	const { heading, quantity, save } = form(page);
 	await open(page, `/invoices/${id}/edit`);
-	await expect(form(page).customer).toHaveValue(customer.name);
+	await expect(page.getByRole("button", { name: `Remove ${customer.name}` })).toBeVisible();
 	await quantity(1).fill("2");
 	await save.click();
 	await expect(heading).toHaveText("Draft invoice");

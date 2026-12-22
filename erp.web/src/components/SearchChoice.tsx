@@ -1,9 +1,8 @@
 import { Combobox } from "@base-ui/react/combobox";
 import { type QueryKey, useQuery } from "@tanstack/react-query";
-import { ChevronDown, LoaderCircle } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { ChevronDown, LoaderCircle, X } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
 import { Field, type FieldTexts } from "#/components/Field";
-import { CONTROL } from "#/components/ui/control";
 import { usePaused } from "#/components/usePaused";
 import { errorText } from "#/texts/refusals";
 
@@ -25,7 +24,10 @@ type Props<T extends { id: string }> = FieldTexts & {
 	maxLength: number;
 };
 
-/** A choice from more things than a select can hold. The server looks for them while the person types. */
+/**
+ * A choice from more things than a select can hold. The server looks for them while the person types. The
+ * chosen one is a badge next to the text, so another one can be looked for at once.
+ */
 export function SearchChoice<T extends { id: string }>({
 	name,
 	placeholder,
@@ -38,9 +40,9 @@ export function SearchChoice<T extends { id: string }>({
 	...texts
 }: Props<T>) {
 	const [open, setOpen] = useState(false);
-	const [text, setText] = useState(value ? nameOf(value) : "");
-	/** Only what was typed. The name of the chosen item is not something to look for. */
 	const [typed, setTyped] = useState("");
+	const frame = useRef<HTMLDivElement>(null);
+	const input = useRef<HTMLInputElement>(null);
 	const wanted = typed.trim();
 	const searched = usePaused(wanted);
 	const found = useQuery({
@@ -52,13 +54,20 @@ export function SearchChoice<T extends { id: string }>({
 	const current = searched === wanted && !found.isFetching ? found.data : undefined;
 	const searching = !current && !found.error;
 
+	const remove = () => {
+		onChoose(null);
+		// The pressed button is gone, and the next thing to do is to choose again.
+		input.current?.focus();
+	};
+
 	return (
 		<Combobox.Root
 			items={current?.items ?? []}
 			filter={null}
 			autoHighlight
 			value={value}
-			onValueChange={onChoose}
+			// Clearing the text is not removing the choice, which has its own button.
+			onValueChange={(item) => item && onChoose(item)}
 			itemToStringLabel={nameOf}
 			isItemEqualToValue={(item, chosen) => item.id === chosen.id}
 			open={open}
@@ -68,30 +77,54 @@ export function SearchChoice<T extends { id: string }>({
 					setTyped("");
 				}
 			}}
-			inputValue={text}
-			onInputValueChange={(next, { reason }) => {
-				if (reason === "input-change") {
-					setTyped(next);
-				}
-				setText(next);
-			}}
+			inputValue={typed}
+			// After a choice the library would put its name here, but the badge shows it.
+			onInputValueChange={(next, { reason }) => setTyped(reason === "input-change" ? next : "")}
 		>
 			<Field {...texts}>
 				{(control) => (
-					<div className="relative w-full">
+					<div
+						ref={frame}
+						className="relative flex h-8 w-full min-w-0 items-center rounded-lg border border-input bg-card pr-9 transition-colors has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-primary has-aria-invalid:border-destructive has-aria-invalid:inset-ring has-aria-invalid:inset-ring-destructive"
+					>
+						{value && (
+							<span className="ml-1 flex h-6 min-w-0 items-center rounded-md bg-accent pl-2 text-sm font-medium text-accent-foreground">
+								<span id={`${control.id}-chosen`} className="truncate" title={nameOf(value)}>
+									{nameOf(value)}
+								</span>
+								<button
+									type="button"
+									aria-label={`Remove ${nameOf(value)}`}
+									className="grid size-6 shrink-0 place-items-center rounded-md hover:text-destructive"
+									onClick={remove}
+								>
+									<X className="size-3.5" aria-hidden />
+								</button>
+							</span>
+						)}
 						<Combobox.Input
 							{...control}
+							ref={input}
+							aria-describedby={
+								[value && `${control.id}-chosen`, control["aria-describedby"]]
+									.filter(Boolean)
+									.join(" ") || undefined
+							}
 							name={name}
-							placeholder={placeholder}
+							placeholder={value ? undefined : placeholder}
 							onKeyDown={(event) => {
 								// Pressed before there is anything to choose, it would drop the text or send the form.
 								if (event.key === "Enter" && open && !current?.items.length) {
 									event.preventDefault();
 									event.preventBaseUIHandler();
 								}
+								// Held down to delete the text, it must not go on to the choice.
+								if (event.key === "Backspace" && value && !typed && !event.repeat) {
+									remove();
+								}
 							}}
 							maxLength={maxLength}
-							className={`${CONTROL} h-8 pr-9 placeholder:text-muted-foreground`}
+							className="h-full min-w-12 flex-1 rounded-lg bg-transparent px-2.5 text-base outline-none! placeholder:text-muted-foreground md:text-sm"
 						/>
 						<Combobox.Trigger
 							aria-label={`Show choices: ${texts.label}`}
@@ -103,7 +136,7 @@ export function SearchChoice<T extends { id: string }>({
 				)}
 			</Field>
 			<Combobox.Portal>
-				<Combobox.Positioner sideOffset={4} className="z-10">
+				<Combobox.Positioner anchor={frame} sideOffset={4} className="z-10">
 					<Combobox.Popup
 						// The field has the focus all the time. After a choice the page may move it on.
 						finalFocus={false}

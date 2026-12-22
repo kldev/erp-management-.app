@@ -62,7 +62,7 @@ test("a new invoice starts with this customer and is then on the card", async ({
 
 	await add.click();
 	await expect(page.locator("h1")).toHaveText("New invoice");
-	await expect(page.getByRole("combobox", { name: "Customer" })).toHaveValue(customer.name);
+	await expect(page.getByRole("button", { name: `Remove ${customer.name}` })).toBeVisible();
 	await page.getByRole("textbox", { name: "Name of line 1" }).fill("Dojazd");
 	await page.getByRole("textbox", { name: /^Net unit price/ }).fill("50");
 	await page.getByRole("button", { name: "Create draft" }).click();

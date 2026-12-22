@@ -265,7 +265,7 @@ test("is filled in without a mouse, and Enter in a field does not order", async 
 	await keyboard.type(customer.name);
 	await expect(option).toHaveCount(1);
 	await keyboard.press("Enter");
-	await expect(field).toHaveValue(customer.name);
+	await expect(page.getByRole("button", { name: `Remove ${customer.name}` })).toBeVisible();
 	await keyboard.press("Enter");
 	await product.focus();
 	await keyboard.type(lamp.sku);
@@ -327,4 +327,5 @@ test("does not start with an inactive customer", async ({ page }) => {
 	const customer = await addCustomer({ name: ownName("Biuro"), inactive: true });
 	await open(page, `/orders/new?customerId=${customer.id}`);
 	await expect(form(page).customer).toHaveValue("");
+	await expect(page.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
 });

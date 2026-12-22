@@ -54,7 +54,7 @@ test("a new order starts with this customer", async ({ page }) => {
 
 	await add.click();
 	await expect(page.locator("h1")).toHaveText("New order");
-	await expect(page.getByRole("combobox", { name: "Customer" })).toHaveValue(customer.name);
+	await expect(page.getByRole("button", { name: `Remove ${customer.name}` })).toBeVisible();
 });
 
 test("an inactive customer and finance get no new orders", async ({ page }) => {
