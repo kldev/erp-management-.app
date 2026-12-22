@@ -1,15 +1,32 @@
 package erp.invoicing.adapter.db;
 
 import erp.invoicing.application.Invoices;
+import erp.invoicing.domain.Buyer;
 import erp.invoicing.domain.Invoice;
+import erp.invoicing.domain.InvoiceItem;
 import erp.invoicing.domain.InvoiceLine;
 import erp.invoicing.domain.InvoiceStatus;
+import erp.shared.application.Chunk;
+import erp.shared.domain.Address;
+import erp.shared.domain.CountryCode;
+import erp.shared.domain.Currency;
+import erp.shared.domain.CustomerKind;
+import erp.shared.domain.Money;
+import erp.shared.domain.TaxBasis;
+import erp.shared.domain.TaxDecision;
+import erp.shared.domain.TaxNumber;
+import erp.shared.domain.VatCategory;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -39,11 +56,49 @@ class DbInvoices implements Invoices {
             BigDecimal gross) {}
 
     private final InvoiceListView rows;
+    private final InvoiceLineView lines;
     private final JdbcClient db;
 
-    DbInvoices(InvoiceListView rows, @Qualifier("writeJdbc") JdbcClient db) {
+    DbInvoices(InvoiceListView rows, InvoiceLineView lines, @Qualifier("writeJdbc") JdbcClient db) {
         this.rows = rows;
+        this.lines = lines;
         this.db = db;
+    }
+
+    /**
+     * Lines of a draft may change, and they are read separately. One snapshot for both queries
+     * keeps them together with their invoice.
+     */
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<Invoice> find(UUID id) {
+        return rows.findById(id).map(this::toDomain);
+    }
+
+    /** In one snapshot, like {@link #find}. */
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<Shown> show(UUID id) {
+        return rows.findById(id)
+                .map(row ->
+                        new Shown(
+                                toDomain(row),
+                                row.orderNumber,
+                                toBuyer(row),
+                                row.overdue,
+                                row.createdAt,
+                                row.createdByName,
+                                row.paidAt,
+                                row.cancelledAt));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Chunk<Summary> list(Filter filter, int page, int size) {
+        var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        var slice = rows.findBy(InvoiceListView.matching(filter), query -> query.slice(pageable));
+        return new Chunk<>(
+                slice.getContent().stream().map(DbInvoices::toSummary).toList(), slice.hasNext());
     }
 
     @Override
@@ -67,6 +122,96 @@ class DbInvoices implements Invoices {
                         totals.gross().amount(),
                         toJson(invoice.lines()))
                 .update();
+    }
+
+    @Override
+    public long saveDraft(Invoice invoice, long expectedVersion) {
+        var totals = invoice.totals();
+        return db.sql("call app.invoice_change(?, ?, ?, ?, ?, ?, ?::jsonb, ?)")
+                .params(
+                        invoice.id(),
+                        invoice.customerId(),
+                        invoice.dueDate(),
+                        totals.net().amount(),
+                        totals.vat().amount(),
+                        totals.gross().amount(),
+                        toJson(invoice.lines()),
+                        expectedVersion)
+                .query(Long.class)
+                .single();
+    }
+
+    @Override
+    public void delete(Invoice invoice, long expectedVersion) {
+        db.sql("call app.invoice_delete(?, ?)").params(invoice.id(), expectedVersion).update();
+    }
+
+    private static Summary toSummary(InvoiceListRow row) {
+        return new Summary(
+                row.id,
+                row.number,
+                row.orderId,
+                row.orderNumber,
+                row.customerId,
+                row.buyerName,
+                InvoiceStatus.of(row.status).orElseThrow(),
+                row.overdue,
+                row.issueDate,
+                row.dueDate,
+                new Money(row.grossTotal, Currency.valueOf(row.currency)));
+    }
+
+    /** Without a number the view gives the current customer, who is not a part of the invoice. */
+    private Invoice toDomain(InvoiceListRow row) {
+        var currency = Currency.valueOf(row.currency);
+        return new Invoice(
+                row.id,
+                row.number,
+                row.orderId,
+                row.customerId,
+                InvoiceStatus.of(row.status).orElseThrow(),
+                new CountryCode(row.deliveryCountry),
+                row.issueDate,
+                row.dueDate,
+                row.number == null ? null : toBuyer(row),
+                lines.findByInvoiceIdOrderByPosition(row.id).stream()
+                        .map(line -> toDomain(line, currency))
+                        .toList(),
+                row.version);
+    }
+
+    private static Buyer toBuyer(InvoiceListRow row) {
+        return new Buyer(
+                CustomerKind.of(row.buyerKind).orElseThrow(),
+                row.buyerName,
+                row.buyerTaxNumber == null
+                        ? null
+                        : new TaxNumber(new CountryCode(row.buyerTaxCountry), row.buyerTaxNumber),
+                new Address(
+                        row.buyerStreet,
+                        row.buyerPostalCode,
+                        row.buyerCity,
+                        new CountryCode(row.buyerCountry)));
+    }
+
+    private static InvoiceLine toDomain(InvoiceLineRow row, Currency currency) {
+        var item =
+                new InvoiceItem(
+                        row.sku,
+                        row.name,
+                        VatCategory.of(row.vatCategory).orElseThrow(),
+                        row.quantity,
+                        new Money(row.unitPrice, currency),
+                        row.discount,
+                        new Money(row.net, currency));
+        return new InvoiceLine(
+                item,
+                new TaxDecision(
+                        row.vatRate,
+                        new CountryCode(row.vatCountry),
+                        TaxBasis.of(row.taxBasis).orElseThrow()),
+                new Money(row.vat, currency),
+                new Money(row.gross, currency));
     }
 
     private static String toJson(List<InvoiceLine> lines) {

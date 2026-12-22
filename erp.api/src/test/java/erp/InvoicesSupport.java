@@ -1,5 +1,7 @@
 package erp;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -33,6 +35,38 @@ abstract class InvoicesSupport extends OrdersSupport {
 
     HttpResponse<String> createInvoice(ObjectNode invoice) throws Exception {
         return call(finance, "POST", "/api/invoices", invoice.toString());
+    }
+
+    /** Creates a draft and returns its path. */
+    String draft(ObjectNode... lines) throws Exception {
+        return pathOf(createInvoice(invoice(lines)));
+    }
+
+    static String pathOf(HttpResponse<String> created) {
+        assertThat(created.statusCode()).isEqualTo(201);
+        return created.headers().firstValue("Location").orElseThrow();
+    }
+
+    JsonNode shown(String path) throws Exception {
+        return json(call(finance, "GET", path));
+    }
+
+    /** As the database does it when an invoice is sent, but without the application. */
+    static void markSent(String path, String number, LocalDate issued, LocalDate due) {
+        ADMIN.sql(
+                        """
+                        update app.invoices set status = 'sent', number = ?, issue_date = ?,
+                            due_date = ?, buyer_kind = 'person', buyer_name = 'Anna Kopia',
+                            buyer_street = 'Stara 1', buyer_postal_code = '30-002',
+                            buyer_city = 'Kraków', buyer_country = 'PL', version = version + 1
+                        where id = ?::uuid
+                        """)
+                .params(number, issued, due, idOf(path))
+                .update();
+    }
+
+    static String idOf(String path) {
+        return path.substring(path.lastIndexOf('/') + 1);
     }
 
     ObjectNode invoice(ObjectNode... lines) {

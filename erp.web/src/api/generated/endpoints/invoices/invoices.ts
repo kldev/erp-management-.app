@@ -5,11 +5,18 @@
  * OpenAPI spec version: 1
  */
 import type {
+  ChangeInvoiceDueDateRequest,
+  ChangeInvoiceRequest,
+  ChunkInvoiceSummaryResponse,
   CreateInvoiceRequest,
   CreateOrderInvoiceRequest,
   CreatedResponse,
+  DeleteInvoiceParams,
+  InvoiceResponse,
+  ListInvoicesParams,
   PreviewInvoiceRequest,
-  PreviewInvoiceResponse
+  PreviewInvoiceResponse,
+  VersionResponse
 } from '../../models';
 
 import { request } from '../../../client.ts';
@@ -39,6 +46,37 @@ const jsonRequestOptions = <Method extends string>(method: Method, body: unknown
   headers: getHeaders({ 'Content-Type': 'application/json' }, headers),
   body: JSON.stringify(body),
 });
+
+export const getListInvoicesUrl = (params?: ListInvoicesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/invoices?${stringifiedParams}` : `/api/invoices`
+}
+
+/**
+ * A page from the newest one and the information whether there is another one, without the total. Requires `invoices.read`.
+ * @summary List invoices
+ */
+export const listInvoices = async (params?: ListInvoicesParams, options?: Parameters<typeof request>[1]): Promise<ChunkInvoiceSummaryResponse> => {
+
+  return request<ChunkInvoiceSummaryResponse>(getListInvoicesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
 
 export const getCreateInvoiceUrl = () => {
 
@@ -102,6 +140,109 @@ export const previewInvoice = async (previewInvoiceRequest: PreviewInvoiceReques
   {
     ...options,
     ...jsonRequestOptions('POST', previewInvoiceRequest, options?.headers)
+  }
+);}
+
+
+export const getDeleteInvoiceUrl = (id: string,
+    params: DeleteInvoiceParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/invoices/${id}?${stringifiedParams}` : `/api/invoices/${id}`
+}
+
+/**
+ * It has no number yet, so it leaves no gap. A sent invoice is cancelled. Requires `invoices.manage`.
+ * @summary Delete a draft
+ */
+export const deleteInvoice = async (id: string,
+    params: DeleteInvoiceParams, options?: Parameters<typeof request>[1]): Promise<void> => {
+
+  return request<void>(getDeleteInvoiceUrl(id,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+export const getGetInvoiceUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoices/${id}`
+}
+
+/**
+ * Requires `invoices.read`.
+ * @summary Get an invoice
+ */
+export const getInvoice = async (id: string, options?: Parameters<typeof request>[1]): Promise<InvoiceResponse> => {
+
+  return request<InvoiceResponse>(getGetInvoiceUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+export const getChangeInvoiceUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoices/${id}`
+}
+
+/**
+ * A draft made from an order may change only its due date. Requires `invoices.manage`.
+ * @summary Change a draft without an order
+ */
+export const changeInvoice = async (id: string,
+    changeInvoiceRequest: ChangeInvoiceRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getChangeInvoiceUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', changeInvoiceRequest, options?.headers)
+  }
+);}
+
+
+export const getChangeInvoiceDueDateUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoices/${id}/due-date`
+}
+
+/**
+ * A date from the past is saved, but the invoice cannot be sent with it. Requires `invoices.manage`.
+ * @summary Change the due date of a draft
+ */
+export const changeInvoiceDueDate = async (id: string,
+    changeInvoiceDueDateRequest: ChangeInvoiceDueDateRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getChangeInvoiceDueDateUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', changeInvoiceDueDateRequest, options?.headers)
   }
 );}
 

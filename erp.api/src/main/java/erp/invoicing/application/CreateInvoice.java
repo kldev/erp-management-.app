@@ -2,16 +2,12 @@ package erp.invoicing.application;
 
 import erp.invoicing.domain.Invoice;
 import erp.invoicing.domain.InvoiceDraft;
-import erp.sales.Buyers;
-import erp.sales.Buyers.BuyerData;
 import erp.shared.application.Today;
 import erp.shared.application.WriteSession;
 import erp.shared.domain.Checks;
 import erp.shared.domain.CountryCode;
-import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Result;
 import erp.shared.domain.Uuid7;
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -20,19 +16,19 @@ import org.springframework.stereotype.Service;
 public class CreateInvoice {
 
     private final Invoices invoices;
-    private final Buyers buyers;
+    private final InvoiceCustomers customers;
     private final InvoiceTaxes taxes;
     private final Today today;
     private final WriteSession writeSession;
 
     CreateInvoice(
             Invoices invoices,
-            Buyers buyers,
+            InvoiceCustomers customers,
             InvoiceTaxes taxes,
             Today today,
             WriteSession writeSession) {
         this.invoices = invoices;
-        this.buyers = buyers;
+        this.customers = customers;
         this.taxes = taxes;
         this.today = today;
         this.writeSession = writeSession;
@@ -41,7 +37,7 @@ public class CreateInvoice {
     public Result<UUID> handle(InvoiceDraft.Input input) {
         var checks = new Checks();
         var draft = InvoiceDraft.check(checks, input);
-        var customer = findCustomer(checks, draft.customerId());
+        var customer = customers.find(checks, draft.customerId());
         if (checks.failed()) {
             return checks.refused();
         }
@@ -61,16 +57,5 @@ public class CreateInvoice {
                 yield Result.ok(invoice.id());
             }
         };
-    }
-
-    private Optional<BuyerData> findCustomer(Checks checks, UUID id) {
-        if (id == null) {
-            return Optional.empty();
-        }
-        var customer = buyers.find(id);
-        if (customer.isEmpty()) {
-            checks.add("customerId", GeneralErrors.UNKNOWN_REFERENCE);
-        }
-        return customer;
     }
 }
