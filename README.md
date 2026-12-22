@@ -4,9 +4,10 @@
 Receiving a purchase raises the stock, a customer order lowers it at once, and an invoice takes its lines from the
 order, so nobody types the same data twice.
 
-> **Status: customers.** People sign in and see the pages their roles allow. Administrators manage accounts. The warehouse keeps
-> categories, products with prices and their stock, and sales and purchasing look them up. Sales keeps the customers, and
-> finance sees them. The other pages are still empty: orders come next. This page describes the solution being built.
+> **Status: orders.** People sign in and see the pages their roles allow. Administrators manage accounts. The warehouse keeps
+> categories, products with prices and their stock, and sales and purchasing look them up. Sales keeps the customers and takes
+> their orders from the stock to the delivery, and finance sees both. The other pages are still empty: invoices come next. This
+> page describes the solution being built.
 
 | | |
 |---|---|
@@ -17,9 +18,11 @@ order, so nobody types the same data twice.
 | <img src="screenshots/products.png" alt="List of products with filters above it" /> | <img src="screenshots/product.png" alt="Product page with details and status" /> |
 | **Products**: low stock is marked with a word, not only a colour, and has its own filter. | **Product**: the details, the stock and the status save on their own, and none of them takes what is typed in another. |
 | <img src="screenshots/movements.png" alt="Product page of a person from sales, with the stock and its movements" /> | <img src="screenshots/adjustment.png" alt="Window with a change of the stock and its reason" /> |
-| **Movements**: each change of the stock with its reason and author. People who may only read see the same without the form. | **Adjustment**: a person types the difference and sees the result before saving. |
+| **Movements**: each change of the stock with its author and its order or reason. People who may only read see the same without the form. | **Adjustment**: a person types the difference and sees the result before saving. |
 | <img src="screenshots/customers.png" alt="List of customers with their tax numbers and filters above it" /> | <img src="screenshots/customer.png" alt="Customer page with a button next to the details, the address, the e-mail and the phone" /> |
 | **Customers**: the search finds a tax number typed with spaces, dashes or the country prefix. | **Customer**: each change has its own window and sends only its part. Two customers never share a tax number. |
+| <img src="screenshots/new-order.png" alt="New order with a customer, a delivery and two products, one of them marked as missing in stock" /> | <img src="screenshots/order.png" alt="Order page with the delivery, the status and the products with their prices" /> |
+| **New order**: the server counts the prices, and a line above the stock is marked before anybody tries to save it. | **Order**: only the moves that fit the status are offered. The prices stay as they were when it was created. |
 
 ## The flow
 
@@ -39,6 +42,7 @@ of delivery, checks of EU VAT numbers.
 ## Rules worth a look
 
 - **Stock never goes below zero**, also when many orders for the same product arrive at once.
+- **An order sent twice is one order.** After a lost answer it can be sent again, and the goods leave the stock once.
 - **Every change of stock is a movement** with a reason or a document, and the movements add up to the stock.
 - **An order has at most one active invoice**, and a sent invoice gets its number without gaps in the year.
 - **The author of a large purchase does not approve it.** This applies to administrators too.
