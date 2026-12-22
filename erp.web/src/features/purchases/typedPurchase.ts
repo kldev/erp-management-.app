@@ -27,7 +27,7 @@ export const TOO_MANY_LINES = `A purchase has at most ${MAX_LINES} products.`;
 const lineSchema = z.object({
 	productId: z.string(),
 	quantity: typedQuantity,
-	unitCost: typedPrice,
+	unitCost: typedPrice(Currency.PLN),
 }) satisfies z.ZodType<PurchaseLineRequest>;
 
 const purchaseSchema = z.object({

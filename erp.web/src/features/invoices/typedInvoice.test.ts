@@ -24,6 +24,7 @@ const line = (change: Partial<TypedLine> = {}): TypedLine => ({
 const invoice = (change: Partial<TypedInvoice> = {}): TypedInvoice => ({
 	customer,
 	dueDate: "5.1.2027",
+	currency: "PLN",
 	lines: [line()],
 	...change,
 });
@@ -42,6 +43,14 @@ test("sends dates and numbers as the API takes them", () => {
 			},
 		],
 	});
+});
+
+test("another currency leaves the typed price as it is", () => {
+	expect(checkInvoice(invoice({ currency: "EUR" })).invoice).toMatchObject({
+		currency: "EUR",
+		lines: [{ unitPrice: { amount: "450.5", currency: "EUR" } }],
+	});
+	expect(completeLines([line()], "EUR")[0]?.unitPrice.currency).toBe("EUR");
 });
 
 test("finds all errors at once, under the names of the API", () => {
@@ -94,13 +103,13 @@ test("an invoice has from 1 to 100 lines", () => {
 	expect(checkInvoice(invoice({ lines: many })).errors).toEqual({
 		lines: "An invoice has at most 100 lines.",
 	});
-	expect(completeLines(many)).toEqual([]);
-	expect(completeLines(many.slice(1))).toHaveLength(100);
+	expect(completeLines(many, "PLN")).toEqual([]);
+	expect(completeLines(many.slice(1), "PLN")).toHaveLength(100);
 });
 
 test("complete lines keep their keys, also when another one is wrong", () => {
 	const lines = [line({ key: 4, name: "" }), line({ key: 7 })];
-	expect(completeLines(lines).map(({ key }) => key)).toEqual([7]);
+	expect(completeLines(lines, "PLN").map(({ key }) => key)).toEqual([7]);
 	expect(newLine(lines).key).toBe(8);
 });
 
@@ -110,23 +119,28 @@ test("an empty form is not something typed", () => {
 	expect(isTyped({ ...initial }, initial)).toBe(false);
 	expect(isTyped({ ...initial, customer: null }, initial)).toBe(true);
 	expect(isTyped({ ...initial, dueDate: "" }, initial)).toBe(true);
+	expect(isTyped({ ...initial, currency: "EUR" }, initial)).toBe(true);
 	expect(isTyped({ ...initial, lines: [] }, initial)).toBe(true);
 });
 
-test("a draft opened and saved without a change is the same draft", () => {
-	const lines = [
-		{
-			name: "Montaż",
-			vatCategory: "zero",
-			quantity: 3,
-			unitPrice: { amount: "10.00", currency: "PLN" },
-		},
-	];
-	const draft = { dueDate: "2027-01-05", lines } as InvoiceResponse;
-	expect(checkInvoice(toTyped(draft, customer)).invoice).toEqual({
-		customerId: "c1",
-		currency: "PLN",
-		dueDate: "2027-01-05",
-		lines,
-	});
-});
+test.each(["PLN", "EUR"] as const)(
+	"a draft in %s saved without a change is the same",
+	(currency) => {
+		const lines = [
+			{
+				name: "Montaż",
+				vatCategory: "zero",
+				quantity: 3,
+				unitPrice: { amount: "10.00", currency },
+			},
+		];
+		const totals = { gross: { amount: "30.00", currency } };
+		const draft = { dueDate: "2027-01-05", lines, totals } as InvoiceResponse;
+		expect(checkInvoice(toTyped(draft, customer)).invoice).toEqual({
+			customerId: "c1",
+			currency,
+			dueDate: "2027-01-05",
+			lines,
+		});
+	},
+);

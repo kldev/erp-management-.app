@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
-import type { CreateInvoiceRequest, InvoiceTotalsResponse } from "#/api/generated/models";
+import type { CreateInvoiceRequest, Currency, InvoiceTotalsResponse } from "#/api/generated/models";
 import { placeErrors } from "#/api/placeErrors";
+import { CurrencyField } from "#/components/CurrencyField";
 import { DateField } from "#/components/DateField";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { LeaveQuestion } from "#/components/LeaveQuestion";
@@ -26,7 +27,6 @@ import {
 	newLine,
 	TOO_MANY_LINES,
 	type TypedInvoice,
-	type TypedLine,
 } from "#/features/invoices/typedInvoice";
 
 type Props = {
@@ -49,7 +49,7 @@ export function InvoiceForm({ initial, submit, discardTitle, onSave, explain, ch
 	const [saving, setSaving] = useState(false);
 	const [refusal, setRefusal] = useState<unknown>(null);
 	const { form, focus } = useFieldFocus();
-	const { preview, fresh, waiting, current } = usePreview(values.lines);
+	const { preview, last, fresh, waiting, current } = usePreview(values);
 	const saved = useRef(false);
 
 	const refused = placeInvoiceErrors(refusal, values);
@@ -123,10 +123,18 @@ export function InvoiceForm({ initial, submit, discardTitle, onSave, explain, ch
 					</div>
 				</Section>
 				<Section title="Lines">
+					<div className="max-w-160">
+						<CurrencyField
+							value={values.currency}
+							onChange={(currency) => change({ currency })}
+							error={errors.currency}
+						/>
+					</div>
 					{values.lines.length > 0 && (
 						<InvoiceLinesField
 							lines={values.lines}
-							counted={new Map(preview.data?.lines.map((line) => [line.key, line]))}
+							currency={values.currency}
+							counted={new Map(last?.lines.map((line) => [line.key, line]))}
 							outdated={!fresh}
 							onChange={(lines) => change({ lines })}
 							onRemove={(removed) => {
@@ -168,7 +176,7 @@ export function InvoiceForm({ initial, submit, discardTitle, onSave, explain, ch
 				)}
 				<div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-3">
 					{/* The last totals stay, but dimmed, until the next ones come. */}
-					<Totals totals={(waiting ? preview.data : current)?.totals} waiting={waiting} />
+					<Totals totals={(waiting ? last : current)?.totals} waiting={waiting} />
 					<div className="flex flex-wrap gap-2">
 						{children}
 						<SubmitButton saving={saving}>{submit}</SubmitButton>
@@ -207,18 +215,23 @@ function Totals({ totals, waiting }: { totals?: InvoiceTotalsResponse; waiting: 
 const placeInvoiceErrors = (error: unknown, values: TypedInvoice) =>
 	placeErrors(error, fieldsOf(values), { places: { "invoice.customer_inactive": "customerId" } });
 
+type Asked = { currency: Currency; lines: CompleteLine[] };
+
 /** VAT and totals from the API, a moment after the person stops typing. */
-function usePreview(lines: TypedLine[]) {
-	const complete = completeLines(lines);
-	const wanted = JSON.stringify(complete);
+function usePreview({ currency, lines }: TypedInvoice) {
+	const complete = completeLines(lines, currency);
+	const wanted = JSON.stringify({ currency, lines: complete } satisfies Asked);
 	const asked = usePaused(wanted);
-	const preview = useQuery(invoicePreviewQuery(JSON.parse(asked) as CompleteLine[]));
+	const request = JSON.parse(asked) as Asked;
+	const preview = useQuery(invoicePreviewQuery(request.currency, request.lines));
+	/** Amounts in another currency than the chosen one would only mislead. */
+	const last = preview.data?.totals.net.currency === currency ? preview.data : undefined;
 	const all = lines.length > 0 && complete.length === lines.length;
 	// With nothing to count there is nothing to wait for.
 	const fresh =
 		asked === wanted &&
 		(complete.length === 0 || !(preview.isFetching || preview.isPlaceholderData));
 	/** Only when it is about everything that is typed now. */
-	const current = all && fresh ? preview.data : undefined;
-	return { preview, fresh, current, waiting: all && !current && !preview.error };
+	const current = all && fresh ? last : undefined;
+	return { preview, last, fresh, current, waiting: all && !current && !preview.error };
 }

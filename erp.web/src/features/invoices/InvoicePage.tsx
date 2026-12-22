@@ -6,6 +6,7 @@ import { DataState } from "#/components/DataState";
 import { DateText } from "#/components/DateText";
 import { DateTimeText } from "#/components/DateTimeText";
 import { DetailRow } from "#/components/DetailRow";
+import { ExchangeRateText } from "#/components/ExchangeRateText";
 import { InvoiceStatusMark } from "#/components/InvoiceStatusMark";
 import { NotFoundPage } from "#/components/NotFoundPage";
 import { OrderLink } from "#/components/OrderLink";
@@ -56,7 +57,7 @@ export function InvoicePage({ id }: { id: string }) {
 }
 
 function InvoiceDetails({ invoice }: { invoice: InvoiceResponse }) {
-	const { buyer, order, issueDate, paidAt, cancelledAt } = invoice;
+	const { buyer, order, issueDate, exchangeRate, paidAt, cancelledAt } = invoice;
 	return (
 		<Section title="Details">
 			<dl className="grid gap-2">
@@ -79,6 +80,11 @@ function InvoiceDetails({ invoice }: { invoice: InvoiceResponse }) {
 				{issueDate && (
 					<DetailRow name="Issued">
 						<DateText value={issueDate} />
+					</DetailRow>
+				)}
+				{exchangeRate && (
+					<DetailRow name="Exchange rate">
+						<ExchangeRateText value={exchangeRate} />
 					</DetailRow>
 				)}
 				<DetailRow name="Due">
