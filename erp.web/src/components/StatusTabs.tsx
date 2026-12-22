@@ -12,16 +12,43 @@ type Props<T extends string> = {
 export function StatusTabs<T extends string>({ label, value, names, children }: Props<T>) {
 	const statuses = [undefined, ...(Object.keys(names) as T[])];
 	return (
-		<nav aria-label={label} className="overflow-x-auto border-b border-line">
+		<nav
+			aria-label={label}
+			className="overflow-x-auto border-b border-line"
+			onFocus={({ target, currentTarget }) => {
+				// The browser leaves a tab that is partly in sight. Under a mouse nothing may move before the click.
+				if (target.matches(":focus-visible")) {
+					center(target, currentTarget);
+				}
+			}}
+		>
 			<ul className="flex min-w-max justify-between sm:justify-start sm:gap-2">
 				{statuses.map((status) => (
-					<li key={status ?? "all"}>
+					<li key={status ?? "all"} ref={status === value ? keepInView : undefined}>
 						{children(status, tabProps(status ? names[status] : "All", status === value))}
 					</li>
 				))}
 			</ul>
 		</nav>
 	);
+}
+
+/** On a phone the tabs may not fit. Called at the start, for each new choice, and again when the phone is turned. */
+function keepInView(tab: HTMLLIElement) {
+	const row = tab.closest("nav");
+	if (!row) {
+		return;
+	}
+	const observer = new ResizeObserver(() => center(tab, row));
+	observer.observe(row);
+	return () => observer.disconnect();
+}
+
+/** Scrolls only the row, never the page. In the middle, so the neighbours show that there is more. */
+function center(tab: Element, row: Element) {
+	const { left, width } = tab.getBoundingClientRect();
+	const { left: rowLeft, width: rowWidth } = row.getBoundingClientRect();
+	row.scrollLeft += left + width / 2 - (rowLeft + rowWidth / 2);
 }
 
 function tabProps(name: string, current: boolean) {
