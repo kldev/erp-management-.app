@@ -1,6 +1,5 @@
 package erp.purchasing.domain;
 
-import erp.shared.domain.Currency;
 import erp.shared.domain.Money;
 import erp.shared.domain.VatCategory;
 import java.math.BigDecimal;
@@ -25,9 +24,7 @@ public record PurchaseOrderLine(
     }
 
     public static Money total(List<PurchaseOrderLine> lines) {
-        return lines.stream()
-                .map(PurchaseOrderLine::net)
-                .reduce(Money.zero(Currency.PLN), Money::plus);
+        return Money.sum(lines.stream().map(PurchaseOrderLine::net));
     }
 
     /** What the person gave, without what came from the catalog. */

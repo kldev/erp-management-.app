@@ -1,6 +1,5 @@
 package erp.sales.domain;
 
-import erp.shared.domain.Currency;
 import erp.shared.domain.Money;
 import erp.shared.domain.VatCategory;
 import java.math.BigDecimal;
@@ -33,6 +32,6 @@ public record OrderLine(
 
     /** The lines are already rounded, so the total is exactly what the document shows. */
     public static Money total(List<OrderLine> lines) {
-        return lines.stream().map(OrderLine::net).reduce(Money.zero(Currency.PLN), Money::plus);
+        return Money.sum(lines.stream().map(OrderLine::net));
     }
 }

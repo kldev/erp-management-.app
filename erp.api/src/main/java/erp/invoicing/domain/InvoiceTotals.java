@@ -1,6 +1,5 @@
 package erp.invoicing.domain;
 
-import erp.shared.domain.Currency;
 import erp.shared.domain.Money;
 import erp.shared.domain.TaxDecision;
 import java.util.Comparator;
@@ -43,6 +42,6 @@ public record InvoiceTotals(Money net, Money vat, Money gross, List<OfRate> rate
     }
 
     private static Money sum(List<InvoiceLine> lines, Function<InvoiceLine, Money> amount) {
-        return lines.stream().map(amount).reduce(Money.zero(Currency.PLN), Money::plus);
+        return Money.sum(lines.stream().map(amount));
     }
 }

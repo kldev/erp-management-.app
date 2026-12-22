@@ -4460,7 +4460,7 @@
       },
       "Currency" : {
         "type" : "string",
-        "enum" : [ "PLN" ]
+        "enum" : [ "PLN", "EUR" ]
       },
       "CustomerKind" : {
         "type" : "string",

@@ -1,6 +1,7 @@
 package erp.invoicing.domain;
 
 import erp.shared.domain.Checks;
+import erp.shared.domain.Currency;
 import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Money;
 import erp.shared.domain.VatCategory;
@@ -57,7 +58,9 @@ public record InvoiceItem(
         var name = checks.text(field + "name", given.name(), MAX_NAME);
         var category = VatCategory.check(checks, field + "vatCategory", given.vatCategory());
         var quantity = checkQuantity(checks, field + "quantity", given.quantity());
-        var unitPrice = Money.check(checks, field + "unitPrice", given.unitPrice(), MAX_PRICE);
+        var unitPrice =
+                Money.check(
+                        checks, field + "unitPrice", given.unitPrice(), Currency.PLN, MAX_PRICE);
         return new InvoiceItem(
                 null,
                 name,

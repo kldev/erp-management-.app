@@ -1,6 +1,7 @@
 package erp.catalog.domain;
 
 import erp.shared.domain.Checks;
+import erp.shared.domain.Currency;
 import erp.shared.domain.Money;
 import erp.shared.domain.VatCategory;
 import java.math.BigDecimal;
@@ -46,8 +47,8 @@ public record ProductDetails(
                 checks.text("name", input.name(), MAX_NAME),
                 checks.optionalLines("description", input.description(), MAX_DESCRIPTION),
                 input.categoryId(),
-                Money.check(checks, "price", input.price(), MAX_PRICE),
-                Money.check(checks, "cost", input.cost(), MAX_PRICE),
+                Money.check(checks, "price", input.price(), Currency.PLN, MAX_PRICE),
+                Money.check(checks, "cost", input.cost(), Currency.PLN, MAX_PRICE),
                 VatCategory.check(checks, "vatCategory", input.vatCategory()),
                 checks.count("lowStockThreshold", input.lowStockThreshold(), MAX_THRESHOLD));
     }

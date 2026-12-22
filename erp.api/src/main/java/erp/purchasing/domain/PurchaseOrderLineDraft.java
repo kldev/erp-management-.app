@@ -1,6 +1,7 @@
 package erp.purchasing.domain;
 
 import erp.shared.domain.Checks;
+import erp.shared.domain.Currency;
 import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Money;
 import java.math.BigDecimal;
@@ -47,7 +48,12 @@ public record PurchaseOrderLineDraft(UUID productId, int quantity, Money unitCos
                     new PurchaseOrderLineDraft(
                             given.productId(),
                             checkQuantity(checks, field + ".quantity", given.quantity()),
-                            Money.check(checks, field + ".unitCost", given.unitCost(), MAX_COST)));
+                            Money.check(
+                                    checks,
+                                    field + ".unitCost",
+                                    given.unitCost(),
+                                    Currency.PLN,
+                                    MAX_COST)));
         }
         return List.copyOf(drafts);
     }

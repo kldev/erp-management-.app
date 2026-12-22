@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -59,7 +60,7 @@ class MoneyTest {
 
     @Test
     void aMissingObjectIsRequired() {
-        Money.check(checks, "price", null, MAX);
+        Money.check(checks, "price", null, Currency.PLN, MAX);
 
         assertThat(checks.errors()).containsExactly(new FieldError("price", "general.required"));
     }
@@ -72,6 +73,27 @@ class MoneyTest {
                 .containsExactly(
                         new FieldError("price", "general.invalid_format"),
                         new FieldError("price", "general.currency_not_supported"));
+    }
+
+    @Test
+    void onlyTheCurrencyOfTheDocumentIsAllowed() {
+        var input = new Money.Input("30.00", "EUR");
+
+        assertThat(Money.check(checks, "price", input, Currency.EUR, MAX))
+                .isEqualTo(new Money(new BigDecimal("30.00"), Currency.EUR));
+        Money.check(checks, "other", new Money.Input("1", "PLN"), Currency.EUR, MAX);
+        assertThat(checks.errors())
+                .containsExactly(new FieldError("other", "general.currency_not_supported"));
+    }
+
+    @Test
+    void aSumKeepsTheCurrencyAndNeverMixesTwo() {
+        var euro = new Money(new BigDecimal("1.10"), Currency.EUR);
+
+        assertThat(Money.sum(Stream.of(euro, euro)))
+                .isEqualTo(new Money(new BigDecimal("2.20"), Currency.EUR));
+        assertThatThrownBy(() -> Money.sum(Stream.of(euro, pln("1.10"))))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -99,6 +121,6 @@ class MoneyTest {
     }
 
     private Money check(String amount, String currency) {
-        return Money.check(checks, "price", new Money.Input(amount, currency), MAX);
+        return Money.check(checks, "price", new Money.Input(amount, currency), Currency.PLN, MAX);
     }
 }

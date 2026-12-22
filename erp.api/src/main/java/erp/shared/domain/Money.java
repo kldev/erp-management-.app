@@ -2,9 +2,9 @@ package erp.shared.domain;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.Arrays;
 import java.util.Objects;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /** An amount always has a currency and two decimal places, so equal amounts are equal objects. */
 public record Money(BigDecimal amount, Currency currency) {
@@ -22,26 +22,30 @@ public record Money(BigDecimal amount, Currency currency) {
         Objects.requireNonNull(currency);
     }
 
-    /** An amount from zero to the limit. The result is valid only when no check failed. */
-    public static Money check(Checks checks, String field, Input input, BigDecimal max) {
+    /**
+     * An amount from zero to the limit, in the only currency allowed here: the one of the document,
+     * or of the catalog. The result is valid only when no check failed.
+     */
+    public static Money check(
+            Checks checks, String field, Input input, Currency currency, BigDecimal max) {
         if (input == null || isBlank(input.amount()) || isBlank(input.currency())) {
             checks.add(field, GeneralErrors.REQUIRED);
-            return zero(Currency.PLN);
+            return zero(currency);
         }
         var amount = checkAmount(checks, field, input.amount(), max);
-        var currency =
-                Arrays.stream(Currency.values())
-                        .filter(known -> known.name().equals(input.currency()))
-                        .findFirst();
-        if (currency.isEmpty()) {
+        if (!currency.name().equals(input.currency())) {
             checks.add(field, GeneralErrors.CURRENCY_NOT_SUPPORTED);
-            return zero(Currency.PLN);
         }
-        return new Money(amount, currency.get());
+        return new Money(amount, currency);
     }
 
     public static Money zero(Currency currency) {
         return new Money(BigDecimal.ZERO, currency);
+    }
+
+    /** The currency comes from the amounts, so there has to be at least one. */
+    public static Money sum(Stream<Money> amounts) {
+        return amounts.reduce(Money::plus).orElseThrow();
     }
 
     /** Different currencies are a bug in the caller, not a refusal. */
