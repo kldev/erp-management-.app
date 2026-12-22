@@ -58,6 +58,14 @@ public record Money(BigDecimal amount, Currency currency) {
                 amount.multiply(factor).setScale(DECIMALS, RoundingMode.HALF_UP), currency);
     }
 
+    /** Different currencies are a bug in the caller, not a refusal. */
+    public boolean isAtLeast(Money other) {
+        if (currency != other.currency) {
+            throw new IllegalArgumentException("Cannot compare " + this + " with " + other);
+        }
+        return amount.compareTo(other.amount) >= 0;
+    }
+
     private static BigDecimal checkAmount(
             Checks checks, String field, String text, BigDecimal max) {
         if (!NUMBER.matcher(text).matches()) {
