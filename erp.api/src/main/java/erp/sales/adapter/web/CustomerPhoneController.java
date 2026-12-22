@@ -3,11 +3,11 @@ package erp.sales.adapter.web;
 import static erp.shared.adapter.web.Changes.version;
 
 import erp.sales.application.ChangeCustomerPhone;
-import erp.sales.domain.CustomerDetails;
 import erp.shared.adapter.web.Changes;
 import erp.shared.adapter.web.Changes.VersionResponse;
 import erp.shared.adapter.web.RequirePermission;
 import erp.shared.domain.Permission;
+import erp.shared.domain.Phone;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -29,7 +29,7 @@ class CustomerPhoneController {
             @Schema(description = Changes.VERSION) Long version,
             @Schema(
                             description = "Digits, spaces and + - ( ), may be empty",
-                            maxLength = CustomerDetails.MAX_PHONE)
+                            maxLength = Phone.MAX_LENGTH)
                     String phone) {}
 
     private final ChangeCustomerPhone changeCustomerPhone;

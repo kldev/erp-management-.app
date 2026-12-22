@@ -10,6 +10,7 @@ import erp.shared.adapter.web.RequirePermission;
 import erp.shared.adapter.web.TaxNumberBody;
 import erp.shared.domain.Email;
 import erp.shared.domain.Permission;
+import erp.shared.domain.Phone;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -37,7 +38,7 @@ class CreateCustomerController {
             @Schema(description = "May be empty", maxLength = Email.MAX_LENGTH) String email,
             @Schema(
                             description = "Digits, spaces and + - ( ), may be empty",
-                            maxLength = CustomerDetails.MAX_PHONE)
+                            maxLength = Phone.MAX_LENGTH)
                     String phone,
             @Schema(description = "Address for the invoice") AddressBody address) {
 
