@@ -23,6 +23,7 @@ class ApprovalLimitConfiguration {
                         checks,
                         "erp.author-approval-limit",
                         new Money.Input(amount, Currency.PLN.name()),
+                        Currency.PLN,
                         MAX);
         if (checks.failed()) {
             throw new IllegalStateException("Wrong settings: " + checks.errors());
