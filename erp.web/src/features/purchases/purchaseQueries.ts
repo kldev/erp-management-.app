@@ -1,9 +1,8 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-	type ChangePurchaseRequest,
-	type CreatePurchaseRequest,
-	Currency,
-	type PurchaseLineRequest,
+import type {
+	ChangePurchaseRequest,
+	CreatePurchaseRequest,
+	PreviewPurchaseRequest,
 } from "#/api/generated/models";
 import { PRODUCTS_KEY } from "#/features/catalog/catalogQueries";
 import { MOVEMENTS_KEY } from "#/features/inventory/inventoryQueries";
@@ -49,11 +48,11 @@ export function purchaseQuery(id: string) {
 }
 
 /** Not among the purchases: nothing saved there changes it. */
-export function purchasePreviewQuery(lines: PurchaseLineRequest[]) {
+export function purchasePreviewQuery(purchase: PreviewPurchaseRequest) {
 	return queryOptions({
-		queryKey: ["purchase-preview", lines],
-		queryFn: () => previewPurchaseFn({ data: { currency: Currency.PLN, lines } }),
-		enabled: lines.length > 0,
+		queryKey: ["purchase-preview", purchase],
+		queryFn: () => previewPurchaseFn({ data: purchase }),
+		enabled: purchase.lines.length > 0,
 		// The amounts stay in place until the next ones come.
 		placeholderData: keepPreviousData,
 		staleTime: 5_000,

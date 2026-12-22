@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ApiError } from "#/api/ApiError";
-import type { SupplierResponse } from "#/api/generated/models";
+import { Currency, type SupplierResponse } from "#/api/generated/models";
 import { newRequestKey } from "#/api/requestKey";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { Page } from "#/components/Page";
@@ -35,7 +35,7 @@ function NewPurchaseForm({ given }: { given: SupplierResponse | null }) {
 	const create = useCreatePurchase();
 	/** One for the whole form, so a purchase sent twice is still one purchase. */
 	const [key] = useState(newRequestKey);
-	const [initial] = useState<TypedPurchase>({ supplier: given, lines: [] });
+	const [initial] = useState<TypedPurchase>({ supplier: given, currency: Currency.PLN, lines: [] });
 	return (
 		<PurchaseForm
 			initial={initial}

@@ -65,14 +65,23 @@ onEachDevice((width) => {
 
 		const own = await addPurchase({
 			supplier,
+			currency: "EUR",
 			status: "submitted",
 			lines: [
-				{ productId: (await addProduct({ name: "Lamp", category })).id, quantity: 1000, unitCost },
+				{
+					productId: (await addProduct({ name: "Lamp", category })).id,
+					quantity: 1000,
+					unitCost: { ...unitCost, currency: "EUR" },
+				},
 			],
 		});
 		await page.goto(`/purchases/${own.id}`);
 		await expect(page.getByText("someone else has to approve")).toBeVisible();
-		await check(page, "large purchase of its author");
+		await expect(page.getByText("Net total in PLN")).toBeVisible();
+		for (const middle of width > 768 ? [768, width] : [width]) {
+			await page.setViewportSize({ width: middle, height: 760 });
+			await check(page, `large purchase of its author at ${middle}`);
+		}
 	});
 	test("the pages of a new purchase and of a draft are accessible", async ({ page }) => {
 		const supplier = await addSupplier({ name: `Hurt ${randomUUID()} ${"long-".repeat(25)}` });
@@ -87,7 +96,7 @@ onEachDevice((width) => {
 		await expect(page.getByRole("button", { name: /^Remove Hurt/ })).toBeVisible();
 		await check(page, "new purchase");
 		await page.getByRole("combobox", { name: "Add product" }).fill(product.sku);
-		await page.getByRole("option").click();
+		await page.getByRole("listbox").getByRole("option").click();
 		await page.getByRole("textbox", { name: "Net unit price" }).fill("9999999,99");
 		await page.getByRole("textbox", { name: "Quantity" }).fill("1000000");
 		await expect(page.getByText("Someone else has to approve")).toBeVisible();
@@ -96,6 +105,9 @@ onEachDevice((width) => {
 			await page.setViewportSize({ width: middle, height: 760 });
 			await check(page, `large purchase at ${middle}`);
 		}
+		await page.getByRole("combobox", { name: "Currency" }).selectOption("EUR");
+		await expect(page.getByText("At the exchange rate for today")).toBeVisible();
+		await check(page, "large purchase in EUR");
 		await page.getByRole("textbox", { name: "Net unit price" }).fill("1.234");
 		await page.getByRole("textbox", { name: "Quantity" }).fill("0");
 		await page.getByRole("button", { name: "Create draft" }).click();

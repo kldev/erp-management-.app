@@ -12,8 +12,9 @@ const ownName = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
 const form = (page: Page) => ({
 	heading: page.locator("h1"),
 	supplier: page.getByRole("combobox", { name: "Supplier" }),
+	currency: page.getByRole("combobox", { name: "Currency" }),
 	product: page.getByRole("combobox", { name: "Add product" }),
-	option: page.getByRole("option"),
+	option: page.getByRole("listbox").getByRole("option"),
 	lines: page.getByRole("list", { name: "Products" }).getByRole("listitem"),
 	quantity: (product: string) => page.getByRole("textbox", { name: `Quantity of ${product}` }),
 	price: (product: string) => page.getByRole("textbox", { name: `Net unit price of ${product}` }),
@@ -96,6 +97,50 @@ test("makes a purchase with the prices of the supplier", async ({ page }) => {
 	// The way back leads to the list and not to an empty form.
 	await page.goBack();
 	await expect(heading).toHaveText("Purchases");
+});
+
+test("makes a purchase in EUR and keeps the typed prices", async ({ page }) => {
+	const supplier = await addSupplier({ name: ownName("Nordlicht") });
+	const [lamp, chair] = [await addGoods("Lampa"), await addGoods("Krzesło")];
+	const { heading, option, currency, quantity, price, total, create, save, ...fields } = form(page);
+	await open(page, `/purchases/new?supplierId=${supplier.id}`);
+	await expect(currency).toHaveValue("PLN");
+	await choose(page, lamp);
+	await price(lamp.name).fill("30");
+	await choose(page, chair);
+	await expect(price(chair.name)).toHaveValue("80.00");
+
+	// 80.00 from the catalog must not become 80.00 EUR.
+	await currency.selectOption("EUR");
+	await expect(price(lamp.name)).toHaveValue("30");
+	await expect(price(chair.name)).toHaveValue("");
+	await expect(fields.lines).not.toContainText(["PLN", "PLN"]);
+	await currency.selectOption("PLN");
+	await expect(price(chair.name)).toHaveValue("80.00");
+	await expect(total).toHaveText("Net total110.00 PLN");
+
+	await currency.selectOption("EUR");
+	await fields.product.fill(lamp.sku);
+	await expect(option).toHaveCount(1);
+	await expect(option).not.toContainText("PLN");
+	await fields.product.press("Escape");
+	await create.click();
+	await expect(price(chair.name)).toHaveAccessibleDescription(/This field is required/);
+	await fields.remove(chair.name).click();
+	await expect(total).toHaveText("Net total30.00 EUR");
+	// The rate is never below 4, so this is over 10,000 PLN.
+	await quantity(lamp.name).fill("100");
+	await expect(total).toContainText("At the exchange rate for today, someone else has to approve");
+	await create.click();
+	await expect(heading).toHaveText(/^PO-/);
+	await expect(page.getByText("Net total3,000.00 EUR")).toBeVisible();
+	await expect(page.getByText("Net total in PLN")).toHaveCount(0);
+
+	await page.getByRole("link", { name: "Edit" }).click();
+	await expect(currency).toHaveValue("EUR");
+	await quantity(lamp.name).fill("10");
+	await save.click();
+	await expect(page.getByText("Net total300.00 EUR")).toBeVisible();
 });
 
 test("nothing is sent until all errors are corrected", async ({ page }) => {

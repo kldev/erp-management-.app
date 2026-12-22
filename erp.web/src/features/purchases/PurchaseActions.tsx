@@ -10,7 +10,12 @@ import {
 	Trash2,
 } from "lucide-react";
 import { useRef, useState } from "react";
-import type { Permission, PurchaseOrderStatus, PurchaseResponse } from "#/api/generated/models";
+import {
+	Currency,
+	type Permission,
+	type PurchaseOrderStatus,
+	type PurchaseResponse,
+} from "#/api/generated/models";
 import { ConfirmDialog } from "#/components/ConfirmDialog";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { groupThousands } from "#/components/MoneyText";
@@ -54,7 +59,8 @@ type Text = {
 
 /** None of them can be undone, so each asks first. */
 function textOf(action: Action, purchase: PurchaseResponse): Text {
-	const { number, author, needsAnotherApprover } = purchase;
+	const { number, author, needsAnotherApprover, netTotal } = purchase;
+	const today = netTotal.currency === Currency.PLN ? "" : " at the exchange rate for today";
 	switch (action) {
 		case "submit":
 			return {
@@ -62,7 +68,7 @@ function textOf(action: Action, purchase: PurchaseResponse): Text {
 				icon: Send,
 				question: `Submit ${number}?`,
 				effect: needsAnotherApprover
-					? `Its content can no longer change. With such a large amount, someone other than ${author.name} has to approve it.`
+					? `Its content can no longer change. With such a large amount${today}, someone other than ${author.name} has to approve it.`
 					: "Its content can no longer change. Then it waits for an approval.",
 				keep: "Not yet",
 				ordinary: true,
