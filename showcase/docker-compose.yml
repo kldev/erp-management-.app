@@ -162,5 +162,22 @@ services:
       ERP_SEED_PASSWORD: ${ERP_SEED_PASSWORD:-erp512}
     restart: "no"
 
+  # Many people at once, for a measurement. Started by erp.load/run.sh or run.ps1.
+  load:
+    image: grafana/k6:2.4.0
+    profiles: [load]
+    cpus: 4
+    environment:
+      PUBLIC_ORIGIN: http://localhost:${WEB_PORT:-3200}
+      PEOPLE_PASSWORD: ${ERP_SEED_PASSWORD:-erp512}
+      PEOPLE: ${PEOPLE:-}
+      PAUSE: ${PAUSE:-}
+      WARM_UP: ${WARM_UP:-}
+      DURATION: ${DURATION:-}
+      K6_NO_USAGE_REPORT: "true"
+    volumes:
+      - ../erp.load:/scripts:ro
+    restart: "no"
+
 volumes:
   postgres_data:

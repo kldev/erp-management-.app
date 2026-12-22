@@ -29,7 +29,7 @@ $envFile = Join-Path $PSScriptRoot '.env'
 
 function Invoke-Compose {
     param([Parameter(Mandatory)][string[]]$Arguments)
-    & docker compose --project-directory $PSScriptRoot --profile seed --profile perf @Arguments
+    & docker compose --project-directory $PSScriptRoot --profile seed --profile perf --profile load @Arguments
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
