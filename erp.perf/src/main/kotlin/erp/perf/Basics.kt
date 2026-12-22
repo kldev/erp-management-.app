@@ -6,7 +6,12 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /** What the documents need first: people, the catalog, customers, suppliers and exchange rates. */
-class Basics(private val sizes: Sizes, private val dice: Dice, today: LocalDate) {
+class Basics(
+    private val sizes: Sizes,
+    private val dice: Dice,
+    today: LocalDate,
+    private val administrator: String,
+) {
 
     val first: LocalDate = today.minusDays(sizes.days.toLong())
     private val opening = first.atTime(Dice.OPENING).atZone(WARSAW).toInstant()
@@ -30,6 +35,9 @@ class Basics(private val sizes: Sizes, private val dice: Dice, today: LocalDate)
         val at = earlier(500..600)
         val name = "${FIRST_NAMES[index % FIRST_NAMES.size]} ${dice.of(LAST_NAMES)}"
         val roles = ROLES.getOrElse(index) { MORE_ROLES[index % MORE_ROLES.size] }
+        if (index == 0) {
+            return User(dice.id(at), administrator, "Administrator", roles, at)
+        }
         val login = "user%02d@example.com".format(index + 1)
         return User(dice.id(at), login, name, roles, at)
     }

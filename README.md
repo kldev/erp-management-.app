@@ -127,7 +127,7 @@ skipped, and the next run adds them.
 The first start creates this administrator. The credentials are for local work only. Elsewhere set `ERP_ADMIN_EMAIL`,
 `ERP_ADMIN_PASSWORD`, `ERP_PUBLIC_ORIGIN` and `ERP_PASSWORD_MIN_LENGTH=12`.
 
-In bash use `./infrastructure/start.sh` with `--init-env`, `--dev` and `--seed`. Both scripts can also show the state
+In bash use `./infrastructure/start.sh` with `--init-env`, `--dev`, `--seed` and `--perf`. Both scripts can also show the state
 and the logs, stop everything or remove it with all data: see `Get-Help ./infrastructure/start.ps1 -Full` or
 `./infrastructure/start.sh --help`.
 
@@ -165,20 +165,22 @@ million stock movements and the whole history of changes. It writes with `COPY`,
 stock equals its movements, the totals equal the lines, and the numbers have no gaps. It takes about a minute and 1.6 GB of disk.
 
 ```powershell
-cd infrastructure                     # once: creates the empty database erp_perf next to the usual one
+./infrastructure/start.ps1 -Perf      # after -Dev: REPLACES the whole local database, all data in it is lost
+```
+
+The administrator stays the same, and the other people, `user02@example.com` and so on, have the password `ERP_SEED_PASSWORD`. To go
+back to a small database, run the script with `-Clean`, `-Dev` and `-Seed`.
+
+With another size the program can also run without a container. It then fills the database `erp_perf`, which must exist and be
+empty, and which an API with `DB_NAME=erp_perf` can use. **Without `ERP_VIES_URL` such an API would ask the real VIES about made-up
+numbers.**
+
+```powershell
+cd infrastructure
 docker compose run --rm -e DB_NAME=erp_perf db-roles
 cd ../erp.perf
 ./mvnw.cmd package -DskipTests
-java -jar target/erp-perf.jar         # --help shows the options, e.g. --invoices=1000000
-```
-
-It creates the tables itself and refuses a database that already has any data. To look at it, start `fakes` and then the API.
-**Without the two addresses the API would ask the real VIES about made-up numbers:**
-
-```powershell
-cd erp.api
-$env:DB_NAME = "erp_perf"; $env:ERP_NBP_URL = "http://localhost:8090/nbp"; $env:ERP_VIES_URL = "http://localhost:8090/vies"
-./mvnw.cmd spring-boot:run            # sign in as user01@example.com with ERP_SEED_PASSWORD
+java -jar target/erp-perf.jar --invoices=1000000   # --help shows all options
 ```
 
 ### Outside services

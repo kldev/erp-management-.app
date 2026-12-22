@@ -9,7 +9,7 @@ class Load(
     private val basics: Basics,
     private val documents: Documents,
     private val dice: Dice,
-    private val passwordHash: String,
+    private val passwordHashOf: (User) -> String,
     private val report: (String) -> Unit,
 ) {
     fun run(connection: Connection): Long {
@@ -46,7 +46,7 @@ class Load(
             "id, email, name, password_hash, must_change_password, password_changed_at",
             basics.users,
         ) {
-            add(it.id, it.email, it.name, passwordHash, false, it.createdAt)
+            add(it.id, it.email, it.name, passwordHashOf(it), false, it.createdAt)
         }
         copy.rows(
             "app.account_roles",

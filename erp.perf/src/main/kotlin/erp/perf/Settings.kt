@@ -11,6 +11,10 @@ class PerfException(message: String, cause: Throwable? = null) : RuntimeExceptio
 class Settings(
     val databaseUrl: String,
     val ownerPassword: String,
+    /** The same person as the first one that the API creates. */
+    val administrator: String,
+    val administratorPassword: String,
+    /** Of all the other people. */
     val password: String,
     val migrations: Path,
 ) {
@@ -37,6 +41,8 @@ class Settings(
             return Settings(
                 "jdbc:postgresql://$host:$port/$name",
                 required("DB_OWNER_PASSWORD"),
+                values["ERP_ADMIN_EMAIL"] ?: "admin@local.io",
+                values["ERP_ADMIN_PASSWORD"] ?: required("ERP_SEED_PASSWORD"),
                 required("ERP_SEED_PASSWORD"),
                 Path.of(
                     values["PERF_MIGRATIONS"] ?: "../erp.api/src/main/resources/db/migration",
