@@ -33,7 +33,7 @@ class CustomerStatusController {
     @RequirePermission(Permission.CUSTOMERS_MANAGE)
     @Operation(
             summary = "Deactivate a customer",
-            description = "It cannot be chosen in a new order. The open ones go on.")
+            description = "It cannot be chosen in a new order or invoice. The open ones go on.")
     ResponseEntity<VersionResponse> deactivateCustomer(
             @Parameter(description = "Customer to change") @PathVariable UUID id,
             @RequestBody VersionRequest request) {

@@ -4,10 +4,10 @@
 Receiving a purchase raises the stock, a customer order lowers it at once, and an invoice takes its lines from the
 order, so nobody types the same data twice.
 
-> **Status: orders.** People sign in and see the pages their roles allow. Administrators manage accounts. The warehouse keeps
+> **Status: invoices.** People sign in and see the pages their roles allow. Administrators manage accounts. The warehouse keeps
 > categories, products with prices and their stock, and sales and purchasing look them up. Sales keeps the customers and takes
-> their orders from the stock to the delivery, and finance sees both. The other pages are still empty: invoices come next. This
-> page describes the solution being built.
+> their orders from the stock to the delivery. Finance invoices the orders and services, and marks what is paid. Purchasing comes
+> next and its pages are still empty. This page describes the solution being built.
 
 | | |
 |---|---|
@@ -23,6 +23,8 @@ order, so nobody types the same data twice.
 | **Customers**: the search finds a tax number typed with spaces, dashes or the country prefix. | **Customer**: each change has its own window and sends only its part. Two customers never share a tax number. |
 | <img src="screenshots/new-order.png" alt="New order with a customer, a delivery and two products, one of them marked as missing in stock" /> | <img src="screenshots/order.png" alt="Order page with the delivery, the status and the products with their prices" /> |
 | **New order**: the server counts the prices, and a line above the stock is marked before anybody tries to save it. | **Order**: only the moves that fit the status are offered. The prices stay as they were when it was created. |
+| <img src="screenshots/invoices.png" alt="List of invoices with drafts, sent, paid, cancelled and overdue ones" /> | <img src="screenshots/invoice.png" alt="Invoice page with the buyer, the lines, the VAT of each and a summary by rate" /> |
+| **Invoices**: a draft has no number yet, and an overdue invoice is marked with a word, not only a colour. | **Invoice**: VAT is rounded on each line, and the totals are sums of the lines. Once sent, only the status can change. |
 
 ## The flow
 

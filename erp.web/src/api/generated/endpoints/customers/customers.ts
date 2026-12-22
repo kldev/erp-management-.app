@@ -202,7 +202,7 @@ export const getDeactivateCustomerUrl = (id: string,) => {
 }
 
 /**
- * It cannot be chosen in a new order. The open ones go on. Requires `customers.manage`.
+ * It cannot be chosen in a new order or invoice. The open ones go on. Requires `customers.manage`.
  * @summary Deactivate a customer
  */
 export const deactivateCustomer = async (id: string,

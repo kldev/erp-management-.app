@@ -1060,7 +1060,7 @@
     },
     "/api/customers/{id}/deactivate" : {
       "post" : {
-        "description" : "It cannot be chosen in a new order. The open ones go on. Requires `customers.manage`.",
+        "description" : "It cannot be chosen in a new order or invoice. The open ones go on. Requires `customers.manage`.",
         "operationId" : "deactivateCustomer",
         "parameters" : [ {
           "description" : "Customer to change",
@@ -3339,7 +3339,7 @@
         "properties" : {
           "active" : {
             "type" : "boolean",
-            "description" : "Only an active customer can be chosen in a new order"
+            "description" : "Only an active customer can be chosen in a new order or invoice"
           },
           "address" : {
             "$ref" : "#/components/schemas/AddressBody",

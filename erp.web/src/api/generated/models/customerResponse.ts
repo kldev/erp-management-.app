@@ -9,7 +9,7 @@ import type { CustomerKind } from './customerKind.ts';
 import type { TaxNumberBody } from './taxNumberBody.ts';
 
 export interface CustomerResponse {
-  /** Only an active customer can be chosen in a new order */
+  /** Only an active customer can be chosen in a new order or invoice */
   active: boolean;
   /** Address for the invoice */
   address: AddressBody;

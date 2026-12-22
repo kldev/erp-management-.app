@@ -14,7 +14,7 @@ record CustomerResponse(
         @Schema(description = "May be empty") String email,
         @Schema(description = "May be empty") String phone,
         @Schema(description = "Address for the invoice") AddressBody address,
-        @Schema(description = "Only an active customer can be chosen in a new order")
+        @Schema(description = "Only an active customer can be chosen in a new order or invoice")
                 boolean active,
         @Schema(description = "Send it back with a change") long version) {
 
