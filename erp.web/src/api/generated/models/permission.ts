@@ -24,4 +24,5 @@ export const Permission = {
   purchasesmanage: 'purchases.manage',
   purchasesapprove: 'purchases.approve',
   purchasesreceive: 'purchases.receive',
+  reportsread: 'reports.read',
 } as const;

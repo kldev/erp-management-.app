@@ -16,7 +16,8 @@ public enum Permission {
     PURCHASES_READ("purchases.read"),
     PURCHASES_MANAGE("purchases.manage"),
     PURCHASES_APPROVE("purchases.approve"),
-    PURCHASES_RECEIVE("purchases.receive");
+    PURCHASES_RECEIVE("purchases.receive"),
+    REPORTS_READ("reports.read");
 
     private final String code;
 

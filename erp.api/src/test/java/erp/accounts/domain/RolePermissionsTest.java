@@ -30,6 +30,7 @@ class RolePermissionsTest {
             purchases.manage  | x             |       |           | x          |         |
             purchases.approve | x             |       |           | x          |         |
             purchases.receive | x             |       | x         |            |         |
+            reports.read      | x             |       |           |            | x       |
             """;
 
     @Test
