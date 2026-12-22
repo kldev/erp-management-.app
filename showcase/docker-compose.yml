@@ -1,0 +1,166 @@
+# The whole system from ready images, with fixed limits, next to the development containers and apart from them.
+# It is a demo for one computer, not a way to run it for a company.
+name: erp-showcase
+
+# No swap: a container that needs more memory than its limit has to fail, not to slow down.
+services:
+  postgres:
+    image: postgres:18.7
+    cpus: 4
+    mem_limit: 2g
+    memswap_limit: 2g
+    # The default of 64 MB is too little for building the indexes of the large database.
+    shm_size: 256m
+    command:
+      - postgres
+      - -c
+      - max_connections=100
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      # The data is on an SSD, where a random read costs almost as little as the next one.
+      - -c
+      - random_page_cost=1.1
+      # With many people at once, one processor for one query serves more of them.
+      - -c
+      - max_parallel_workers_per_gather=0
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+    ports:
+      - "127.0.0.1:${DB_PORT:-7699}:5432"
+    volumes:
+      # Since version 18 the image keeps data in a subdirectory named after the major version.
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP on purpose: during the first start a temporary server listens only on the socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # Creates the database and its users, then exits. Safe to run again on existing data.
+  db-roles:
+    image: postgres:18.7
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: erp
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      DB_READER_PASSWORD: ${DB_READER_PASSWORD}
+    volumes:
+      - ../infrastructure/postgres/roles.sh:/roles.sh:ro
+    entrypoint: ["bash", "/roles.sh"]
+    restart: "no"
+
+  api:
+    build: ../erp.api
+    image: erp-showcase-api
+    cpus: 2
+    mem_limit: 1g
+    memswap_limit: 1g
+    depends_on:
+      db-roles:
+        condition: service_completed_successfully
+    environment:
+      ERP_ADMIN_EMAIL: ${ERP_ADMIN_EMAIL:-admin@local.io}
+      ERP_ADMIN_PASSWORD: ${ERP_ADMIN_PASSWORD:-erp512}
+      ERP_PUBLIC_ORIGIN: http://localhost:${WEB_PORT:-3200}
+      # Always the stand-ins, with no setting to change it: the demo must not ask the real services.
+      ERP_NBP_URL: http://fakes:8090/nbp
+      ERP_VIES_URL: http://fakes:8090/vies
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: erp
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      DB_READER_PASSWORD: ${DB_READER_PASSWORD}
+      # Together 30 of the 100 connections of the database.
+      DB_READ_POOL_SIZE: 20
+      DB_WRITE_POOL_SIZE: 10
+    ports:
+      - "127.0.0.1:${API_PORT:-8280}:8080"
+    restart: unless-stopped
+
+  web:
+    build: ../erp.web
+    image: erp-showcase-web
+    cpus: 2
+    mem_limit: 256m
+    memswap_limit: 256m
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      ERP_API_URL: http://api:8080
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3200}:3000"
+    # Passes the signal to stop on to Node, which does not handle it as the first process.
+    init: true
+    restart: unless-stopped
+
+  # Stands in for services of other companies. Everything it says is made up.
+  fakes:
+    build: ../fakes
+    image: erp-showcase-fakes
+    cpus: 2
+    mem_limit: 512m
+    memswap_limit: 512m
+    restart: unless-stopped
+
+  # Adds sample data and exits. It needs the tables, which the API creates when it starts.
+  seed:
+    build: ../erp.seed
+    image: erp-showcase-seed
+    profiles: [seed]
+    cpus: 2
+    mem_limit: 512m
+    memswap_limit: 512m
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: erp
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      DB_READER_PASSWORD: ${DB_READER_PASSWORD}
+      ERP_SEED_PASSWORD: ${ERP_SEED_PASSWORD:-erp512}
+    restart: "no"
+
+  # Fills the large database instead and exits. It accepts only an empty one, so it has to run before the API.
+  perf:
+    build:
+      context: ../erp.perf
+      additional_contexts:
+        migrations: ../erp.api/src/main/resources/db/migration
+    image: erp-showcase-perf
+    profiles: [perf]
+    cpus: 2
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    depends_on:
+      db-roles:
+        condition: service_completed_successfully
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      PERF_DB_NAME: erp
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      ERP_ADMIN_EMAIL: ${ERP_ADMIN_EMAIL:-admin@local.io}
+      ERP_ADMIN_PASSWORD: ${ERP_ADMIN_PASSWORD:-erp512}
+      ERP_SEED_PASSWORD: ${ERP_SEED_PASSWORD:-erp512}
+    restart: "no"
+
+volumes:
+  postgres_data:
