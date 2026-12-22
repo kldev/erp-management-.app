@@ -1,9 +1,9 @@
 package erp.seed;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -11,11 +11,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** Invoices in every status. Three of the sample orders stay without one. */
 class InvoicesSeed implements SeedStep {
 
-    private static final ZoneId POLAND = ZoneId.of("Europe/Warsaw");
     private static final int DAYS_TO_PAY = 14;
 
     /** In percent. A test compares them with the rates in the database. */
@@ -60,13 +60,9 @@ class InvoicesSeed implements SeedStep {
                             Status.DRAFT,
                             line("Konserwacja krzeseł", "standard", 10, "25.00", "250.00", "57.50"),
                             line("Wniesienie mebli", "standard", 3, "40.00", "120.00", "27.60"),
-                            line(
-                                    "Wywóz starych mebli",
-                                    "reduced",
-                                    1,
-                                    "180.00",
-                                    "180.00",
-                                    "14.40")));
+                            line("Wywóz starych mebli", "reduced", 1, "180.00", "180.00", "14.40")),
+                    // In EUR, as its order.
+                    ofOrder(8, 9, Status.SENT, "206.77"));
 
     enum Status {
         DRAFT,
@@ -90,12 +86,21 @@ class InvoicesSeed implements SeedStep {
             return VAT_RATES.get(vatCategory);
         }
 
-        /** Under the names that the procedure reads. No sample text needs escaping. */
-        private String toJson() {
+        /** For a price and a net amount that come from the order, the VAT is counted again. */
+        private Line with(BigDecimal price, BigDecimal amount) {
+            var due = amount.multiply(vatRate()).movePointLeft(2).setScale(2, RoundingMode.HALF_UP);
+            return new Line(sku, name, vatCategory, quantity, price, discount, amount, due);
+        }
+
+        /**
+         * Under the names that the procedure reads. No sample text needs escaping. Only a sent
+         * invoice in EUR has a rate, and then also the VAT in PLN.
+         */
+        private String toJson(ExchangeRate rate) {
             return """
             {"sku":%s,"name":"%s","vat_category":"%s","quantity":%d,"unit_price":%s,\
             "discount":%s,"net":%s,"vat_rate":%s,"vat_country":"PL","tax_basis":"domestic",\
-            "vat":%s,"gross":%s}\
+            "vat":%s,"gross":%s,"vat_pln":%s}\
             """
                     .formatted(
                             sku == null ? "null" : '"' + sku + '"',
@@ -107,7 +112,8 @@ class InvoicesSeed implements SeedStep {
                             net,
                             vatRate(),
                             vat,
-                            net.add(vat));
+                            net.add(vat),
+                            rate == null ? "null" : rate.toPln(vat));
         }
     }
 
@@ -136,8 +142,25 @@ class InvoicesSeed implements SeedStep {
             return netTotal().add(vatTotal());
         }
 
-        private String linesAsJson() {
-            return lines.stream().map(Line::toJson).collect(Collectors.joining(",", "[", "]"));
+        boolean inEuro() {
+            return order != null && order.inEuro();
+        }
+
+        /** With the amounts of its order, which was saved at this rate. */
+        Invoice at(ExchangeRate orderRate) {
+            var sold = order.at(orderRate).lines();
+            var converted =
+                    IntStream.range(0, lines.size())
+                            .mapToObj(i ->
+                                    lines.get(i).with(sold.get(i).unitPrice(), sold.get(i).net()))
+                            .toList();
+            return new Invoice(id, order, customer, status, daysAgo, converted);
+        }
+
+        private String linesAsJson(ExchangeRate rate) {
+            return lines.stream()
+                    .map(line -> line.toJson(rate))
+                    .collect(Collectors.joining(",", "[", "]"));
         }
     }
 
@@ -148,17 +171,18 @@ class InvoicesSeed implements SeedStep {
 
     @Override
     public Summary run(Database database) throws SQLException {
-        var today = LocalDate.now(POLAND);
+        var today = LocalDate.now(ExchangeRate.POLAND);
         var added = new ArrayList<String>();
         var existing = new ArrayList<String>();
         var skipped = new ArrayList<String>();
+        var rate = ExchangeRate.today(database);
         for (var invoice : INVOICES) {
             var customer = invoice.customer().name();
             if (database.exists("select from app.invoice_list where id = ?", invoice.id())) {
                 existing.add(customer);
                 continue;
             }
-            var obstacle = obstacle(database, invoice);
+            var obstacle = obstacle(database, invoice, rate.isPresent());
             if (obstacle.isPresent()) {
                 skipped.add("Invoice for " + customer + ": " + obstacle.get());
                 continue;
@@ -180,9 +204,14 @@ class InvoicesSeed implements SeedStep {
                                             "select version from app.order_list where id = ?",
                                             invoice.order().id())
                                     .orElseThrow()[0];
+            var priced =
+                    invoice.inEuro()
+                            ? invoice.at(ExchangeRate.ofOrder(database, invoice.order().id()))
+                            : invoice;
+            var ownRate = invoice.inEuro() ? rate.orElseThrow() : null;
             database.write(procedures -> {
                 procedures.actAs(Database.SYSTEM);
-                create(procedures, invoice, orderVersion, buyer, today);
+                create(procedures, priced, orderVersion, buyer, today, ownRate);
             });
             added.add(numberOf(database, invoice) + " " + customer);
         }
@@ -192,7 +221,7 @@ class InvoicesSeed implements SeedStep {
     /**
      * The API would refuse such an invoice too. An order may have a customer who is inactive now.
      */
-    private static Optional<String> obstacle(Database database, Invoice invoice)
+    private static Optional<String> obstacle(Database database, Invoice invoice, boolean hasRate)
             throws SQLException {
         if (invoice.order() == null) {
             return database.exists(
@@ -201,14 +230,15 @@ class InvoicesSeed implements SeedStep {
                     ? Optional.empty()
                     : Optional.of("no such active customer");
         }
-        return database.exists(
-                        """
-                        select from app.order_list
-                        where id = ? and status <> 'cancelled' and invoice_id is null
-                        """,
-                        invoice.order().id())
-                ? Optional.empty()
-                : Optional.of("no such order to invoice");
+        if (!database.exists(
+                """
+                select from app.order_list
+                where id = ? and status <> 'cancelled' and invoice_id is null
+                """,
+                invoice.order().id())) {
+            return Optional.of("no such order to invoice");
+        }
+        return invoice.inEuro() && !hasRate ? Optional.of(ExchangeRate.MISSING) : Optional.empty();
     }
 
     private static void create(
@@ -216,49 +246,58 @@ class InvoicesSeed implements SeedStep {
             Invoice invoice,
             Object orderVersion,
             Object[] buyer,
-            LocalDate today)
+            LocalDate today,
+            ExchangeRate rate)
             throws SQLException {
         var issued = today.minusDays(invoice.daysAgo());
         procedures.call(
-                "call app.invoice_create(?, ?, ?, 'PL', ?, 'PLN', ?, ?, ?, ?::jsonb)",
+                "call app.invoice_create(?, ?, ?, 'PL', ?, ?, ?, ?, ?, ?::jsonb)",
                 invoice.id(),
                 invoice.order() == null ? null : invoice.order().id(),
                 invoice.customer().id(),
                 issued.plusDays(DAYS_TO_PAY),
+                rate == null ? "PLN" : "EUR",
                 invoice.netTotal(),
                 invoice.vatTotal(),
                 invoice.grossTotal(),
-                invoice.linesAsJson());
+                invoice.linesAsJson(null));
         if (invoice.order() != null) {
             procedures.call("call app.order_invoiced(?, ?)", invoice.order().id(), orderVersion);
         }
         switch (invoice.status()) {
             case DRAFT -> {}
-            case SENT -> send(procedures, invoice, buyer, issued);
+            case SENT -> send(procedures, invoice, buyer, issued, rate);
             case PAID -> {
-                send(procedures, invoice, buyer, issued);
+                send(procedures, invoice, buyer, issued, rate);
                 procedures.call("call app.invoice_pay(?, ?)", invoice.id(), 2L);
             }
             case CANCELLED -> {
-                send(procedures, invoice, buyer, issued);
+                send(procedures, invoice, buyer, issued, rate);
                 procedures.call("call app.invoice_cancel(?, ?)", invoice.id(), 2L);
             }
         }
     }
 
     private static void send(
-            Procedures procedures, Invoice invoice, Object[] buyer, LocalDate issued)
+            Procedures procedures,
+            Invoice invoice,
+            Object[] buyer,
+            LocalDate issued,
+            ExchangeRate rate)
             throws SQLException {
         var parameters = new ArrayList<>();
         parameters.add(invoice.id());
         parameters.add(issued);
         parameters.addAll(Arrays.asList(buyer));
+        parameters.add(rate == null ? null : rate.rate());
+        parameters.add(rate == null ? null : rate.table());
+        parameters.add(rate == null ? null : rate.publishedOn());
         parameters.add(invoice.netTotal());
         parameters.add(invoice.vatTotal());
         parameters.add(invoice.grossTotal());
-        parameters.add(invoice.linesAsJson());
+        parameters.add(invoice.linesAsJson(rate));
         procedures.call(
-                "call app.invoice_send(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, null, null, null, ?, ?, ?, ?::jsonb, 1, null)",
+                "call app.invoice_send(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, 1, null)",
                 parameters.toArray());
     }
 
