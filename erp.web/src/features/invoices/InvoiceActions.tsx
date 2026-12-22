@@ -1,5 +1,5 @@
-import { useNavigate } from "@tanstack/react-router";
-import { CircleCheck, CircleX, LoaderCircle, Send, Trash2 } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { CircleCheck, CircleX, LoaderCircle, Pencil, Send, Trash2 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import type { InvoiceResponse, InvoiceStatus } from "#/api/generated/models";
 import { ConfirmDialog } from "#/components/ConfirmDialog";
@@ -9,7 +9,7 @@ import { InvoiceStatusMark } from "#/components/InvoiceStatusMark";
 import { MoneyText } from "#/components/MoneyText";
 import { Section } from "#/components/Section";
 import { StaleNotice } from "#/components/StaleNotice";
-import { Button } from "#/components/ui/button";
+import { Button, buttonVariants } from "#/components/ui/button";
 import { ChangeDueDateDialog } from "#/features/invoices/ChangeDueDateDialog";
 import {
 	useChangeDueDate,
@@ -204,6 +204,16 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 							</div>
 						);
 					})}
+					{status === "draft" && !invoice.order && (
+						<Link
+							to="/invoices/$invoiceId/edit"
+							params={{ invoiceId: id }}
+							className={buttonVariants({ variant: "outline" })}
+						>
+							<Pencil aria-hidden />
+							Edit
+						</Link>
+					)}
 					{status === "draft" && (
 						<ChangeDueDateDialog
 							invoice={invoice}

@@ -1,14 +1,22 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { CreateOrderInvoiceRequest } from "#/api/generated/models";
+import type {
+	ChangeInvoiceRequest,
+	CreateInvoiceRequest,
+	CreateOrderInvoiceRequest,
+} from "#/api/generated/models";
 import {
 	changeDueDateFn,
+	changeInvoiceFn,
+	createInvoiceFn,
 	createOrderInvoiceFn,
 	deleteInvoiceFn,
 	getInvoiceFn,
 	listInvoicesFn,
 	moveInvoiceFn,
+	previewInvoiceFn,
 } from "#/features/invoices/invoices.functions";
 import type { InvoiceFilters, InvoiceMove } from "#/features/invoices/schemas";
+import type { CompleteLine } from "#/features/invoices/typedInvoice";
 import { ORDERS_KEY } from "#/features/orders/orderQueries";
 
 const INVOICES_KEY = ["invoices"];
@@ -32,6 +40,26 @@ export function invoiceQuery(id: string) {
 	});
 }
 
+/** Not among the invoices: nothing saved changes it. The lines come back with their keys. */
+export function invoicePreviewQuery(lines: CompleteLine[]) {
+	return queryOptions({
+		queryKey: ["invoice-preview", lines],
+		queryFn: async () => {
+			const counted = await previewInvoiceFn({
+				data: { lines: lines.map(({ key, ...line }) => line) },
+			});
+			return {
+				...counted,
+				lines: counted.lines.map((line, i) => ({ ...line, key: lines[i]?.key ?? 0 })),
+			};
+		},
+		enabled: lines.length > 0,
+		// The amounts stay in place until the next ones come.
+		placeholderData: keepPreviousData,
+		staleTime: 5_000,
+	});
+}
+
 /** An order also shows its invoice. */
 const CHANGED = [INVOICES_KEY, ORDERS_KEY];
 
@@ -43,6 +71,26 @@ export function useMoveInvoice(id: string) {
 		// Awaited, so the page already shows the new status when its buttons work again.
 		onSuccess: () =>
 			Promise.all(CHANGED.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+	});
+}
+
+export function useCreateInvoice() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (invoice: CreateInvoiceRequest) => createInvoiceFn({ data: invoice }),
+		onSuccess: () => {
+			// Not awaited: the person goes to the page of the invoice at once.
+			queryClient.invalidateQueries({ queryKey: INVOICES_KEY });
+		},
+	});
+}
+
+export function useChangeInvoice(id: string) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (change: ChangeInvoiceRequest) => changeInvoiceFn({ data: { id, ...change } }),
+		// Awaited, so the page of the invoice does not start with the old data.
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: INVOICES_KEY }),
 	});
 }
 

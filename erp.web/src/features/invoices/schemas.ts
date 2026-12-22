@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { type CreateOrderInvoiceRequest, InvoiceStatus } from "#/api/generated/models";
+import {
+	type ChangeInvoiceRequest,
+	type CreateInvoiceRequest,
+	type CreateOrderInvoiceRequest,
+	Currency,
+	InvoiceStatus,
+	type PreviewInvoiceRequest,
+	VatCategory,
+} from "#/api/generated/models";
 import { pageSchema } from "#/api/page";
 import { daySchema } from "#/components/daySchema";
 
@@ -21,6 +29,35 @@ export const invoiceDeleteSchema = invoiceMoveSchema.omit({ move: true });
 export const dueDateFormSchema = z.object({ dueDate: daySchema });
 
 export const dueDateChangeSchema = invoiceDeleteSchema.extend({ dueDate: z.string() });
+
+const contentSchema = z.object({
+	customerId: z.guid(),
+	dueDate: z.string(),
+	lines: z.array(
+		z.object({
+			name: z.string(),
+			vatCategory: z.enum(VatCategory),
+			quantity: z.int(),
+			unitPrice: z.object({ amount: z.string(), currency: z.enum(Currency) }),
+		}),
+	),
+});
+
+export const createInvoiceSchema = contentSchema satisfies z.ZodType<CreateInvoiceRequest>;
+
+export const invoicePreviewSchema = contentSchema.pick({
+	lines: true,
+}) satisfies z.ZodType<PreviewInvoiceRequest>;
+
+export const changeInvoiceSchema = contentSchema.extend({
+	id: invoiceIdSchema,
+	version: z.int(),
+}) satisfies z.ZodType<ChangeInvoiceRequest>;
+
+/** A new invoice may start with the customer from whose page it was opened. */
+export const newInvoiceSearchSchema = z.object({
+	customerId: z.guid().optional().catch(undefined),
+});
 
 export const createOrderInvoiceSchema = z.object({
 	orderId: z.guid(),

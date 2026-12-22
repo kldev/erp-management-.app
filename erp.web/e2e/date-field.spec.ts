@@ -69,6 +69,7 @@ test("a day is chosen with the keyboard", async ({ page }) => {
 	await expect(field(page)).toHaveValue("16 Jan 2097");
 
 	await field(page).press("ArrowDown");
+	await expect(day(page, "16 January 2097")).toBeFocused();
 	await page.keyboard.press("ArrowLeft");
 	await expect(day(page, "15 January 2097")).toBeFocused();
 	await page.keyboard.press("Enter");

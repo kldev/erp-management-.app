@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { DataState } from "#/components/DataState";
 import { FilterSelect } from "#/components/FilterSelect";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
 import { SearchField } from "#/components/SearchField";
-import { Button } from "#/components/ui/button";
+import { Button, buttonVariants } from "#/components/ui/button";
+import { useCan } from "#/features/auth/authQueries";
 import { CustomerFilter } from "#/features/customers/CustomerFilter";
 import { DeletedNotice } from "#/features/invoices/DeletedNotice";
 import { InvoiceRows } from "#/features/invoices/InvoiceRows";
@@ -22,9 +25,21 @@ const NO_FILTERS = { search: undefined, status: undefined, customerId: undefined
 
 export function InvoicesPage({ filters, onFilter }: Props) {
 	const invoices = useQuery(invoicesQuery(filters));
+	const canManage = useCan("invoices.manage");
 	const filtered = Object.values(filters).some((value) => value !== undefined);
 	return (
-		<Page title="Invoices" narrow>
+		<Page
+			title="Invoices"
+			actions={
+				canManage && (
+					<Link to="/invoices/new" className={buttonVariants()}>
+						<Plus aria-hidden />
+						New invoice
+					</Link>
+				)
+			}
+			narrow
+		>
 			<DeletedNotice />
 			<search className="flex flex-wrap items-center gap-x-4 gap-y-3">
 				<SearchField

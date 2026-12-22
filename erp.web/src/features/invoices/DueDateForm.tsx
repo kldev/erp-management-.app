@@ -2,10 +2,10 @@ import { useForm } from "@tanstack/react-form";
 import { type ReactNode, useRef } from "react";
 import { placeErrors } from "#/api/placeErrors";
 import { DateField } from "#/components/DateField";
-import { dayInPoland, dayText, readDay } from "#/components/days";
+import { dayInPoland, dayText } from "#/components/days";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { DialogBody, DialogButtons } from "#/components/FormDialog";
-import { suggestedDueDate } from "#/features/invoices/dueDate";
+import { dueDateHint, suggestedDueDate } from "#/features/invoices/dueDate";
 import { dueDateFormSchema } from "#/features/invoices/schemas";
 
 const place = (error: unknown) => placeErrors(error, ["dueDate"]);
@@ -62,11 +62,7 @@ export function DueDateForm({ current, submit, error, explained, onSave, childre
 						<DateField
 							label="Due date"
 							name="dueDate"
-							hint={
-								isPast(state.value)
-									? "This day has passed. The invoice cannot be sent with it."
-									: "The last day to pay"
-							}
+							hint={dueDateHint(state.value)}
 							value={state.value}
 							onChange={handleChange}
 							error={state.meta.errors[0]?.message ?? refused.texts.dueDate}
@@ -80,9 +76,4 @@ export function DueDateForm({ current, submit, error, explained, onSave, childre
 			</form.Subscribe>
 		</form>
 	);
-}
-
-function isPast(typed: string) {
-	const day = readDay(typed);
-	return day !== undefined && day < dayInPoland();
 }

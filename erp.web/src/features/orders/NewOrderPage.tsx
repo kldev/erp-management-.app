@@ -1,17 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useRef, useState } from "react";
 import { ApiError } from "#/api/ApiError";
 import type { CustomerResponse, OrderLineRequest, ProductResponse } from "#/api/generated/models";
 import { placeErrors } from "#/api/placeErrors";
-import { ConfirmDialog } from "#/components/ConfirmDialog";
 import { ErrorAlert } from "#/components/ErrorAlert";
+import { LeaveQuestion } from "#/components/LeaveQuestion";
 import { MoneyText } from "#/components/MoneyText";
 import { Page } from "#/components/Page";
 import { Section } from "#/components/Section";
 import { SubmitButton } from "#/components/SubmitButton";
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
+import { useFieldFocus } from "#/components/useFieldFocus";
 import { usePaused } from "#/components/usePaused";
 import { ProductChoice } from "#/features/catalog/ProductChoice";
 import { CustomerChoice } from "#/features/customers/CustomerChoice";
@@ -64,16 +65,9 @@ function NewOrderForm({ given }: { given: CustomerResponse | null }) {
 	const [tried, setTried] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [refusal, setRefusal] = useState<unknown>(null);
-	const { form, focus } = useFocus();
+	const { form, focus } = useFieldFocus();
 	const { preview, fresh, waiting, current } = usePreview(values.lines);
 	const saved = useRef(false);
-
-	const typed = isTyped(values, given);
-	const leaving = useBlocker({
-		shouldBlockFn: () => typed && !saved.current,
-		enableBeforeUnload: () => typed && !saved.current,
-		withResolver: true,
-	});
 
 	const refused = placeOrderErrors(refusal, values);
 	const errors: Partial<Record<string, string>> = {
@@ -198,16 +192,10 @@ function NewOrderForm({ given }: { given: CustomerResponse | null }) {
 					</SubmitButton>
 				</div>
 			</div>
-			<ConfirmDialog
-				open={leaving.status === "blocked"}
+			<LeaveQuestion
 				title="Discard this order?"
-				keep="Keep editing"
-				confirm="Discard"
-				onKeep={() => leaving.reset?.()}
-				onConfirm={() => leaving.proceed?.()}
-			>
-				What you have typed will be lost.
-			</ConfirmDialog>
+				isTyped={() => !saved.current && isTyped(values, given)}
+			/>
 		</form>
 	);
 }
@@ -229,23 +217,4 @@ function usePreview(lines: TypedLine[]) {
 	/** Only when it is about everything that is typed now. */
 	const current = all && fresh ? preview.data : undefined;
 	return { preview, fresh, current, waiting: all && !current };
-}
-
-/** Moves the focus to a field by its name, after the page has shown it. */
-function useFocus() {
-	const form = useRef<HTMLFormElement>(null);
-	const [wanted, setWanted] = useState<{ name: string }>();
-	useEffect(() => {
-		if (wanted) {
-			const field = form.current?.querySelector<HTMLInputElement>(
-				`[name="${wanted.name}"]:not(:disabled)`,
-			);
-			field?.focus();
-			// A new number replaces the old one.
-			if (field?.type !== "radio") {
-				field?.select();
-			}
-		}
-	}, [wanted]);
-	return { form, focus: (name: string | undefined) => setWanted(name ? { name } : undefined) };
 }
