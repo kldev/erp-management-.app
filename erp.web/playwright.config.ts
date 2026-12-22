@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { ADMIN, API_URL, WEB_URL } from "./e2e/settings";
+import { ADMIN, API_URL, WEB_URL } from "./e2e/support/settings";
 
 const maven = process.platform === "win32" ? ".\\mvnw.cmd" : "./mvnw";
 
