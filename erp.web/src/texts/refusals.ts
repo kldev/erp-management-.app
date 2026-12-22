@@ -58,6 +58,18 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"order.product_inactive": "One of the products is no longer sold.",
 	"product.category_inactive": "This category is inactive. Choose another one.",
 	"product.sku_taken": "Another product already has this SKU.",
+	"purchase_order.already_received": "The goods have already been received.",
+	"purchase_order.author_cannot_approve":
+		"You wrote this purchase, so someone else has to approve such a large amount.",
+	"purchase_order.duplicate_product": "This product is already on the purchase.",
+	"purchase_order.key_already_used":
+		"This purchase was already saved with other data. Look for it on the list of purchases.",
+	"purchase_order.no_lines": "Add at least one product.",
+	"purchase_order.not_approved": "This purchase is not approved.",
+	"purchase_order.not_draft": "This purchase is no longer a draft.",
+	"purchase_order.not_submitted": "This purchase is not waiting for an approval.",
+	"purchase_order.product_inactive": "One of the products is no longer sold.",
+	"purchase_order.supplier_inactive": "This supplier is inactive. Choose another one.",
 	"stock.not_enough": "There are not that many pieces in stock.",
 	"stock.reason_required": "Write why the stock is different.",
 	"supplier.tax_number_taken": "Another supplier already has this tax number.",
