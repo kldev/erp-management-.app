@@ -93,7 +93,7 @@ You need Docker. The commands are for PowerShell 7.
 ```powershell
 ./infrastructure/start.ps1 -InitEnv   # once: creates infrastructure/.env with local passwords
 ./infrastructure/start.ps1 -Dev       # the database, the API and the front end; the first start downloads what it needs
-./infrastructure/start.ps1 -Seed      # sample people, one for each role, customers, products with stock, and orders; safe to run again
+./infrastructure/start.ps1 -Seed      # sample people, one for each role, customers, products with stock, orders, and invoices; safe to run again
 ```
 
 Open <http://localhost:3000> and sign in as `admin@local.io` with the password `erp512`. The development server fills them in
