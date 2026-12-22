@@ -8,12 +8,13 @@ order, so nobody types the same data twice.
 > accounts. The warehouse keeps categories, products with prices and their stock, and sales and purchasing look them up. Sales
 > keeps the customers and takes their orders from the stock to the delivery. Finance invoices the orders and services, and
 > marks what is paid. Purchasing keeps the suppliers and buys from them, and the warehouse receives the goods into stock. Orders,
-> invoices and purchases can be in PLN or in EUR, and companies can get their goods in any EU country. Reports come next.
+> invoices and purchases can be in PLN or in EUR, and companies can get their goods in any EU country. The home page counts what
+> waits for each person, and finance has reports of the sales, the stock value and the receivables.
 
 | | |
 |---|---|
-| <img src="screenshots/sign-in.jpg" alt="Sign-in page with a picture of a warehouse" /> | <img src="screenshots/home.png" alt="Home page with the menu at the side" /> |
-| **Sign-in**: every refusal has the same text, so it does not say which accounts exist. | **Home**: the menu shows only what the roles of this person allow. |
+| <img src="screenshots/sign-in.jpg" alt="Sign-in page with a picture of a warehouse" /> | <img src="screenshots/home.png" alt="Home page with tiles that count what waits, and the menu at the side" /> |
+| **Sign-in**: every refusal has the same text, so it does not say which accounts exist. | **Home**: each number leads to the list it counts. The tiles and the menu show only what the roles of this person allow. |
 | <img src="screenshots/accounts.png" alt="List of accounts with filters above it" /> | <img src="screenshots/account.png" alt="Account page with details, roles, access and signing in" /> |
 | **Accounts**: search, filters and the page are in the address, so a link shows the same list. | **Account**: each part saves on its own. When somebody else has changed it first, nothing typed is lost. |
 | <img src="screenshots/products.png" alt="List of products with filters above it" /> | <img src="screenshots/product.png" alt="Product page with details and status" /> |
@@ -30,6 +31,8 @@ order, so nobody types the same data twice.
 | **Invoices**: a draft has no number yet, and an overdue invoice is marked with a word, not only a colour. | **Invoice**: VAT is rounded on each line, and the totals are sums of the lines. In EUR the VAT is also in PLN. Once sent, only the status can change. |
 | <img src="screenshots/invoice-eu-draft.png" alt="Draft invoice for a company in Belgium, whose EU VAT number is not valid, with Polish VAT" /> | <img src="screenshots/invoice-eu.png" alt="Sent invoice for a company in Germany with 0% VAT and a warning that evidence of export is missing" /> |
 | **Draft for the EU**: the VAT number is checked in the background, and the page shows with which VAT the invoice will be sent. | **Sale to the EU**: with a valid number the goods have 0% VAT, and the page reminds that a document must prove they left Poland. |
+| <img src="screenshots/sales-report.png" alt="Report of the sales in two months, with bars, the largest customers and the largest products" /> | <img src="screenshots/receivables.png" alt="Report of the receivables by the days after the due date, with a row for each customer" /> |
+| **Sales report**: both tables always add up to the net sales, and an invoice in EUR counts at its own exchange rate. The period is in the address. | **Receivables**: who has to pay and how late, starting with the largest overdue amount. |
 
 ## The flow
 
@@ -88,7 +91,7 @@ flowchart LR
 - **Onion inside each module.** Web and database adapters depend on the use cases, the use cases on the domain, never the
   other way. A test guards it.
 - **Modules own their tables.** Catalog, tax, stock, sales, invoicing, purchasing and accounts use each other only
-  through what a module exposes.
+  through what a module exposes. Reports own nothing and only read.
 
 ## Stack
 
