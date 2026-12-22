@@ -21,7 +21,7 @@ USAGE
 }
 
 compose() {
-    docker compose --profile seed --profile perf "$@"
+    docker compose --profile seed --profile perf --profile load "$@"
 }
 
 ensure_env() {
