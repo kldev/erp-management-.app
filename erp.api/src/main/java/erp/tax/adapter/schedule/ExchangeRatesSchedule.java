@@ -8,8 +8,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
- * Looks for a missing rate at the start and then every minute, which also catches the new day and
- * repeats a failed try. The application works without the rate, only not in EUR.
+ * Looks for a missing rate at the start and then again and again, which also catches the new day
+ * and repeats a failed try. The application works without the rate, only not in EUR.
  */
 @Configuration
 @EnableScheduling

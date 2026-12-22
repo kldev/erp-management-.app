@@ -34,7 +34,7 @@ erp:
   nbp-url: ${ERP_NBP_URL:https://api.nbp.pl}
   exchange-rates:
     first-check-after: 0s
-    check-every: 1m
+    check-every: 15m
   # Enough for local work. Use 12 in production.
   password-min-length: ${ERP_PASSWORD_MIN_LENGTH:6}
   # Cost of BCrypt: one more doubles the time.
