@@ -2,7 +2,9 @@ package erp.sales.domain;
 
 import erp.shared.domain.Address;
 import erp.shared.domain.Result;
+import erp.shared.domain.TaxNumber;
 import erp.shared.domain.Versioned;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Whom the company sells to. Changing a customer never changes documents already sent. */
@@ -40,5 +42,11 @@ public record Customer(UUID id, CustomerDetails details, boolean active, long ve
 
     public Result<Customer> deactivate() {
         return Result.ok(new Customer(id, details, false, version));
+    }
+
+    /** The number that VIES knows. Empty for a person and for a company without an EU number. */
+    public Optional<TaxNumber> foreignVatNumber() {
+        return Optional.ofNullable(details.taxNumber())
+                .filter(number -> number.country().isInEuAbroad());
     }
 }

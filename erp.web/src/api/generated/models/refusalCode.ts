@@ -74,4 +74,6 @@ export const RefusalCode = {
   taxcountry_not_supported: 'tax.country_not_supported',
   taxexchange_rate_missing: 'tax.exchange_rate_missing',
   taxunknown_category: 'tax.unknown_category',
+  taxvat_number_invalid: 'tax.vat_number_invalid',
+  taxvat_number_not_needed: 'tax.vat_number_not_needed',
 } as const;
