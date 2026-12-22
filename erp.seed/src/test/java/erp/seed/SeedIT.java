@@ -57,6 +57,16 @@ class SeedIT {
         }
         createDatabase();
         migrate();
+        saveRate();
+    }
+
+    /** The API does it soon after its start. */
+    private static void saveRate() throws SQLException {
+        execute(
+                """
+                call app.exchange_rate_save('EUR', (now() at time zone 'Europe/Warsaw')::date, 4.3000,
+                    '246/A/NBP/2026', (now() at time zone 'Europe/Warsaw')::date - 1)
+                """);
     }
 
     @Test
@@ -102,7 +112,7 @@ class SeedIT {
                                 """))
                 .containsExactly("Adam Król|t", "Jan Bielecki|t", "System|f");
         assertThat(query("select from audit.change_log where operation = 'insert'"))
-                .hasSize(9 + 10 + 6 + 24 + 12 + 8 + 7 + 5 + 6);
+                .hasSize(9 + 10 + 6 + 24 + 12 + 9 + 8 + 5 + 7);
         assertThat(
                         query(
                                 """
@@ -153,10 +163,10 @@ class SeedIT {
                         "Catalog: 0 added, 30 already there",
                         "Stock: 0 added, 20 already there",
                         "Customers: 0 added, 12 already there",
-                        "Orders: 0 added, 8 already there",
-                        "Invoices: 0 added, 7 already there",
+                        "Orders: 0 added, 9 already there",
+                        "Invoices: 0 added, 8 already there",
                         "Suppliers: 0 added, 5 already there",
-                        "Purchases: 0 added, 6 already there")
+                        "Purchases: 0 added, 7 already there")
                 .doesNotContain("skipped");
         assertThat(everything()).isEqualTo(before);
         assertThat(query("select id from audit.change_log")).isEqualTo(changes);
@@ -270,23 +280,25 @@ class SeedIT {
         assertThat(run(settings())).isZero();
 
         assertThat(text(out))
-                .contains("Orders: 8 added, 0 already there")
+                .contains("Orders: 9 added, 0 already there")
                 .doesNotContain("skipped");
         assertThat(
                         query(
                                 """
-                                select right(number, 5), customer_name, status, pickup, city, net_total
+                                select right(number, 5), customer_name, status, pickup, city, net_total,
+                                       currency
                                 from app.order_list order by number
                                 """))
                 .containsExactly(
-                        "00001|Biuro Plus|delivered|f|Kraków|3265.75",
-                        "00002|Szkoła Językowa Lingua|delivered|f|Warszawa|885.44",
-                        "00003|Hotel Pod Łabędziem|shipped|f|Sopot|2616.90",
-                        "00004|Bürobedarf Nord GmbH|shipped|t|Kraków|2876.80",
-                        "00005|Łukasz Żak|cancelled|f|Kraków|349.00",
-                        "00006|Pracownia Architektoniczna Żuraw|pending|f|Gdynia|1731.10",
-                        "00007|Magazyn Północ|pending|f|Poznań|2175.61",
-                        "00008|Biuro Plus|pending|f|Kraków|1267.00");
+                        "00001|Biuro Plus|delivered|f|Kraków|3265.75|PLN",
+                        "00002|Szkoła Językowa Lingua|delivered|f|Warszawa|885.44|PLN",
+                        "00003|Hotel Pod Łabędziem|shipped|f|Sopot|2616.90|PLN",
+                        "00004|Bürobedarf Nord GmbH|shipped|t|Kraków|2876.80|PLN",
+                        "00005|Łukasz Żak|cancelled|f|Kraków|349.00|PLN",
+                        "00006|Pracownia Architektoniczna Żuraw|pending|f|Gdynia|1731.10|PLN",
+                        "00007|Magazyn Północ|pending|f|Poznań|2175.61|PLN",
+                        "00008|Biuro Plus|pending|f|Kraków|1267.00|PLN",
+                        "00009|Bürobedarf Nord GmbH|shipped|t|Kraków|209.10|EUR");
         assertThat(
                         query(
                                 """
@@ -328,10 +340,10 @@ class SeedIT {
 
         assertThat(text(out))
                 .contains(
-                        "Orders: 5 added, 0 already there",
+                        "Orders: 6 added, 0 already there",
                         "- skipped: Order of Biuro Plus: no such active customer",
                         "- skipped: Order of Pracownia Architektoniczna Żuraw: not enough LMP-002",
-                        "Invoices: 5 added, 0 already there",
+                        "Invoices: 6 added, 0 already there",
                         "- skipped: Invoice for Biuro Plus: no such order to invoice",
                         "- skipped: Invoice for Biuro Plus: no such active customer");
         // Nothing was issued, and then 20 pieces came with a purchase.
@@ -339,7 +351,7 @@ class SeedIT {
                 .containsExactly("23");
         // No gap after the skipped ones.
         assertThat(query("select last_number from app.document_numbers where kind = 'SO'"))
-                .containsExactly("5");
+                .containsExactly("6");
     }
 
     @Test
@@ -347,7 +359,7 @@ class SeedIT {
         assertThat(run(settings())).isZero();
 
         assertThat(text(out))
-                .contains("Invoices: 7 added, 0 already there", "+ INV-", "+ Draft Biuro Plus")
+                .contains("Invoices: 8 added, 0 already there", "+ INV-", "+ Draft Biuro Plus")
                 .doesNotContain("skipped");
         assertThat(
                         query(
@@ -363,7 +375,8 @@ class SeedIT {
                         "704|Bürobedarf Nord GmbH|00004|cancelled|f|2876.80|661.66|3538.46",
                         "705|Bürobedarf Nord GmbH|00004|sent|f|2876.80|661.66|3538.46",
                         "706|Hotel Pod Łabędziem|00003|draft|f|2616.90|545.19|3162.09",
-                        "707|Biuro Plus|-|draft|f|550.00|99.50|649.50");
+                        "707|Biuro Plus|-|draft|f|550.00|99.50|649.50",
+                        "708|Bürobedarf Nord GmbH|00009|sent|f|209.10|48.09|257.19");
         // In January the oldest one still belongs to the previous year.
         assertThat(
                         query(
@@ -413,7 +426,7 @@ class SeedIT {
         assertThat(run(settings())).isZero();
 
         assertThat(text(out))
-                .contains("Purchases: 6 added, 0 already there", "+ PO-")
+                .contains("Purchases: 7 added, 0 already there", "+ PO-")
                 .doesNotContain("skipped");
         assertThat(
                         query(
@@ -428,7 +441,8 @@ class SeedIT {
                         "00003|Meble Podhale|cancelled|Adam Król|-|-|4050.00",
                         "00004|Światło|approved|Adam Król|Adam Król|-|8000.00",
                         "00005|Meble Podhale|submitted|Jan Bielecki|-|-|15200.00",
-                        "00006|Papier Hurt|draft|Adam Król|-|-|2219.50");
+                        "00006|Papier Hurt|draft|Adam Król|-|-|2219.50",
+                        "00007|Nordlicht Leuchten GmbH|submitted|Jan Bielecki|-|-|3000.00");
         assertThat(
                         query(
                                 """
@@ -447,6 +461,89 @@ class SeedIT {
                                 """))
                 .containsExactly(
                         "KRZ-001|30|48|00002", "LMP-002|20|34|00001", "LMP-003|30|50|00001");
+    }
+
+    @Test
+    void documentsInEuroKeepTheRateForToday() throws Exception {
+        assertThat(run(settings())).isZero();
+
+        assertThat(
+                        query(
+                                """
+                                select right(id::text, 3), currency, net_total, exchange_rate,
+                                       exchange_rate_table, exchange_rate_date = current_rate.published_on
+                                from (select id, currency, net_total, exchange_rate, exchange_rate_table,
+                                             exchange_rate_date from app.orders
+                                      union all select id, currency, net_total, exchange_rate,
+                                             exchange_rate_table, exchange_rate_date from app.invoices
+                                      union all select id, currency, net_total, exchange_rate,
+                                             exchange_rate_table, exchange_rate_date
+                                             from app.purchase_orders) document
+                                cross join (select published_on from app.exchange_rates) current_rate
+                                where currency = 'EUR' or exchange_rate is not null order by 1
+                                """))
+                .containsExactly(
+                        "609|EUR|209.10|4.3000|246/A/NBP/2026|t",
+                        "708|EUR|209.10|4.3000|246/A/NBP/2026|t",
+                        "907|EUR|3000.00|4.3000|246/A/NBP/2026|t");
+        assertThat(
+                        query(
+                                """
+                                select unit_price, net, vat, vat_pln, gross from app.invoice_lines
+                                where vat_pln is not null
+                                """))
+                .containsExactly("20.91|209.10|48.09|206.79|257.19");
+    }
+
+    @Test
+    void documentsInEuroWaitForTheRate() throws Exception {
+        execute("delete from app.exchange_rates");
+
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out))
+                .contains(
+                        "Orders: 8 added, 0 already there",
+                        "- skipped: Order of Bürobedarf Nord GmbH: no exchange rate for today yet",
+                        "Invoices: 7 added, 0 already there",
+                        "- skipped: Invoice for Bürobedarf Nord GmbH: no such order to invoice",
+                        "Purchases: 6 added, 0 already there",
+                        "- skipped: Purchase from Nordlicht Leuchten GmbH: no exchange rate for today yet");
+
+        saveRate();
+        out.reset();
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out))
+                .contains(
+                        "Orders: 1 added, 8 already there",
+                        "Invoices: 1 added, 7 already there",
+                        "Purchases: 1 added, 6 already there")
+                .doesNotContain("skipped");
+    }
+
+    /** The order was saved on another day, so only the VAT in PLN is at the rate for today. */
+    @Test
+    void anInvoiceTakesTheAmountsOfItsOrder() throws Exception {
+        execute("alter procedure app.invoice_create rename to invoice_create_later");
+        assertThat(run(settings())).isEqualTo(1);
+        execute(
+                """
+                alter procedure app.invoice_create_later rename to invoice_create;
+                update app.exchange_rates set rate = 4.0000, table_number = '247/A/NBP/2026'
+                """);
+
+        assertThat(run(settings())).isZero();
+
+        assertThat(
+                        query(
+                                """
+                                select invoice.net_total, invoice.exchange_rate, line.vat, line.vat_pln
+                                from app.invoices invoice
+                                join app.invoice_lines line on line.invoice_id = invoice.id
+                                where invoice.currency = 'EUR'
+                                """))
+                .containsExactly("209.10|4.0000|48.09|192.36");
     }
 
     @Test
@@ -520,9 +617,9 @@ class SeedIT {
 
         assertThat(text(out))
                 .contains(
-                        "Invoices: 0 added, 6 already there",
+                        "Invoices: 0 added, 7 already there",
                         "- skipped: Invoice for Hotel Pod Łabędziem: no such order to invoice");
-        assertThat(query("select from app.invoices")).hasSize(7);
+        assertThat(query("select from app.invoices")).hasSize(8);
     }
 
     @Test

@@ -67,7 +67,16 @@ class PurchasesSeed implements SeedStep {
                             null,
                             Status.DRAFT,
                             line("BIU-003", 200, "6.10", "1220.00"),
-                            line("BIU-004", 50, "19.99", "999.50")));
+                            line("BIU-004", 50, "19.99", "999.50")),
+                    // Also too large for Jan alone, but only after it is converted to PLN.
+                    purchase(
+                                    7,
+                                    "Nordlicht Leuchten GmbH",
+                                    JAN,
+                                    null,
+                                    Status.SUBMITTED,
+                                    line("LMP-001", 100, "30.00", "3000.00"))
+                            .boughtInEuro());
 
     enum Status {
         DRAFT,
@@ -104,7 +113,12 @@ class PurchasesSeed implements SeedStep {
             AccountsSeed.Person author,
             AccountsSeed.Person approver,
             Status status,
+            boolean inEuro,
             List<Line> lines) {
+
+        Purchase boughtInEuro() {
+            return new Purchase(id, supplier, author, approver, status, true, lines);
+        }
 
         BigDecimal netTotal() {
             return lines.stream().map(Line::net).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -121,6 +135,7 @@ class PurchasesSeed implements SeedStep {
         var added = new ArrayList<String>();
         var existing = new ArrayList<String>();
         var skipped = new ArrayList<String>();
+        var today = ExchangeRate.today(database);
         for (var purchase : PURCHASES) {
             var supplier = purchase.supplier().name();
             if (database.exists(
@@ -128,20 +143,21 @@ class PurchasesSeed implements SeedStep {
                 existing.add(supplier);
                 continue;
             }
-            var obstacle = obstacle(database, purchase);
+            var obstacle = obstacle(database, purchase, today.isPresent());
             if (obstacle.isPresent()) {
                 skipped.add("Purchase from " + supplier + ": " + obstacle.get());
                 continue;
             }
             database.write(procedures -> {
-                added.add(create(procedures, purchase) + " " + supplier);
+                var rate = purchase.inEuro() ? today.orElseThrow() : null;
+                added.add(create(procedures, purchase, rate) + " " + supplier);
             });
         }
         return new Summary(added, existing, skipped);
     }
 
     /** Somebody may have worked on the data before. The API would refuse such a purchase too. */
-    private static Optional<String> obstacle(Database database, Purchase purchase)
+    private static Optional<String> obstacle(Database database, Purchase purchase, boolean hasRate)
             throws SQLException {
         if (!database.exists(
                 "select from app.supplier_list where id = ? and active",
@@ -174,48 +190,57 @@ class PurchasesSeed implements SeedStep {
                                 .formatted(person.name(), person.roles().getFirst()));
             }
         }
-        return Optional.empty();
+        return purchase.inEuro() && !hasRate ? Optional.of(ExchangeRate.MISSING) : Optional.empty();
     }
 
-    /** Returns the number of the purchase. */
-    private static String create(Procedures procedures, Purchase purchase) throws SQLException {
+    /** Returns the number of the purchase. The rate is null in PLN. */
+    private static String create(Procedures procedures, Purchase purchase, ExchangeRate rate)
+            throws SQLException {
         procedures.actAs(purchase.author().id());
         var number =
                 (String)
                         procedures.call(
-                                "call app.purchase_order_create(?, ?, ?, ?, 'PLN', ?, ?::jsonb, null)",
+                                "call app.purchase_order_create(?, ?, ?, ?, ?, ?, ?::jsonb, null)",
                                 purchase.id(),
                                 // The key of the request, which is never sent again.
                                 purchase.id(),
                                 NO_DIGEST,
                                 purchase.supplier().id(),
+                                purchase.inEuro() ? "EUR" : "PLN",
                                 purchase.netTotal(),
                                 purchase.lines().stream()
                                         .map(Line::toJson)
                                         .collect(Collectors.joining(",", "[", "]")));
         switch (purchase.status()) {
             case DRAFT -> {}
-            case SUBMITTED -> submit(procedures, purchase);
-            case APPROVED -> approve(procedures, purchase);
+            case SUBMITTED -> submit(procedures, purchase, rate);
+            case APPROVED -> approve(procedures, purchase, rate);
             case RECEIVED -> {
-                approve(procedures, purchase);
+                approve(procedures, purchase, rate);
                 receive(procedures, purchase, number);
             }
             case CANCELLED -> {
-                submit(procedures, purchase);
+                submit(procedures, purchase, rate);
                 procedures.call("call app.purchase_order_cancel(?, ?)", purchase.id(), 2L);
             }
         }
         return number;
     }
 
-    private static void submit(Procedures procedures, Purchase purchase) throws SQLException {
+    private static void submit(Procedures procedures, Purchase purchase, ExchangeRate rate)
+            throws SQLException {
         procedures.call(
-                "call app.purchase_order_submit(?, null, null, null, ?)", purchase.id(), 1L);
+                "call app.purchase_order_submit(?, ?, ?, ?, ?)",
+                purchase.id(),
+                rate == null ? null : rate.rate(),
+                rate == null ? null : rate.table(),
+                rate == null ? null : rate.publishedOn(),
+                1L);
     }
 
-    private static void approve(Procedures procedures, Purchase purchase) throws SQLException {
-        submit(procedures, purchase);
+    private static void approve(Procedures procedures, Purchase purchase, ExchangeRate rate)
+            throws SQLException {
+        submit(procedures, purchase, rate);
         procedures.actAs(purchase.approver().id());
         procedures.call("call app.purchase_order_approve(?, ?)", purchase.id(), 2L);
     }
@@ -247,7 +272,13 @@ class PurchasesSeed implements SeedStep {
                         .findFirst()
                         .orElseThrow();
         return new Purchase(
-                CatalogSeed.id(900 + number), supplier, author, approver, status, List.of(lines));
+                CatalogSeed.id(900 + number),
+                supplier,
+                author,
+                approver,
+                status,
+                false,
+                List.of(lines));
     }
 
     private static Line line(String sku, int quantity, String unitCost, String net) {
