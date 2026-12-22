@@ -11,9 +11,11 @@ import type {
   ChangeCustomerPhoneRequest,
   ChangeCustomerRequest,
   ChunkCustomerResponse,
+  ConfirmVatNumberRequest,
   CreateCustomerRequest,
   CreatedResponse,
   CustomerResponse,
+  CustomerVatNumberResponse,
   ListCustomersParams,
   VersionRequest,
   VersionResponse
@@ -193,6 +195,29 @@ export const changeCustomerAddress = async (id: string,
 );}
 
 
+export const getConfirmCustomerVatNumberUrl = (id: string,) => {
+
+
+
+
+  return `/api/customers/${id}/confirm-vat-number`
+}
+
+/**
+ * Counts as a valid result, but only today. A number that VIES has refused today cannot be confirmed. A repeated request changes nothing. Requires `customers.manage`.
+ * @summary Confirm a customer's EU VAT number without VIES
+ */
+export const confirmCustomerVatNumber = async (id: string,
+    confirmVatNumberRequest: ConfirmVatNumberRequest, options?: Parameters<typeof request>[1]): Promise<CustomerVatNumberResponse> => {
+
+  return request<CustomerVatNumberResponse>(getConfirmCustomerVatNumberUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', confirmVatNumberRequest, options?.headers)
+  }
+);}
+
+
 export const getDeactivateCustomerUrl = (id: string,) => {
 
 
@@ -281,6 +306,30 @@ export const changeCustomerPhone = async (id: string,
   {
     ...options,
     ...jsonRequestOptions('PUT', changeCustomerPhoneRequest, options?.headers)
+  }
+);}
+
+
+export const getGetCustomerVatNumberUrl = (id: string,) => {
+
+
+
+
+  return `/api/customers/${id}/vat-number`
+}
+
+/**
+ * Only the result of today, because an older one is not enough for 0% VAT. Requires `customers.read`.
+ * @summary Get the check of a customer's EU VAT number
+ */
+export const getCustomerVatNumber = async (id: string, options?: Parameters<typeof request>[1]): Promise<CustomerVatNumberResponse> => {
+
+  return request<CustomerVatNumberResponse>(getGetCustomerVatNumberUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

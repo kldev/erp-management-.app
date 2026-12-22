@@ -77,6 +77,9 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"tax.exchange_rate_missing":
 		"There is no exchange rate for today yet, so nothing can be done in EUR. Try again in a quarter of an hour.",
 	"tax.unknown_category": "There is no such VAT category.",
+	"tax.vat_number_invalid":
+		"VIES says today that this VAT number is not valid, so it cannot be confirmed.",
+	"tax.vat_number_not_needed": "This customer has no VAT number of another EU country.",
 };
 
 const FAILURE = "Something went wrong. Try again in a moment.";

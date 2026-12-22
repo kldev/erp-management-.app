@@ -1058,6 +1058,56 @@
         "tags" : [ "customers" ]
       }
     },
+    "/api/customers/{id}/confirm-vat-number" : {
+      "post" : {
+        "description" : "Counts as a valid result, but only today. A number that VIES has refused today cannot be confirmed. A repeated request changes nothing. Requires `customers.manage`.",
+        "operationId" : "confirmCustomerVatNumber",
+        "parameters" : [ {
+          "description" : "Customer with the number",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmVatNumberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerVatNumberResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Confirm a customer's EU VAT number without VIES",
+        "tags" : [ "customers" ]
+      }
+    },
     "/api/customers/{id}/deactivate" : {
       "post" : {
         "description" : "It cannot be chosen in a new order or invoice. The open ones go on. Requires `customers.manage`.",
@@ -1255,6 +1305,46 @@
           }
         },
         "summary" : "Change the phone of a customer",
+        "tags" : [ "customers" ]
+      }
+    },
+    "/api/customers/{id}/vat-number" : {
+      "get" : {
+        "description" : "Only the result of today, because an older one is not enough for 0% VAT. Requires `customers.read`.",
+        "operationId" : "getCustomerVatNumber",
+        "parameters" : [ {
+          "description" : "Customer to read",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerVatNumberResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Get the check of a customer's EU VAT number",
         "tags" : [ "customers" ]
       }
     },
@@ -4169,6 +4259,21 @@
         },
         "required" : [ "hasMore", "items" ]
       },
+      "ConfirmVatNumberRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "description" : "How the number was checked, up to 200 characters"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "note", "version" ]
+      },
       "CountryCode" : {
         "type" : "string",
         "enum" : [ "AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", "AT", "AU", "AW", "AX", "AZ", "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BQ", "BR", "BS", "BT", "BV", "BW", "BY", "BZ", "CA", "CC", "CD", "CF", "CG", "CH", "CI", "CK", "CL", "CM", "CN", "CO", "CR", "CU", "CV", "CW", "CX", "CY", "CZ", "DE", "DJ", "DK", "DM", "DO", "DZ", "EC", "EE", "EG", "EH", "ER", "ES", "ET", "FI", "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF", "GG", "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GS", "GT", "GU", "GW", "GY", "HK", "HM", "HN", "HR", "HT", "HU", "ID", "IE", "IL", "IM", "IN", "IO", "IQ", "IR", "IS", "IT", "JE", "JM", "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KP", "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK", "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MF", "MG", "MH", "MK", "ML", "MM", "MN", "MO", "MP", "MQ", "MR", "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA", "NC", "NE", "NF", "NG", "NI", "NL", "NO", "NP", "NR", "NU", "NZ", "OM", "PA", "PE", "PF", "PG", "PH", "PK", "PL", "PM", "PN", "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RU", "RW", "SA", "SB", "SC", "SD", "SE", "SG", "SH", "SI", "SJ", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV", "SX", "SY", "SZ", "TC", "TD", "TF", "TG", "TH", "TJ", "TK", "TL", "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ", "UA", "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI", "VN", "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW" ]
@@ -4533,6 +4638,37 @@
           }
         },
         "required" : [ "active", "address", "email", "id", "kind", "name", "phone", "taxNumber", "version" ]
+      },
+      "CustomerVatNumberResponse" : {
+        "type" : "object",
+        "properties" : {
+          "checkedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "Null without a result"
+          },
+          "confirmedBy" : {
+            "type" : [ "string", "null" ],
+            "description" : "Person who confirmed the number without VIES, otherwise null"
+          },
+          "note" : {
+            "type" : [ "string", "null" ],
+            "description" : "How that person checked it, otherwise null"
+          },
+          "source" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/VatNumberSource"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Who gave the result, null without one"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/VatNumberStatus",
+            "description" : "What is known today. Only a company with a number of another EU country needs the check"
+          }
+        },
+        "required" : [ "checkedAt", "confirmedBy", "note", "source", "status" ]
       },
       "DocumentType" : {
         "type" : "string",
@@ -5684,7 +5820,7 @@
       },
       "RefusalCode" : {
         "type" : "string",
-        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "invoice.already_paid", "invoice.customer_inactive", "invoice.due_date_passed", "invoice.lines_from_order", "invoice.no_lines", "invoice.not_draft", "invoice.not_sent", "invoice.order_already_invoiced", "invoice.order_cancelled", "order.customer_inactive", "order.duplicate_product", "order.has_active_invoice", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "purchase_order.already_received", "purchase_order.author_cannot_approve", "purchase_order.duplicate_product", "purchase_order.key_already_used", "purchase_order.no_lines", "purchase_order.not_approved", "purchase_order.not_draft", "purchase_order.not_submitted", "purchase_order.product_inactive", "purchase_order.supplier_inactive", "stock.not_enough", "stock.reason_required", "supplier.tax_number_taken", "tax.country_not_supported", "tax.exchange_rate_missing", "tax.unknown_category" ]
+        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "invoice.already_paid", "invoice.customer_inactive", "invoice.due_date_passed", "invoice.lines_from_order", "invoice.no_lines", "invoice.not_draft", "invoice.not_sent", "invoice.order_already_invoiced", "invoice.order_cancelled", "order.customer_inactive", "order.duplicate_product", "order.has_active_invoice", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "purchase_order.already_received", "purchase_order.author_cannot_approve", "purchase_order.duplicate_product", "purchase_order.key_already_used", "purchase_order.no_lines", "purchase_order.not_approved", "purchase_order.not_draft", "purchase_order.not_submitted", "purchase_order.product_inactive", "purchase_order.supplier_inactive", "stock.not_enough", "stock.reason_required", "supplier.tax_number_taken", "tax.country_not_supported", "tax.exchange_rate_missing", "tax.unknown_category", "tax.vat_number_invalid", "tax.vat_number_not_needed" ]
       },
       "RenameCategoryRequest" : {
         "type" : "object",
@@ -5874,6 +6010,14 @@
       "VatCategory" : {
         "type" : "string",
         "enum" : [ "standard", "reduced", "super_reduced", "zero" ]
+      },
+      "VatNumberSource" : {
+        "type" : "string",
+        "enum" : [ "vies", "manual" ]
+      },
+      "VatNumberStatus" : {
+        "type" : "string",
+        "enum" : [ "valid", "invalid", "not_checked", "not_needed" ]
       },
       "VatSumResponse" : {
         "type" : "object",

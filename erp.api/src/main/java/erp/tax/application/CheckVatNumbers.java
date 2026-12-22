@@ -4,7 +4,7 @@ import erp.shared.application.Actor;
 import erp.shared.application.Today;
 import erp.shared.application.WriteSession;
 import erp.shared.domain.TaxNumber;
-import erp.shared.domain.VatNumberStatus;
+import erp.tax.VatNumberCheck;
 import erp.tax.VatNumbers;
 import java.time.Duration;
 import java.time.Instant;
@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Gatherers;
 import org.slf4j.Logger;
@@ -50,12 +51,13 @@ class CheckVatNumbers implements VatNumbers {
     }
 
     @Override
-    public VatNumberStatus statusOn(LocalDate day, TaxNumber number) {
-        var valid = saved.find(day, List.of(number)).get(number);
-        if (valid == null) {
-            return VatNumberStatus.NOT_CHECKED;
-        }
-        return valid ? VatNumberStatus.VALID : VatNumberStatus.INVALID;
+    public Optional<VatNumberCheck> find(LocalDate day, TaxNumber number) {
+        return Optional.ofNullable(saved.find(day, List.of(number)).get(number));
+    }
+
+    @Override
+    public void confirm(LocalDate day, TaxNumber number, String note) {
+        saved.confirm(day, number, note);
     }
 
     @Override

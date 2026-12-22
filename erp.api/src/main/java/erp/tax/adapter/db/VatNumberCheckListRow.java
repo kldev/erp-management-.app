@@ -4,6 +4,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.time.LocalDate;
 import org.hibernate.annotations.Immutable;
 
@@ -21,6 +22,9 @@ class VatNumberCheckListRow {
     @Id LocalDate checkedOn;
 
     boolean valid;
+    Instant checkedAt;
+    String confirmedByName;
+    String note;
 
     protected VatNumberCheckListRow() {}
 }

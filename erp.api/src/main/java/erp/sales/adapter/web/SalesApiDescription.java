@@ -58,6 +58,18 @@ class SalesApiDescription {
                 property(api, schema, "exchangeRate", nullableReference("ExchangeRateBody"));
             }
 
+            addCodes(
+                    api,
+                    "VatNumberStatus",
+                    List.of("valid", "invalid", "not_checked", "not_needed"));
+            addCodes(api, "VatNumberSource", List.of("vies", "manual"));
+            property(api, "CustomerVatNumberResponse", "status", reference("VatNumberStatus"));
+            property(
+                    api,
+                    "CustomerVatNumberResponse",
+                    "source",
+                    nullableReference("VatNumberSource"));
+
             property(api, "AddressBody", "country", reference("CountryCode"));
             property(api, "TaxNumberBody", "country", reference("CountryCode"));
             property(
