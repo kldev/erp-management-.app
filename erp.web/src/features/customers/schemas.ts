@@ -4,6 +4,7 @@ import {
 	type ChangeCustomerDetailsRequest,
 	type ChangeCustomerEmailRequest,
 	type ChangeCustomerPhoneRequest,
+	type ConfirmVatNumberRequest,
 	CountryCode,
 	type CreateCustomerRequest,
 	CustomerKind,
@@ -97,3 +98,10 @@ export const customerPhoneChangeSchema = customerPartsSchema.pick({
 	phone: true,
 	version: true,
 }) satisfies z.ZodType<ChangeCustomerPhoneRequest>;
+
+export const confirmationFormSchema = z.object({ note: required });
+
+export const vatNumberConfirmationSchema = z.object({
+	note: z.string(),
+	version: z.int(),
+}) satisfies z.ZodType<ConfirmVatNumberRequest>;

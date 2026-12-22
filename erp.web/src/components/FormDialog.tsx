@@ -31,12 +31,14 @@ type Props = {
 	/** The question about losing what has been typed. */
 	discardTitle: string;
 	onOpen: () => void;
+	/** What gets the focus after closing. Without it the button that opened the window. */
+	finalFocus?: () => HTMLElement | true | null;
 	/** The form. It starts empty each time, and closes the dialog after it has saved. */
 	children: (close: () => void) => ReactNode;
 };
 
 /** A window with a short form, which ends with DialogButtons. While it is saving, it cannot be closed. A click next to it does nothing, and typed text is never lost without a question. */
-export function FormDialog({ trigger, title, discardTitle, onOpen, children }: Props) {
+export function FormDialog({ trigger, title, discardTitle, onOpen, finalFocus, children }: Props) {
 	const [open, setOpen] = useState(false);
 	const [asking, setAsking] = useState(false);
 	const saving = useRef(false);
@@ -69,6 +71,7 @@ export function FormDialog({ trigger, title, discardTitle, onOpen, children }: P
 					initialFocus={(how) =>
 						how === "touch" ? popup.current : popup.current?.querySelector("input")
 					}
+					finalFocus={finalFocus}
 					className="fixed top-1/2 left-1/2 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-160 -translate-1/2 flex-col rounded-xl bg-card shadow-dialog outline-none"
 					onChange={markTyped}
 				>
