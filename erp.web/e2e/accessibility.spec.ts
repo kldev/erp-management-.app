@@ -4,6 +4,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { addAccount, addNewcomer, addPerson, rename } from "./accounts";
 import { addCategory, addProduct, adjustStock, changeProduct, renameCategory } from "./catalog";
 import { addCustomer, changeCustomer } from "./customers";
+import { addInvoice, OVERDUE } from "./invoices";
 import { addOrder, moveOrder } from "./orders";
 import { openUserMenu, SignInScreen } from "./SignInScreen";
 import { ADMIN } from "./settings";
@@ -162,6 +163,29 @@ for (const [device, width] of [
 				await page.setViewportSize({ width: middle, height: 760 });
 				await check(page, `orders at ${middle}`);
 			}
+		});
+
+		test("the invoices are accessible", async ({ page }) => {
+			const name = `Biuro ${randomUUID()} ${"long-".repeat(25)}`;
+			const customer = await addCustomer({ name });
+			const unitPrice = { amount: "99999.99", currency: "PLN" } as const;
+			const lines = [{ name: "Assembly", vatCategory: "zero", quantity: 1000, unitPrice } as const];
+			await addInvoice({ customer, lines });
+			for (const status of ["sent", "paid", "cancelled"] as const) {
+				await addInvoice({ customer, status });
+			}
+			await page.goto(`/invoices?customerId=${customer.id}`);
+			await new SignInScreen(page).signIn(ADMIN);
+			await expect(page.getByText("99,999,990.00").filter({ visible: true })).toBeVisible();
+			await check(page, "invoices");
+			for (const middle of width > 768 ? [768, 1024, 1280] : []) {
+				await page.setViewportSize({ width: middle, height: 760 });
+				await check(page, `invoices at ${middle}`);
+			}
+
+			await page.goto("/invoices?status=overdue");
+			await expect(page.getByText(OVERDUE.number).filter({ visible: true })).toBeVisible();
+			await check(page, "overdue invoices");
 		});
 
 		test("a choice with a search is accessible", async ({ page }) => {

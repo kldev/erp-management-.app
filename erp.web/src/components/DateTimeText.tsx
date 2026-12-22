@@ -10,7 +10,7 @@ const WARSAW = new Intl.DateTimeFormat("en-GB", {
 });
 
 /** Written here, because browsers do not agree on them, e.g. "Sep" and "Sept". */
-const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+export const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
 /** A moment as people read it, e.g. 21 Dec 2026, 15:04. */
 export function DateTimeText({ value }: { value: string }) {

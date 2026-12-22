@@ -8,7 +8,7 @@ import { Paging } from "#/components/Paging";
 import { SearchField } from "#/components/SearchField";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
-import { customerQuery } from "#/features/customers/customerQueries";
+import { CustomerFilter } from "#/features/customers/CustomerFilter";
 import { OrderRows } from "#/features/orders/OrderRows";
 import { ordersQuery } from "#/features/orders/orderQueries";
 import { type OrderFilters, SEARCH_LENGTH } from "#/features/orders/schemas";
@@ -56,6 +56,7 @@ export function OrdersPage({ filters, onFilter }: Props) {
 			</search>
 			{filters.customerId && (
 				<CustomerFilter
+					what="orders"
 					id={filters.customerId}
 					onClear={() => onFilter({ customerId: undefined })}
 				/>
@@ -94,21 +95,5 @@ export function OrdersPage({ filters, onFilter }: Props) {
 				</DataState>
 			</div>
 		</Page>
-	);
-}
-
-/** Comes from the page of a customer, so there is no field to choose it here. */
-function CustomerFilter({ id, onClear }: { id: string; onClear: () => void }) {
-	// The filter works also when the name cannot be read.
-	const { data: customer } = useQuery(customerQuery(id));
-	return (
-		<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-			<p className="min-w-0 wrap-anywhere">
-				Only orders of <strong>{customer?.name ?? "one customer"}</strong>
-			</p>
-			<Button variant="outline" onClick={onClear}>
-				Show all customers
-			</Button>
-		</div>
 	);
 }
