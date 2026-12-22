@@ -5,10 +5,35 @@
  * OpenAPI spec version: 1
  */
 import type {
+  ReceivablesResponse,
   StockValueResponse
 } from '../../models';
 
 import { request } from '../../../client.ts';
+
+export const getShowReceivablesUrl = () => {
+
+
+
+
+  return `/api/reports/receivables`
+}
+
+/**
+ * Gross amounts of sent invoices in PLN. An invoice in EUR counts at its own exchange rate. Requires `reports.read`.
+ * @summary Show unpaid invoices by the time since the due date
+ */
+export const showReceivables = async ( options?: Parameters<typeof request>[1]): Promise<ReceivablesResponse> => {
+
+  return request<ReceivablesResponse>(getShowReceivablesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
 
 export const getShowStockValueUrl = () => {
 
