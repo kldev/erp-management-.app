@@ -2,6 +2,7 @@ package erp;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import erp.testing.DatabaseSupport;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
