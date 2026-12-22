@@ -11,6 +11,8 @@ public final class OrderErrors {
             Refusal.of("order.product_inactive", RefusalKind.CONFLICT);
     public static final Refusal NOT_PENDING = Refusal.of("order.not_pending", RefusalKind.CONFLICT);
     public static final Refusal NOT_SHIPPED = Refusal.of("order.not_shipped", RefusalKind.CONFLICT);
+    public static final Refusal HAS_ACTIVE_INVOICE =
+            Refusal.of("order.has_active_invoice", RefusalKind.CONFLICT);
     public static final Refusal KEY_ALREADY_USED =
             Refusal.of("order.key_already_used", RefusalKind.CONFLICT);
 

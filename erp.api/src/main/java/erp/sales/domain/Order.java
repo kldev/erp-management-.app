@@ -6,7 +6,10 @@ import erp.shared.domain.Versioned;
 import java.util.List;
 import java.util.UUID;
 
-/** A saved order. Only its status changes, a mistake is fixed by cancelling it. */
+/**
+ * A saved order. Only its status changes, a mistake is fixed by cancelling it. It is invoiced when
+ * it has an invoice that is not cancelled, also a draft.
+ */
 public record Order(
         UUID id,
         String number,
@@ -14,6 +17,7 @@ public record Order(
         OrderStatus status,
         Delivery delivery,
         List<OrderLine> lines,
+        boolean invoiced,
         long version)
         implements Versioned {
 
@@ -29,7 +33,11 @@ public record Order(
         return move(OrderStatus.SHIPPED, OrderStatus.DELIVERED, OrderErrors.NOT_SHIPPED);
     }
 
+    /** The invoice has to go first, so nobody is asked to pay for a cancelled order. */
     public Result<Order> cancel() {
+        if (status == OrderStatus.PENDING && invoiced) {
+            return Result.refused(OrderErrors.HAS_ACTIVE_INVOICE);
+        }
         return move(OrderStatus.PENDING, OrderStatus.CANCELLED, OrderErrors.NOT_PENDING);
     }
 
@@ -55,7 +63,8 @@ public record Order(
             return Result.ok(this);
         }
         return status == from
-                ? Result.ok(new Order(id, number, customerId, to, delivery, lines, version))
+                ? Result.ok(
+                        new Order(id, number, customerId, to, delivery, lines, invoiced, version))
                 : Result.refused(otherwise);
     }
 }

@@ -1822,6 +1822,14 @@
             "format" : "uuid"
           }
         }, {
+          "description" : "True for orders with an active invoice. False for those that still need one, so without the cancelled ones",
+          "in" : "query",
+          "name" : "invoiced",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
           "description" : "Page, counted from 0",
           "in" : "query",
           "name" : "page",
@@ -2002,7 +2010,7 @@
     },
     "/api/orders/{id}/cancel" : {
       "post" : {
-        "description" : "Only a pending one. All its goods go back to the stock. Requires `orders.manage`.",
+        "description" : "Only a pending one without an active invoice. All its goods go back to the stock. Requires `orders.manage`.",
         "operationId" : "cancelOrder",
         "parameters" : [ {
           "description" : "Order to change",
@@ -3714,6 +3722,26 @@
         "type" : "string",
         "enum" : [ "receipt", "issue", "return", "adjustment" ]
       },
+      "OrderInvoiceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the invoice"
+          },
+          "number" : {
+            "type" : [ "string", "null" ],
+            "description" : "Null for a draft",
+            "example" : "INV-2026-00001"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/InvoiceStatus",
+            "description" : "Where the invoice is on its way"
+          }
+        },
+        "required" : [ "id", "number", "status" ]
+      },
       "OrderLineRequest" : {
         "type" : "object",
         "properties" : {
@@ -3818,6 +3846,14 @@
             "format" : "uuid",
             "description" : "Identifier"
           },
+          "invoice" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OrderInvoiceResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Invoice that is not cancelled, also a draft. With one the order cannot be cancelled"
+          },
           "lines" : {
             "type" : "array",
             "description" : "Lines in the order in which they were given",
@@ -3853,7 +3889,7 @@
             "description" : "Send it back with a change"
           }
         },
-        "required" : [ "cancelledAt", "createdAt", "createdByName", "customerId", "customerName", "deliveredAt", "deliveryAddress", "id", "lines", "netTotal", "number", "pickup", "shippedAt", "status", "version" ]
+        "required" : [ "cancelledAt", "createdAt", "createdByName", "customerId", "customerName", "deliveredAt", "deliveryAddress", "id", "invoice", "lines", "netTotal", "number", "pickup", "shippedAt", "status", "version" ]
       },
       "OrderStatus" : {
         "type" : "string",
@@ -4136,7 +4172,7 @@
       },
       "RefusalCode" : {
         "type" : "string",
-        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "invoice.already_paid", "invoice.customer_inactive", "invoice.due_date_passed", "invoice.lines_from_order", "invoice.no_lines", "invoice.not_draft", "invoice.not_sent", "invoice.order_already_invoiced", "invoice.order_cancelled", "order.customer_inactive", "order.duplicate_product", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "stock.not_enough", "stock.reason_required", "tax.country_not_supported", "tax.unknown_category" ]
+        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "invoice.already_paid", "invoice.customer_inactive", "invoice.due_date_passed", "invoice.lines_from_order", "invoice.no_lines", "invoice.not_draft", "invoice.not_sent", "invoice.order_already_invoiced", "invoice.order_cancelled", "order.customer_inactive", "order.duplicate_product", "order.has_active_invoice", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "stock.not_enough", "stock.reason_required", "tax.country_not_supported", "tax.unknown_category" ]
       },
       "RenameCategoryRequest" : {
         "type" : "object",

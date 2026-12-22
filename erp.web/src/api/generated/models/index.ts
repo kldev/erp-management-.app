@@ -60,6 +60,7 @@ export * from './meResponse.ts';
 export * from './moneyBody.ts';
 export * from './movementDocumentResponse.ts';
 export * from './movementType.ts';
+export * from './orderInvoiceResponse.ts';
 export * from './orderLineRequest.ts';
 export * from './orderLineResponse.ts';
 export * from './orderResponse.ts';

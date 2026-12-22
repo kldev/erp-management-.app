@@ -12,6 +12,8 @@ export type ListOrdersParams = {
   status?: string;
   /** Only orders of this customer */
   customerId?: string;
+  /** True for orders with an active invoice. False for those that still need one, so without the cancelled ones */
+  invoiced?: boolean;
   /**
    * Page, counted from 0
    * @minimum 0

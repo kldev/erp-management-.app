@@ -75,7 +75,13 @@ class DbOrders implements Orders {
                                 row.createdByName,
                                 row.shippedAt,
                                 row.deliveredAt,
-                                row.cancelledAt));
+                                row.cancelledAt,
+                                row.invoiceId == null
+                                        ? null
+                                        : new OrderInvoice(
+                                                row.invoiceId,
+                                                row.invoiceNumber,
+                                                row.invoiceStatus)));
     }
 
     @Override
@@ -175,6 +181,7 @@ class DbOrders implements Orders {
                 lines.findByOrderIdOrderByPosition(row.id).stream()
                         .map(line -> toDomain(line, currency))
                         .toList(),
+                row.invoiceId != null,
                 row.version);
     }
 

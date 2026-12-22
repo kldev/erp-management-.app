@@ -49,6 +49,7 @@ export const RefusalCode = {
   invoiceorder_cancelled: 'invoice.order_cancelled',
   ordercustomer_inactive: 'order.customer_inactive',
   orderduplicate_product: 'order.duplicate_product',
+  orderhas_active_invoice: 'order.has_active_invoice',
   orderinvalid_discount: 'order.invalid_discount',
   orderkey_already_used: 'order.key_already_used',
   orderno_lines: 'order.no_lines',

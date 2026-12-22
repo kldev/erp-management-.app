@@ -78,6 +78,19 @@ class OrderReadController {
         }
     }
 
+    record OrderInvoiceResponse(
+            @Schema(description = "Identifier of the invoice") UUID id,
+            @Schema(description = "Null for a draft", example = "INV-2026-00001", nullable = true)
+                    String number,
+            @Schema(description = "Where the invoice is on its way") String status) {
+
+        static OrderInvoiceResponse of(Orders.OrderInvoice invoice) {
+            return invoice == null
+                    ? null
+                    : new OrderInvoiceResponse(invoice.id(), invoice.number(), invoice.status());
+        }
+    }
+
     record OrderResponse(
             @Schema(description = "Identifier") UUID id,
             @Schema(description = "Number for people", example = "SO-2026-00001") String number,
@@ -98,6 +111,10 @@ class OrderReadController {
                     Instant deliveredAt,
             @Schema(description = "Null when it was not cancelled", nullable = true)
                     Instant cancelledAt,
+            @Schema(
+                            description =
+                                    "Invoice that is not cancelled, also a draft. With one the order cannot be cancelled")
+                    OrderInvoiceResponse invoice,
             @Schema(description = "Send it back with a change") long version) {
 
         static OrderResponse of(Orders.Shown shown) {
@@ -117,6 +134,7 @@ class OrderReadController {
                     shown.shippedAt(),
                     shown.deliveredAt(),
                     shown.cancelledAt(),
+                    OrderInvoiceResponse.of(shown.invoice()),
                     order.version());
         }
     }
@@ -141,6 +159,11 @@ class OrderReadController {
                     String status,
             @Parameter(description = "Only orders of this customer") @RequestParam(required = false)
                     UUID customerId,
+            @Parameter(
+                            description =
+                                    "True for orders with an active invoice. False for those that still need one, so without the cancelled ones")
+                    @RequestParam(required = false)
+                    Boolean invoiced,
             @Parameter(description = "Page, counted from 0")
                     @RequestParam(defaultValue = "0")
                     @Min(0)
@@ -152,7 +175,7 @@ class OrderReadController {
                     @Max(100)
                     int size) {
         return Problems.respond(
-                filter(search, status, customerId),
+                filter(search, status, customerId, invoiced),
                 filter ->
                         ResponseEntity.ok(
                                 orders.list(filter, page, size).map(OrderSummaryResponse::of)));
@@ -170,14 +193,15 @@ class OrderReadController {
         return Problems.respond(found, order -> ResponseEntity.ok(OrderResponse.of(order)));
     }
 
-    private static Result<Orders.Filter> filter(String search, String status, UUID customerId) {
+    private static Result<Orders.Filter> filter(
+            String search, String status, UUID customerId, Boolean invoiced) {
         var checks = new Checks();
         var text = isBlank(search) ? null : checks.text("search", search, 200);
         var checkedStatus =
                 isBlank(status) ? null : OrderStatus.check(checks, "status", status).orElse(null);
         return checks.failed()
                 ? checks.refused()
-                : Result.ok(new Orders.Filter(text, checkedStatus, customerId));
+                : Result.ok(new Orders.Filter(text, checkedStatus, customerId, invoiced));
     }
 
     private static boolean isBlank(String text) {

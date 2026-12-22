@@ -6,6 +6,7 @@
  */
 import type { AddressBody } from './addressBody.ts';
 import type { MoneyBody } from './moneyBody.ts';
+import type { OrderInvoiceResponse } from './orderInvoiceResponse.ts';
 import type { OrderLineResponse } from './orderLineResponse.ts';
 import type { OrderStatus } from './orderStatus.ts';
 
@@ -32,6 +33,8 @@ export interface OrderResponse {
   deliveryAddress: AddressBody;
   /** Identifier */
   id: string;
+  /** Invoice that is not cancelled, also a draft. With one the order cannot be cancelled */
+  invoice: OrderInvoiceResponse | null;
   /** Lines in the order in which they were given */
   lines: OrderLineResponse[];
   /** Sum of the lines */

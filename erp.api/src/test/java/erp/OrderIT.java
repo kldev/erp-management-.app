@@ -291,7 +291,8 @@ class OrderIT extends OrdersSupport {
                         "unitPrice":{"amount":"129.99","currency":"PLN"},"discount":"10.00",\
                         "net":{"amount":"3509.73","currency":"PLN"}}],\
                         "netTotal":{"amount":"3509.73","currency":"PLN"},"createdByName":"piotr",\
-                        "shippedAt":null,"deliveredAt":null,"cancelledAt":null,"version":1}\
+                        "shippedAt":null,"deliveredAt":null,"cancelledAt":null,"invoice":null,\
+                        "version":1}\
                         """
                                 .formatted(
                                         created.get("id").asString(),

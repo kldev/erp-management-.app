@@ -46,6 +46,9 @@ class SalesApiDescription {
                     Arrays.stream(OrderStatus.values()).map(OrderStatus::code).toList());
             property(api, "OrderSummaryResponse", "status", reference("OrderStatus"));
             property(api, "OrderResponse", "status", reference("OrderStatus"));
+            property(api, "OrderResponse", "invoice", nullableReference("OrderInvoiceResponse"));
+            // The list of codes is described by invoicing.
+            property(api, "OrderInvoiceResponse", "status", reference("InvoiceStatus"));
             property(api, "OrderLineResponse", "vatCategory", reference("VatCategory"));
 
             property(api, "AddressBody", "country", reference("CountryCode"));
