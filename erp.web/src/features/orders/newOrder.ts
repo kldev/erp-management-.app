@@ -7,6 +7,7 @@ import {
 	type ProductResponse,
 } from "#/api/generated/models";
 import { toAmount } from "#/components/MoneyField";
+import { errorsByField, requiredText, typedQuantity } from "#/components/typed";
 import { refusalText } from "#/texts/refusals";
 
 export type DeliveryChoice = "customer" | "other" | "pickup";
@@ -27,22 +28,11 @@ export type NewOrder = {
 
 export const MAX_LINES = 100;
 export const TOO_MANY_LINES = `An order has at most ${MAX_LINES} products.`;
-const MAX_QUANTITY = 1_000_000;
-
-const required = z.string().trim().min(1, refusalText("general.required"));
 
 /** The numbers are checked here too, because only complete lines can be counted by the API. */
 const lineSchema = z.object({
 	productId: z.string(),
-	quantity: required
-		.regex(/^-?\d+$/, { error: refusalText("general.invalid_format"), abort: true })
-		.transform(Number)
-		.pipe(
-			z
-				.number()
-				.min(1, refusalText("general.out_of_range"))
-				.max(MAX_QUANTITY, refusalText("general.out_of_range")),
-		),
+	quantity: typedQuantity,
 	discount: z
 		.string()
 		.transform(toAmount)
@@ -55,13 +45,13 @@ const lineSchema = z.object({
 
 const orderSchema = z
 	.object({
-		customerId: required,
+		customerId: requiredText,
 		delivery: z.enum(["customer", "other", "pickup"], "Choose where the goods go."),
 		deliveryAddress: z
 			.object({
-				street: required,
-				postalCode: required,
-				city: required,
+				street: requiredText,
+				postalCode: requiredText,
+				city: requiredText,
 				country: z.enum(CountryCode),
 			})
 			.nullable(),
@@ -101,14 +91,7 @@ export function checkNewOrder(values: NewOrder): Checked {
 		deliveryAddress: delivery ? deliveryAddress[delivery] : null,
 		lines: lines.map(toRequest),
 	});
-	if (checked.success) {
-		return { order: checked.data };
-	}
-	const errors: Record<string, string> = {};
-	for (const { path, message } of checked.error.issues) {
-		errors[z.core.toDotPath(path)] ??= message;
-	}
-	return { errors };
+	return checked.success ? { order: checked.data } : { errors: errorsByField(checked.error) };
 }
 
 /** Lines that the API can count. The others wait until they are corrected. */

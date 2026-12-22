@@ -188,6 +188,26 @@ for (const [device, width] of [
 			await check(page, "overdue invoices");
 		});
 
+		test("the page of a new invoice is accessible", async ({ page }) => {
+			const customer = await addCustomer({ name: `Biuro ${"long-".repeat(30)}` });
+			await page.goto(`/invoices/new?customerId=${customer.id}`);
+			await new SignInScreen(page).signIn(ADMIN);
+			await page.getByRole("textbox", { name: "Name of line 1" }).fill("long-".repeat(40));
+			await page.getByRole("textbox", { name: /^Quantity/ }).fill("1000000");
+			await page.getByRole("textbox", { name: /^Net unit price/ }).fill("9999999.99");
+			await expect(page.getByText("9,999,999,990,000.00").first()).toBeVisible();
+			await check(page, "new invoice");
+			for (const middle of width > 768 ? [768, 1024, 1280, width] : []) {
+				await page.setViewportSize({ width: middle, height: 760 });
+				await check(page, `new invoice at ${middle}`);
+			}
+			await page.getByRole("button", { name: "Add line" }).click();
+			await page.getByRole("textbox", { name: "Due date" }).fill("");
+			await page.getByRole("button", { name: "Create draft" }).click();
+			await expect(page.getByText("This field is required.")).toHaveCount(3);
+			await check(page, "wrong invoice");
+		});
+
 		test("the invoice page is accessible", async ({ page }) => {
 			const customer = await addCustomer({ name: `Biuro ${"long-".repeat(30)}` });
 			const unitPrice = { amount: "99999.99", currency: "PLN" } as const;

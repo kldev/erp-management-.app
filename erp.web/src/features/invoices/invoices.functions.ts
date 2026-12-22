@@ -1,22 +1,28 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
 	cancelInvoice,
+	changeInvoice,
 	changeInvoiceDueDate,
+	createInvoice,
 	createOrderInvoice,
 	deleteInvoice,
 	getInvoice,
 	listInvoices,
 	payInvoice,
+	previewInvoice,
 	sendInvoice,
 } from "#/api/generated/endpoints/invoices/invoices";
 import { pageParams } from "#/api/page";
 import {
+	changeInvoiceSchema,
+	createInvoiceSchema,
 	createOrderInvoiceSchema,
 	dueDateChangeSchema,
 	invoiceDeleteSchema,
 	invoiceFiltersSchema,
 	invoiceIdSchema,
 	invoiceMoveSchema,
+	invoicePreviewSchema,
 } from "#/features/invoices/schemas";
 
 export const listInvoicesFn = createServerFn({ method: "GET" })
@@ -44,6 +50,19 @@ export const moveInvoiceFn = createServerFn({ method: "POST" })
 		await (move === "pay" ? payInvoice : cancelInvoice)(id, { version });
 		return { sent: null };
 	});
+
+/** Saves nothing. It is a POST only because the lines would not fit in an address. */
+export const previewInvoiceFn = createServerFn({ method: "POST" })
+	.validator(invoicePreviewSchema)
+	.handler(({ data }) => previewInvoice(data));
+
+export const createInvoiceFn = createServerFn({ method: "POST" })
+	.validator(createInvoiceSchema)
+	.handler(({ data }) => createInvoice(data));
+
+export const changeInvoiceFn = createServerFn({ method: "POST" })
+	.validator(changeInvoiceSchema)
+	.handler(({ data: { id, ...change } }) => changeInvoice(id, change));
 
 export const createOrderInvoiceFn = createServerFn({ method: "POST" })
 	.validator(createOrderInvoiceSchema)
