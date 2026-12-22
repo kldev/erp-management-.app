@@ -60,6 +60,7 @@ export const RefusalCode = {
   productsku_taken: 'product.sku_taken',
   stocknot_enough: 'stock.not_enough',
   stockreason_required: 'stock.reason_required',
+  suppliertax_number_taken: 'supplier.tax_number_taken',
   taxcountry_not_supported: 'tax.country_not_supported',
   taxunknown_category: 'tax.unknown_category',
 } as const;

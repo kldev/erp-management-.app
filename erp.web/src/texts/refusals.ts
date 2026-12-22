@@ -60,6 +60,7 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"product.sku_taken": "Another product already has this SKU.",
 	"stock.not_enough": "There are not that many pieces in stock.",
 	"stock.reason_required": "Write why the stock is different.",
+	"supplier.tax_number_taken": "Another supplier already has this tax number.",
 	"tax.country_not_supported": "We do not deliver to this country yet.",
 	"tax.unknown_category": "There is no such VAT category.",
 };

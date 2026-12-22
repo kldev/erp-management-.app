@@ -2585,6 +2585,455 @@
         "summary" : "List movements of a product",
         "tags" : [ "inventory" ]
       }
+    },
+    "/api/suppliers" : {
+      "get" : {
+        "description" : "A page sorted by name and the information whether there is another one, without the total. Requires `suppliers.manage`.",
+        "operationId" : "listSuppliers",
+        "parameters" : [ {
+          "description" : "Part of the name, e-mail or tax number",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only active or only inactive suppliers",
+          "in" : "query",
+          "name" : "active",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Page, counted from 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 10000,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "Suppliers on a page",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChunkSupplierResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "List suppliers",
+        "tags" : [ "suppliers" ]
+      },
+      "post" : {
+        "description" : "Requires `suppliers.manage`.",
+        "operationId" : "createSupplier",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateSupplierRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Create a supplier",
+        "tags" : [ "suppliers" ]
+      }
+    },
+    "/api/suppliers/{id}" : {
+      "get" : {
+        "description" : "Requires `suppliers.manage`.",
+        "operationId" : "getSupplier",
+        "parameters" : [ {
+          "description" : "Supplier to read",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplierResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Get a supplier",
+        "tags" : [ "suppliers" ]
+      }
+    },
+    "/api/suppliers/{id}/activate" : {
+      "post" : {
+        "description" : "Requires `suppliers.manage`.",
+        "operationId" : "activateSupplier",
+        "parameters" : [ {
+          "description" : "Supplier to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Activate a supplier",
+        "tags" : [ "suppliers" ]
+      }
+    },
+    "/api/suppliers/{id}/address" : {
+      "put" : {
+        "description" : "Requires `suppliers.manage`.",
+        "operationId" : "changeSupplierAddress",
+        "parameters" : [ {
+          "description" : "Supplier to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeSupplierAddressRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Change the address of a supplier",
+        "tags" : [ "suppliers" ]
+      }
+    },
+    "/api/suppliers/{id}/deactivate" : {
+      "post" : {
+        "description" : "It cannot be chosen in a new purchase. The submitted ones go on. Requires `suppliers.manage`.",
+        "operationId" : "deactivateSupplier",
+        "parameters" : [ {
+          "description" : "Supplier to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Deactivate a supplier",
+        "tags" : [ "suppliers" ]
+      }
+    },
+    "/api/suppliers/{id}/details" : {
+      "put" : {
+        "description" : "Requires `suppliers.manage`.",
+        "operationId" : "changeSupplierDetails",
+        "parameters" : [ {
+          "description" : "Supplier to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeSupplierDetailsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Change the name and the tax number of a supplier",
+        "tags" : [ "suppliers" ]
+      }
+    },
+    "/api/suppliers/{id}/email" : {
+      "put" : {
+        "description" : "An empty text removes it. Requires `suppliers.manage`.",
+        "operationId" : "changeSupplierEmail",
+        "parameters" : [ {
+          "description" : "Supplier to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeSupplierEmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Change the e-mail of a supplier",
+        "tags" : [ "suppliers" ]
+      }
+    },
+    "/api/suppliers/{id}/phone" : {
+      "put" : {
+        "description" : "An empty text removes it. Requires `suppliers.manage`.",
+        "operationId" : "changeSupplierPhone",
+        "parameters" : [ {
+          "description" : "Supplier to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeSupplierPhoneRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Change the phone of a supplier",
+        "tags" : [ "suppliers" ]
+      }
     }
   },
   "components" : {
@@ -2990,6 +3439,73 @@
         },
         "required" : [ "categoryId", "cost", "description", "lowStockThreshold", "name", "price", "sku", "vatCategory", "version" ]
       },
+      "ChangeSupplierAddressRequest" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "$ref" : "#/components/schemas/AddressBody",
+            "description" : "Address of the company"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "address", "version" ]
+      },
+      "ChangeSupplierDetailsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "Name of the company",
+            "maxLength" : 200
+          },
+          "taxNumber" : {
+            "$ref" : "#/components/schemas/TaxNumberBody",
+            "description" : "Its format depends on the country"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "name", "taxNumber", "version" ]
+      },
+      "ChangeSupplierEmailRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "description" : "May be empty",
+            "maxLength" : 254
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "email", "version" ]
+      },
+      "ChangeSupplierPhoneRequest" : {
+        "type" : "object",
+        "properties" : {
+          "phone" : {
+            "type" : "string",
+            "description" : "Digits, spaces and + - ( ), may be empty",
+            "maxLength" : 30
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "phone", "version" ]
+      },
       "ChunkAccountResponse" : {
         "type" : "object",
         "properties" : {
@@ -3087,6 +3603,23 @@
             "description" : "Objects on this page",
             "items" : {
               "$ref" : "#/components/schemas/StockMovementResponse"
+            }
+          }
+        },
+        "required" : [ "hasMore", "items" ]
+      },
+      "ChunkSupplierResponse" : {
+        "type" : "object",
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean",
+            "description" : "There is a next page"
+          },
+          "items" : {
+            "type" : "array",
+            "description" : "Objects on this page",
+            "items" : {
+              "$ref" : "#/components/schemas/SupplierResponse"
             }
           }
         },
@@ -3284,6 +3817,35 @@
           }
         },
         "required" : [ "categoryId", "cost", "description", "lowStockThreshold", "name", "price", "sku", "vatCategory" ]
+      },
+      "CreateSupplierRequest" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "$ref" : "#/components/schemas/AddressBody",
+            "description" : "Address of the company"
+          },
+          "email" : {
+            "type" : "string",
+            "description" : "May be empty",
+            "maxLength" : 254
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name of the company",
+            "maxLength" : 200
+          },
+          "phone" : {
+            "type" : "string",
+            "description" : "Digits, spaces and + - ( ), may be empty",
+            "maxLength" : 30
+          },
+          "taxNumber" : {
+            "$ref" : "#/components/schemas/TaxNumberBody",
+            "description" : "Its format depends on the country"
+          }
+        },
+        "required" : [ "address", "email", "name", "phone", "taxNumber" ]
       },
       "CreatedOrderResponse" : {
         "type" : "object",
@@ -4172,7 +4734,7 @@
       },
       "RefusalCode" : {
         "type" : "string",
-        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "invoice.already_paid", "invoice.customer_inactive", "invoice.due_date_passed", "invoice.lines_from_order", "invoice.no_lines", "invoice.not_draft", "invoice.not_sent", "invoice.order_already_invoiced", "invoice.order_cancelled", "order.customer_inactive", "order.duplicate_product", "order.has_active_invoice", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "stock.not_enough", "stock.reason_required", "tax.country_not_supported", "tax.unknown_category" ]
+        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "invoice.already_paid", "invoice.customer_inactive", "invoice.due_date_passed", "invoice.lines_from_order", "invoice.no_lines", "invoice.not_draft", "invoice.not_sent", "invoice.order_already_invoiced", "invoice.order_cancelled", "order.customer_inactive", "order.duplicate_product", "order.has_active_invoice", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "stock.not_enough", "stock.reason_required", "supplier.tax_number_taken", "tax.country_not_supported", "tax.unknown_category" ]
       },
       "RenameCategoryRequest" : {
         "type" : "object",
@@ -4284,6 +4846,46 @@
           }
         },
         "required" : [ "change", "createdAt", "createdByName", "document", "id", "quantityAfter", "reason", "type" ]
+      },
+      "SupplierResponse" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean",
+            "description" : "Only an active supplier can be chosen in a new purchase"
+          },
+          "address" : {
+            "$ref" : "#/components/schemas/AddressBody",
+            "description" : "Address of the company"
+          },
+          "email" : {
+            "type" : "string",
+            "description" : "May be empty"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name of the company"
+          },
+          "phone" : {
+            "type" : "string",
+            "description" : "May be empty"
+          },
+          "taxNumber" : {
+            "$ref" : "#/components/schemas/TaxNumberBody",
+            "description" : "Saved without separators and the prefix"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Send it back with a change"
+          }
+        },
+        "required" : [ "active", "address", "email", "id", "name", "phone", "taxNumber", "version" ]
       },
       "TaxBasis" : {
         "type" : "string",
