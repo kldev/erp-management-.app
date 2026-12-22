@@ -10,11 +10,12 @@ import { meQuery } from "#/features/auth/authQueries";
  */
 export async function loadPage(
 	queryClient: QueryClient,
-	permission: Permission,
+	/** Without it every signed-in person may open the page. */
+	permission: Permission | undefined,
 	load: () => Promise<unknown>,
 ) {
 	const { permissions } = await queryClient.query(meQuery);
-	if (!permissions.includes(permission)) {
+	if (permission && !permissions.includes(permission)) {
 		return;
 	}
 	// The page asks again and shows the error itself. Only the status of the answer is decided here.

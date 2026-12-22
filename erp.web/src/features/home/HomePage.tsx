@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Page } from "#/components/Page";
 import { useMe } from "#/features/auth/authQueries";
+import { Dashboard } from "#/features/home/Dashboard";
 import { useMenu } from "#/features/shell/useMenu";
 import { roleNames } from "#/texts/roles";
 
@@ -11,7 +12,8 @@ export function HomePage() {
 		<Page title={me.name}>
 			<p className="text-muted-foreground">{roleNames(me.roles)}</p>
 			{groups.length === 0 && <p>There are no screens for your roles yet.</p>}
-			<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+			<Dashboard />
+			<div className="grid gap-6 pt-2 sm:grid-cols-2 lg:grid-cols-4">
 				{groups.map(({ name, pages }) => (
 					<section key={name}>
 						<h2 className="border-b border-line pb-1.5 text-base">{name}</h2>

@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { Period } from "#/features/reports/period";
 import {
+	showDashboardFn,
 	showReceivablesFn,
 	showSalesFn,
 	showStockValueFn,
@@ -30,5 +31,11 @@ export const stockValueQuery = queryOptions({
 export const receivablesQuery = queryOptions({
 	queryKey: [...REPORTS_KEY, "receivables"],
 	queryFn: () => showReceivablesFn(),
+	staleTime,
+});
+
+export const dashboardQuery = queryOptions({
+	queryKey: [...REPORTS_KEY, "dashboard"],
+	queryFn: () => showDashboardFn(),
 	staleTime,
 });
