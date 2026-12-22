@@ -104,6 +104,27 @@ services:
       retries: 60
     restart: unless-stopped
 
+  # Stands in for services of other companies. Everything it says is made up.
+  fakes:
+    image: eclipse-temurin:25-jdk
+    profiles: [dev]
+    working_dir: /erp/fakes
+    command: ["sh", "mvnw", "--batch-mode", "-q", "spring-boot:run"]
+    environment:
+      FAKES_ADDRESS: 0.0.0.0
+    ports:
+      - "127.0.0.1:8090:8090"
+    volumes:
+      - ../fakes:/erp/fakes
+      - fakes_target:/erp/fakes/target
+      - maven_cache:/root/.m2
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8090 && printf 'GET /health HTTP/1.0\r\n\r\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+    restart: unless-stopped
+
   # Adds sample data and exits. It needs the tables, which the API creates when it starts.
   seed:
     image: eclipse-temurin:25-jdk
@@ -130,6 +151,7 @@ volumes:
   postgres_data:
   api_target:
   seed_target:
+  fakes_target:
   maven_cache:
   web_modules:
   web_yarn:
