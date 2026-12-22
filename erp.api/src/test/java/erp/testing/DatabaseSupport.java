@@ -93,7 +93,7 @@ public abstract class DatabaseSupport {
                         "truncate app.export_evidence, app.invoice_lines, app.invoices, app.order_lines, app.orders,"
                                 + " app.purchase_order_lines, app.purchase_orders,"
                                 + " app.document_numbers, app.customers, app.suppliers,"
-                                + " app.stock_movements, app.stock_items, app.products,"
+                                + " app.stock_movements, app.low_stock_products, app.stock_items, app.products,"
                                 + " app.categories")
                 .update();
         ADMIN.sql("truncate app.exchange_rates, app.vat_number_checks").update();
