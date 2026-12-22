@@ -6,13 +6,14 @@ import { FilterSelect } from "#/components/FilterSelect";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
 import { SearchField } from "#/components/SearchField";
+import { StatusTabs } from "#/components/StatusTabs";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
 import { CustomerFilter } from "#/features/customers/CustomerFilter";
 import { OrderRows } from "#/features/orders/OrderRows";
-import { OrderStatusTabs } from "#/features/orders/OrderStatusTabs";
 import { ordersQuery } from "#/features/orders/orderQueries";
 import { type OrderFilters, SEARCH_LENGTH } from "#/features/orders/schemas";
+import { ORDER_STATUS_NAMES } from "#/texts/orders";
 
 type Props = {
 	filters: OrderFilters;
@@ -69,7 +70,11 @@ export function OrdersPage({ filters, onFilter }: Props) {
 					onClear={() => onFilter({ customerId: undefined })}
 				/>
 			)}
-			<OrderStatusTabs status={filters.status} />
+			<StatusTabs label="Orders by status" value={filters.status} names={ORDER_STATUS_NAMES}>
+				{(status, tab) => (
+					<Link {...tab} to="/orders" search={{ ...filters, status, page: undefined }} />
+				)}
+			</StatusTabs>
 			<div
 				aria-busy={orders.isPlaceholderData}
 				className={orders.isPlaceholderData ? "opacity-60" : undefined}
