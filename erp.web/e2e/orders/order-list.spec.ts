@@ -11,6 +11,9 @@ const ownName = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
 
 const rows = (page: Page) => page.getByRole("table", { name: "Orders" }).locator("tbody tr");
 const searchField = (page: Page) => page.getByRole("searchbox", { name: "Number or customer" });
+const tabs = (page: Page) => page.getByRole("navigation", { name: "Orders by status" });
+const tab = (page: Page, name: string) => tabs(page).getByRole("link", { name });
+const currentTab = (page: Page) => tabs(page).locator('[aria-current="page"]');
 
 async function open(page: Page, address: string, role: "sales" | "finance" = "sales") {
 	await page.goto(address);
@@ -40,7 +43,7 @@ test("shows the newest orders first and keeps the filters in the address", async
 		"129.99 PLN",
 	]);
 
-	await page.getByLabel("Status").selectOption("Pending");
+	await tab(page, "Pending").click();
 	await expect(rows(page)).toHaveCount(1);
 	await expect(rows(page)).toContainText(first.number);
 	await expect(page).toHaveURL(/status=pending/);
@@ -48,13 +51,51 @@ test("shows the newest orders first and keeps the filters in the address", async
 	await page.reload();
 	await expect(rows(page)).toHaveCount(1);
 	await expect(searchField(page)).toHaveValue(customer.name.toUpperCase());
-	await expect(page.getByLabel("Status")).toHaveValue("pending");
+	await expect(currentTab(page)).toHaveText("Pending");
 
-	await page.getByLabel("Status").selectOption("Delivered");
+	await tab(page, "Delivered").click();
 	await expect(page.getByText("No orders match these filters.")).toBeVisible();
 	await page.getByRole("button", { name: "Clear filters" }).click();
 	await expect(page).toHaveURL("/orders");
 	await expect(rows(page).first()).toBeVisible();
+});
+
+test("each status has its own view, which keeps the other filters", async ({ page }) => {
+	const customer = await addCustomer({ name: ownName("Biuro") });
+	const numbers: Record<string, string> = {};
+	for (const status of ["pending", "shipped", "delivered", "cancelled"] as const) {
+		numbers[status] = (await addOrder({ customer, status })).number;
+	}
+	await open(page, `/orders?customerId=${customer.id}`);
+	await expect(tabs(page).getByRole("link")).toHaveText([
+		"All",
+		"Pending",
+		"Shipped",
+		"Delivered",
+		"Cancelled",
+	]);
+	await expect(currentTab(page)).toHaveText(["All"]);
+	await expect(rows(page)).toHaveCount(4);
+
+	for (const [name, status] of [
+		["Pending", "pending"],
+		["Shipped", "shipped"],
+		["Delivered", "delivered"],
+		["Cancelled", "cancelled"],
+	] as const) {
+		await tab(page, name).click();
+		await expect(currentTab(page)).toHaveText([name]);
+		await expect(rows(page).getByRole("link")).toHaveText([numbers[status] ?? ""]);
+	}
+	await expect(page.getByText(`Only orders of ${customer.name}`)).toBeVisible();
+
+	await page.goBack();
+	await expect(currentTab(page)).toHaveText(["Delivered"]);
+	await tab(page, "All").focus();
+	await page.keyboard.press("Enter");
+	await expect(currentTab(page)).toHaveText(["All"]);
+	await expect(rows(page)).toHaveCount(4);
+	await expect(page).not.toHaveURL(/status=/);
 });
 
 test("shows what still needs an invoice", async ({ page }) => {
@@ -126,7 +167,7 @@ test("goes through the pages", async ({ page }) => {
 	await expect(rows(page)).toContainText(number);
 	await expect(page).toHaveURL(/page=2/);
 
-	await page.getByLabel("Status").selectOption("Pending");
+	await tab(page, "Pending").click();
 	await expect(rows(page)).toHaveCount(20);
 	await expect(page).not.toHaveURL(/page=/);
 });
@@ -140,7 +181,7 @@ test("wrong filters in the address are left out", async ({ page }) => {
 	);
 
 	await expect(rows(page)).toHaveCount(1);
-	await expect(page.getByLabel("Status")).toHaveValue("");
+	await expect(currentTab(page)).toHaveText("All");
 	await expect(page.getByText("Only orders of")).toHaveCount(0);
 });
 
@@ -155,4 +196,13 @@ test("on a phone each order is a card", async ({ page }) => {
 	for (const text of [number, customer.name, "Delivered", "129.99 PLN"]) {
 		await expect(card).toContainText(text);
 	}
+
+	// All tabs are visible without scrolling them.
+	const { scrollWidth, clientWidth } = await tabs(page).evaluate((nav) => ({
+		scrollWidth: nav.scrollWidth,
+		clientWidth: nav.clientWidth,
+	}));
+	expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+	await tab(page, "Cancelled").click();
+	await expect(page.getByText("No orders match these filters.")).toBeVisible();
 });

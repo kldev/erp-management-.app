@@ -10,9 +10,9 @@ import { Button, buttonVariants } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
 import { CustomerFilter } from "#/features/customers/CustomerFilter";
 import { OrderRows } from "#/features/orders/OrderRows";
+import { OrderStatusTabs } from "#/features/orders/OrderStatusTabs";
 import { ordersQuery } from "#/features/orders/orderQueries";
 import { type OrderFilters, SEARCH_LENGTH } from "#/features/orders/schemas";
-import { ORDER_STATUS_NAMES } from "#/texts/orders";
 
 type Props = {
 	filters: OrderFilters;
@@ -56,12 +56,6 @@ export function OrdersPage({ filters, onFilter }: Props) {
 					onSearch={(search) => onFilter({ search }, { replace: true })}
 				/>
 				<FilterSelect
-					label="Status"
-					value={filters.status}
-					names={ORDER_STATUS_NAMES}
-					onChange={(status) => onFilter({ status })}
-				/>
-				<FilterSelect
 					label="Invoice"
 					value={filters.invoiced === undefined ? undefined : filters.invoiced ? "yes" : "no"}
 					names={INVOICED_NAMES}
@@ -75,6 +69,7 @@ export function OrdersPage({ filters, onFilter }: Props) {
 					onClear={() => onFilter({ customerId: undefined })}
 				/>
 			)}
+			<OrderStatusTabs status={filters.status} />
 			<div
 				aria-busy={orders.isPlaceholderData}
 				className={orders.isPlaceholderData ? "opacity-60" : undefined}
