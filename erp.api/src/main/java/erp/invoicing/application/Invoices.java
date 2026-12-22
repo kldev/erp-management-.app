@@ -50,6 +50,9 @@ public interface Invoices {
             Instant paidAt,
             Instant cancelledAt) {}
 
+    /** What the database adds to an invoice when it is sent. */
+    record Numbered(String number, long version) {}
+
     Optional<Invoice> find(UUID id);
 
     Optional<Shown> show(UUID id);
@@ -63,6 +66,12 @@ public interface Invoices {
     void create(Invoice invoice);
 
     long saveDraft(Invoice invoice, long expectedVersion);
+
+    Numbered saveSent(Invoice invoice, long expectedVersion);
+
+    long savePaid(Invoice invoice, long expectedVersion);
+
+    long saveCancelled(Invoice invoice, long expectedVersion);
 
     void delete(Invoice invoice, long expectedVersion);
 }

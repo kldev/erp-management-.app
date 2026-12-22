@@ -1592,6 +1592,56 @@
         "tags" : [ "invoices" ]
       }
     },
+    "/api/invoices/{id}/cancel" : {
+      "post" : {
+        "description" : "Not a paid one. It keeps its number, and its order may get another invoice. Requires `invoices.manage`.",
+        "operationId" : "cancelInvoice",
+        "parameters" : [ {
+          "description" : "Invoice to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Cancel an invoice",
+        "tags" : [ "invoices" ]
+      }
+    },
     "/api/invoices/{id}/due-date" : {
       "put" : {
         "description" : "A date from the past is saved, but the invoice cannot be sent with it. Requires `invoices.manage`.",
@@ -1639,6 +1689,106 @@
           }
         },
         "summary" : "Change the due date of a draft",
+        "tags" : [ "invoices" ]
+      }
+    },
+    "/api/invoices/{id}/pay" : {
+      "post" : {
+        "description" : "Only a sent one, and always the whole amount. It cannot be undone. Requires `invoices.manage`.",
+        "operationId" : "payInvoice",
+        "parameters" : [ {
+          "description" : "Invoice to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Mark an invoice as paid",
+        "tags" : [ "invoices" ]
+      }
+    },
+    "/api/invoices/{id}/send" : {
+      "post" : {
+        "description" : "Only a draft whose due date has not passed. Gives it the number and today's date, and fixes the buyer and the VAT. No e-mail is sent. Requires `invoices.manage`.",
+        "operationId" : "sendInvoice",
+        "parameters" : [ {
+          "description" : "Draft to send",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SentInvoiceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Send an invoice",
         "tags" : [ "invoices" ]
       }
     },
@@ -4007,6 +4157,26 @@
       "Role" : {
         "type" : "string",
         "enum" : [ "administrator", "sales", "warehouse", "purchasing", "finance", "hr" ]
+      },
+      "SentInvoiceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "grossTotal" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Amount to pay, with the VAT rates of the issue date"
+          },
+          "number" : {
+            "type" : "string",
+            "description" : "Next number of the year",
+            "example" : "INV-2026-00001"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version after the change. The same when nothing changed"
+          }
+        },
+        "required" : [ "grossTotal", "number", "version" ]
       },
       "SignInRequest" : {
         "type" : "object",

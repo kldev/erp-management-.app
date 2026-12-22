@@ -51,6 +51,10 @@ abstract class InvoicesSupport extends OrdersSupport {
         return json(call(finance, "GET", path));
     }
 
+    HttpResponse<String> moveInvoice(String path, String move, long version) throws Exception {
+        return call(finance, "POST", path + "/" + move, "{\"version\":" + version + "}");
+    }
+
     /** As the database does it when an invoice is sent, but without the application. */
     static void markSent(String path, String number, LocalDate issued, LocalDate due) {
         ADMIN.sql(

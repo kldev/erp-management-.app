@@ -127,23 +127,67 @@ class DbInvoices implements Invoices {
     @Override
     public long saveDraft(Invoice invoice, long expectedVersion) {
         var totals = invoice.totals();
-        return db.sql("call app.invoice_change(?, ?, ?, ?, ?, ?, ?::jsonb, ?)")
+        return newVersion(
+                "call app.invoice_change(?, ?, ?, ?, ?, ?, ?::jsonb, ?)",
+                invoice.id(),
+                invoice.customerId(),
+                invoice.dueDate(),
+                totals.net().amount(),
+                totals.vat().amount(),
+                totals.gross().amount(),
+                toJson(invoice.lines()),
+                expectedVersion);
+    }
+
+    @Override
+    public Numbered saveSent(Invoice invoice, long expectedVersion) {
+        var buyer = invoice.buyer();
+        var taxNumber = buyer.taxNumber();
+        var address = buyer.address();
+        var totals = invoice.totals();
+        return db.sql(
+                        """
+                        call app.invoice_send(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, null)
+                        """)
                 .params(
                         invoice.id(),
-                        invoice.customerId(),
-                        invoice.dueDate(),
+                        invoice.issueDate(),
+                        buyer.kind().code(),
+                        buyer.name(),
+                        taxNumber == null ? null : taxNumber.country().value(),
+                        taxNumber == null ? null : taxNumber.number(),
+                        address.street(),
+                        address.postalCode(),
+                        address.city(),
+                        address.country().value(),
                         totals.net().amount(),
                         totals.vat().amount(),
                         totals.gross().amount(),
                         toJson(invoice.lines()),
                         expectedVersion)
-                .query(Long.class)
+                .query((row, _) ->
+                        new Numbered(row.getString("p_number"), row.getLong("p_version")))
                 .single();
+    }
+
+    @Override
+    public long savePaid(Invoice invoice, long expectedVersion) {
+        return newVersion("call app.invoice_pay(?, ?)", invoice.id(), expectedVersion);
+    }
+
+    @Override
+    public long saveCancelled(Invoice invoice, long expectedVersion) {
+        return newVersion("call app.invoice_cancel(?, ?)", invoice.id(), expectedVersion);
     }
 
     @Override
     public void delete(Invoice invoice, long expectedVersion) {
         db.sql("call app.invoice_delete(?, ?)").params(invoice.id(), expectedVersion).update();
+    }
+
+    /** Procedures take the expected version and give back the new one in the same parameter. */
+    private long newVersion(String call, Object... parameters) {
+        return db.sql(call).params(parameters).query(Long.class).single();
     }
 
     private static Summary toSummary(InvoiceListRow row) {
