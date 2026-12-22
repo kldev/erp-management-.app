@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import {
 	cancelOrder,
 	createOrder,
@@ -20,6 +21,11 @@ import {
 export const listOrdersFn = createServerFn({ method: "GET" })
 	.validator(orderFiltersSchema)
 	.handler(({ data: { page, ...filters } }) => listOrders({ ...filters, ...pageParams(page) }));
+
+/** A few newest ones, for the page of the customer. */
+export const listLatestOrdersFn = createServerFn({ method: "GET" })
+	.validator(z.guid())
+	.handler(({ data: customerId }) => listOrders({ customerId, size: 5 }));
 
 export const getOrderFn = createServerFn({ method: "GET" })
 	.validator(orderIdSchema)

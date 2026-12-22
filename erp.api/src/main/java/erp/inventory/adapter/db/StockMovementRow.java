@@ -23,6 +23,9 @@ class StockMovementRow {
     String reason;
     Instant createdAt;
     String createdByName;
+    String documentType;
+    UUID documentId;
+    String documentNumber;
 
     protected StockMovementRow() {}
 }

@@ -73,7 +73,9 @@ test("orders goods with a discount and takes them from stock", async ({ page }) 
 	await expect(notice).toHaveCount(0);
 
 	await page.goto(`/products/${lamp.id}`);
-	await expect(page.getByText("−30").filter({ visible: true })).toBeVisible();
+	const movement = page.getByRole("table", { name: "Movements" }).locator("tbody tr").first();
+	await expect(movement).toContainText("−30");
+	await expect(movement.getByRole("link")).toHaveText(number ?? "");
 	await expect(
 		page.getByText("70", { exact: true }).filter({ visible: true }).first(),
 	).toBeVisible();

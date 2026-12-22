@@ -1,9 +1,11 @@
 package erp.inventory.adapter.web;
 
 import static erp.shared.adapter.web.ApiDescription.addCodes;
+import static erp.shared.adapter.web.ApiDescription.nullableReference;
 import static erp.shared.adapter.web.ApiDescription.property;
 import static erp.shared.adapter.web.ApiDescription.reference;
 
+import erp.inventory.DocumentStock.DocumentType;
 import erp.inventory.domain.MovementType;
 import erp.inventory.domain.StockErrors;
 import erp.shared.adapter.web.RefusalCodes;
@@ -29,6 +31,16 @@ class InventoryApiDescription {
                     "MovementType",
                     Arrays.stream(MovementType.values()).map(MovementType::code).toList());
             property(api, "StockMovementResponse", "type", reference("MovementType"));
+            addCodes(
+                    api,
+                    "DocumentType",
+                    Arrays.stream(DocumentType.values()).map(DocumentType::code).toList());
+            property(api, "MovementDocumentResponse", "type", reference("DocumentType"));
+            property(
+                    api,
+                    "StockMovementResponse",
+                    "document",
+                    nullableReference("MovementDocumentResponse"));
         };
     }
 }

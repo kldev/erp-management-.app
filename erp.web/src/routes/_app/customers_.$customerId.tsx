@@ -4,6 +4,7 @@ import { NotFoundPage } from "#/components/NotFoundPage";
 import { CustomerPage } from "#/features/customers/CustomerPage";
 import { customerQuery } from "#/features/customers/customerQueries";
 import { customerIdSchema } from "#/features/customers/schemas";
+import { latestOrdersQuery } from "#/features/orders/orderQueries";
 import { loadPage } from "#/features/shell/loadPage";
 
 export const Route = createFileRoute("/_app/customers_/$customerId")({
@@ -21,7 +22,13 @@ export const Route = createFileRoute("/_app/customers_/$customerId")({
 	},
 	loader: ({ context: { queryClient }, params }) =>
 		loadPage(queryClient, "customers.read", () =>
-			queryClient.query(customerQuery(params.customerId)),
+			Promise.all([
+				queryClient.query(customerQuery(params.customerId)),
+				// The section of the orders shows its error itself.
+				loadPage(queryClient, "orders.read", () =>
+					queryClient.query(latestOrdersQuery(params.customerId)),
+				),
+			]),
 		),
 	notFoundComponent: NotFoundPage,
 	component: CustomerRoute,

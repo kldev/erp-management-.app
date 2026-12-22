@@ -372,6 +372,27 @@ class OrderIT extends OrdersSupport {
     }
 
     /** Also with an old version, because the order is already where the person wants it. */
+    /** Also for a person who may not see the order itself. */
+    @Test
+    void movementsOfGoodsNameTheirOrder() throws Exception {
+        var order = json(create(order(line(lamp, 30, null))));
+        move(order, "cancel", 1);
+        addAccount("olga@example.com", "warehouse");
+
+        var movements =
+                json(call(signIn("olga@example.com"), "GET", "/api/stock/" + lamp + "/movements"));
+        assertThat(movements.get("items")).hasSize(2);
+        assertThat(movements.at("/items/0/type").asString()).isEqualTo("return");
+        assertThat(movements.at("/items/1/type").asString()).isEqualTo("issue");
+        for (var movement : movements.get("items")) {
+            assertThat(movement.get("reason").isNull()).isTrue();
+            assertThat(movement.at("/document/type").asString()).isEqualTo("order");
+            assertThat(movement.at("/document/id").asString())
+                    .isEqualTo(order.get("id").asString());
+            assertThat(movement.at("/document/number").asString()).isEqualTo(number(order));
+        }
+    }
+
     @Test
     void aRepeatedMoveChangesNothing() throws Exception {
         var order = json(create(order(line(lamp, 1, null))));

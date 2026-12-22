@@ -264,6 +264,7 @@ for (const [device, width] of [
 				name: `Biuro ${"long-".repeat(30)}`,
 				email: `${"a".repeat(200)}@example.com`,
 			});
+			await addOrder({ customer, status: "cancelled" });
 			await page.goto(`/customers/${customer.id}`);
 			await new SignInScreen(page).signIn(ADMIN);
 			const deactivate = page.getByRole("button", { name: "Deactivate customer" });
@@ -338,6 +339,10 @@ for (const [device, width] of [
 			const product = await addProduct({ name: `Lamp ${"long-".repeat(30)}`, category });
 			await adjustStock(product, 1_000_000, "a".repeat(200));
 			await adjustStock(product, -999_990, "Broken in transport");
+			await addOrder({
+				customer: await addCustomer({ name: "Biuro" }),
+				lines: [{ productId: product.id, quantity: 1, discount: "" }],
+			});
 			await category.deactivate();
 			await page.goto(`/products/${product.id}`);
 			await new SignInScreen(page).signIn(ADMIN);

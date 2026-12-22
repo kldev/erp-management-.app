@@ -2714,6 +2714,10 @@
         },
         "required" : [ "active", "address", "email", "id", "kind", "name", "phone", "taxNumber", "version" ]
       },
+      "DocumentType" : {
+        "type" : "string",
+        "enum" : [ "order" ]
+      },
       "MeResponse" : {
         "type" : "object",
         "properties" : {
@@ -2765,6 +2769,25 @@
           }
         },
         "required" : [ "amount", "currency" ]
+      },
+      "MovementDocumentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the document"
+          },
+          "number" : {
+            "type" : "string",
+            "description" : "Number for people"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/DocumentType",
+            "description" : "Kind of the document"
+          }
+        },
+        "required" : [ "id", "number", "type" ]
       },
       "MovementType" : {
         "type" : "string",
@@ -3203,6 +3226,14 @@
             "type" : "string",
             "description" : "Name of the person who did it"
           },
+          "document" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MovementDocumentResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "What moved the goods. Null for an adjustment"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid",
@@ -3222,7 +3253,7 @@
             "description" : "Kind of the movement"
           }
         },
-        "required" : [ "change", "createdAt", "createdByName", "id", "quantityAfter", "reason", "type" ]
+        "required" : [ "change", "createdAt", "createdByName", "document", "id", "quantityAfter", "reason", "type" ]
       },
       "TaxNumberBody" : {
         "type" : "object",
