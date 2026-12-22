@@ -97,14 +97,16 @@ test("each status has its own view, which keeps the other filters", async ({ pag
 	await expect(page).not.toHaveURL(/status=/);
 });
 
-test("finds a purchase by its number", async ({ page }) => {
+test("finds a purchase by its number and opens it", async ({ page }) => {
 	const supplier = await addSupplier({ name: ownName("Hurt") });
-	const { number } = await addPurchase({ supplier });
+	const { id, number } = await addPurchase({ supplier });
 	await open(page, "/purchases");
 
 	await searchField(page).fill(number.toLowerCase());
 	await expect(numbersOf(page)).toHaveText([number]);
 	await expect(rows(page)).toContainText(supplier.name);
+	await page.getByRole("link", { name: number }).click();
+	await expect(page).toHaveURL(`/purchases/${id}`);
 });
 
 test("the warehouse sees the purchases of one supplier without its name", async ({ page }) => {

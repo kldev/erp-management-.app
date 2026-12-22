@@ -91,3 +91,10 @@ export async function changeProduct({ id }: { id: string }, data: Partial<Change
 	};
 	await send(admin, "PUT", `/api/products/${id}`, change);
 }
+
+export async function deactivateProduct({ id }: { id: string }) {
+	const admin = await signIn(ADMIN);
+	const found = await fetch(`${API_URL}/api/products/${id}`, { headers: { Cookie: admin } });
+	const { version }: ProductResponse = await found.json();
+	await send(admin, "POST", `/api/products/${id}/deactivate`, { version });
+}

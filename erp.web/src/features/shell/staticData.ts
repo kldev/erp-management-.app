@@ -3,7 +3,14 @@ import type { Permission } from "#/api/generated/models";
 /** The page above, e.g. the list of a card. */
 type Parent = {
 	title: string;
-	to: "/accounts" | "/customers" | "/orders" | "/invoices" | "/products" | "/suppliers";
+	to:
+		| "/accounts"
+		| "/customers"
+		| "/orders"
+		| "/invoices"
+		| "/products"
+		| "/purchases"
+		| "/suppliers";
 };
 
 declare module "@tanstack/react-router" {

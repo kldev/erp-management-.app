@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { DataState } from "#/components/DataState";
+import { DeletedNotice } from "#/components/DeletedNotice";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
 import { SearchField } from "#/components/SearchField";
@@ -9,9 +10,8 @@ import { StatusTabs } from "#/components/StatusTabs";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { useCan } from "#/features/auth/authQueries";
 import { CustomerFilter } from "#/features/customers/CustomerFilter";
-import { DeletedNotice } from "#/features/invoices/DeletedNotice";
 import { InvoiceRows } from "#/features/invoices/InvoiceRows";
-import { invoicesQuery } from "#/features/invoices/invoiceQueries";
+import { DELETED_INVOICE_KEY, invoicesQuery } from "#/features/invoices/invoiceQueries";
 import { type InvoiceFilters, SEARCH_LENGTH } from "#/features/invoices/schemas";
 import { INVOICE_STATE_NAMES } from "#/texts/invoices";
 
@@ -40,7 +40,9 @@ export function InvoicesPage({ filters, onFilter }: Props) {
 			}
 			narrow
 		>
-			<DeletedNotice />
+			<DeletedNotice nameKey={DELETED_INVOICE_KEY}>
+				{(buyer) => <>The draft for {buyer} has been deleted.</>}
+			</DeletedNotice>
 			<search className="flex flex-wrap items-center gap-x-4 gap-y-3">
 				<SearchField
 					label="Number, order or customer"
