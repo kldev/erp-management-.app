@@ -2,6 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import {
 	Boxes,
 	Building2,
+	ChartNoAxesColumn,
 	ClipboardList,
 	HandCoins,
 	House,
@@ -23,6 +24,7 @@ const PAGES = [
 	{ to: "/suppliers", icon: Building2 },
 	{ to: "/products", icon: Package },
 	{ to: "/categories", icon: Tags },
+	{ to: "/reports/sales", icon: ChartNoAxesColumn },
 	{ to: "/reports/stock-value", icon: Boxes },
 	{ to: "/reports/receivables", icon: HandCoins },
 	{ to: "/accounts", icon: UserCog },
