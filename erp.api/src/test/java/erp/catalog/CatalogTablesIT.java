@@ -54,6 +54,31 @@ class CatalogTablesIT extends DatabaseSupport {
         }
     }
 
+    /** The index must have the order of the view, or it stops working without a word. */
+    @Test
+    void aPageOfProductsDoesNotSortTheWholeCatalog() {
+        addProduct("LMP", "Lampa", addCategory("Lampy"));
+        ADMIN.sql(
+                        """
+                        insert into app.products (id, sku, name, description, category_id, price, price_currency,
+                                                  cost, cost_currency, vat_category, low_stock_threshold, created_by)
+                        select gen_random_uuid(), sku || number, name || number, description, category_id, price,
+                               price_currency, cost, cost_currency, vat_category, low_stock_threshold, created_by
+                        from app.products, generate_series(1, 2000) number
+                        """)
+                .update();
+        ADMIN.sql("analyze app.products").update();
+
+        var plan =
+                ADMIN.sql("explain select * from app.product_list order by name, id limit 50")
+                        .query(String.class)
+                        .list();
+
+        assertThat(plan)
+                .anyMatch(step -> step.contains("ix_product_name"))
+                .noneMatch(step -> step.contains("Sort"));
+    }
+
     @Test
     void amountsAndCurrenciesAreReadAsTheyWereWritten() {
         addProduct("LMP-001", "Lampa", addCategory("Lampy"));
