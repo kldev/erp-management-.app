@@ -1,7 +1,9 @@
 import { useRouter } from "@tanstack/react-router";
 import {
+	Boxes,
 	Building2,
 	ClipboardList,
+	HandCoins,
 	House,
 	Package,
 	ReceiptText,
@@ -21,6 +23,8 @@ const PAGES = [
 	{ to: "/suppliers", icon: Building2 },
 	{ to: "/products", icon: Package },
 	{ to: "/categories", icon: Tags },
+	{ to: "/reports/stock-value", icon: Boxes },
+	{ to: "/reports/receivables", icon: HandCoins },
 	{ to: "/accounts", icon: UserCog },
 ] as const;
 

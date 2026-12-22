@@ -13,14 +13,21 @@ const PAGES: Record<Role, string[]> = {
 		"Suppliers",
 		"Products",
 		"Categories",
+		"Stock value",
+		"Receivables",
 		"Accounts",
 	],
 	sales: ["Orders", "Customers", "Invoices", "Products", "Categories"],
 	warehouse: ["Purchases", "Products", "Categories"],
 	purchasing: ["Purchases", "Suppliers", "Products", "Categories"],
-	finance: ["Orders", "Customers", "Invoices"],
+	finance: ["Orders", "Customers", "Invoices", "Stock value", "Receivables"],
 	hr: [],
 };
+
+const REPORTS = ["Stock value", "Receivables"];
+
+const addressOf = (title: string) =>
+	(REPORTS.includes(title) ? "/reports/" : "/") + title.toLowerCase().replace(" ", "-");
 
 async function open(page: Page, address: string, ...roles: Role[]) {
 	const person = await addPerson(...roles);
@@ -36,7 +43,7 @@ for (const [role, pages] of Object.entries(PAGES) as [Role, string[]][]) {
 		await expect(links).toHaveText(["Home", ...pages]);
 
 		for (const title of PAGES.administrator) {
-			const answer = await page.goto(`/${title.toLowerCase()}`);
+			const answer = await page.goto(addressOf(title));
 			expect(answer?.status()).toBe(200);
 			const heading = pages.includes(title) ? title : "You have no access to this page";
 			await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
