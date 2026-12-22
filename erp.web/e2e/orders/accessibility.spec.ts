@@ -42,6 +42,10 @@ onEachDevice((width) => {
 		await field.fill(randomUUID());
 		await expect(page.getByText("Nothing found.")).toBeVisible();
 		await check(page, "no choices", "choices");
+		await field.fill(name);
+		await page.getByRole("option").first().click();
+		await expect(page.getByRole("button", { name: /^Remove/ })).toBeVisible();
+		await check(page, "chosen");
 	});
 
 	test("the page of a new order is accessible", async ({ page }) => {

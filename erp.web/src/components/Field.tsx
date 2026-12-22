@@ -26,7 +26,7 @@ export function Field({ label, hint, error, end, children }: Props) {
 		<div className="@container">
 			<div className="grid gap-x-2 gap-y-1.5 @md:grid-cols-[9rem_1fr] @md:*:not-first:col-start-2">
 				<Label htmlFor={id}>{label}</Label>
-				<div className="flex items-center gap-2">
+				<div className="flex min-w-0 items-center gap-2">
 					{children({
 						id,
 						"aria-invalid": error ? true : undefined,

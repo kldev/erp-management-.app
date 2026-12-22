@@ -11,6 +11,7 @@ const choice = (page: Page, label: string) => ({
 	field: page.getByRole("combobox", { name: label }),
 	options: page.getByRole("option"),
 	status: page.getByRole("status"),
+	chosen: page.getByRole("button", { name: /^Remove/ }),
 });
 
 async function open(page: Page) {
@@ -26,7 +27,7 @@ test("finds active customers by a name or a tax number and keeps the chosen one"
 	const { taxNumber } = await addCustomer({ name: `A ${name}` });
 	await addCustomer({ name: `B ${name}`, kind: "person" });
 	await addCustomer({ name: `C ${name}`, kind: "person", inactive: true });
-	const { field, options, status } = choice(page, "Customer");
+	const { field, options, status, chosen } = choice(page, "Customer");
 	await open(page);
 
 	await field.fill(name.toUpperCase());
@@ -34,18 +35,18 @@ test("finds active customers by a name or a tax number and keeps the chosen one"
 	await expect(options.first()).toContainText(`DE ${taxNumber?.number}`);
 	await options.nth(1).click();
 	await expect(options).toHaveCount(0);
-	await expect(field).toHaveValue(`B ${name}`);
+	await expect(chosen).toHaveAccessibleName(`Remove B ${name}`);
 
 	// A text that chooses nothing goes away, and the choice stays.
 	await field.fill(randomUUID());
 	await expect(status).toHaveText("Nothing found.");
 	await page.locator("h1").click();
-	await expect(field).toHaveValue(`B ${name}`);
+	await expect(chosen).toHaveAccessibleName(`Remove B ${name}`);
 
 	await field.fill(taxNumber?.number ?? "");
 	await expect(options).toHaveCount(1);
 	await options.click();
-	await expect(field).toHaveValue(`A ${name}`);
+	await expect(chosen).toHaveAccessibleName(`Remove A ${name}`);
 });
 
 test("a customer is chosen without a mouse", async ({ page }) => {
@@ -53,7 +54,7 @@ test("a customer is chosen without a mouse", async ({ page }) => {
 	await addCustomer({ name: `A ${name}` });
 	await addCustomer({ name: `B ${name}` });
 	const { keyboard } = page;
-	const { field, options } = choice(page, "Customer");
+	const { field, options, chosen } = choice(page, "Customer");
 	await open(page);
 
 	await field.focus();
@@ -62,7 +63,7 @@ test("a customer is chosen without a mouse", async ({ page }) => {
 	await expect(options.first()).toHaveAttribute("data-highlighted");
 	await keyboard.press("ArrowDown");
 	await keyboard.press("Enter");
-	await expect(field).toHaveValue(`B ${name}`);
+	await expect(chosen).toHaveAccessibleName(`Remove B ${name}`);
 	await expect(field).toBeFocused();
 	await expect(options).toHaveCount(0);
 
@@ -71,7 +72,7 @@ test("a customer is chosen without a mouse", async ({ page }) => {
 	await expect(options.first()).toBeVisible();
 	await keyboard.press("Tab");
 	await expect(options).toHaveCount(0);
-	await expect(field).toHaveValue(`B ${name}`);
+	await expect(chosen).toHaveAccessibleName(`Remove B ${name}`);
 	await field.focus();
 
 	// Escape only closes the list.
@@ -79,7 +80,46 @@ test("a customer is chosen without a mouse", async ({ page }) => {
 	await expect(options.first()).toBeVisible();
 	await keyboard.press("Escape");
 	await expect(options).toHaveCount(0);
-	await expect(field).toHaveValue(`B ${name}`);
+	await expect(chosen).toHaveAccessibleName(`Remove B ${name}`);
+});
+
+test("a chosen customer is removed at once and not letter by letter", async ({ page }) => {
+	const name = ownName("Biuro");
+	await addCustomer({ name });
+	const { field, options, chosen } = choice(page, "Customer");
+	await open(page);
+	const choose = async () => {
+		await field.fill(name);
+		await expect(options).toHaveCount(1);
+		await field.press("Enter");
+		await expect(chosen).toHaveAccessibleName(`Remove ${name}`);
+		await expect(field).toHaveValue("");
+		await expect(field).toHaveAccessibleDescription(name);
+	};
+
+	await choose();
+	await chosen.click();
+	await expect(chosen).toHaveCount(0);
+	await expect(field).toBeFocused();
+	await expect(field).toHaveAccessibleDescription("");
+
+	await choose();
+	await field.press("Backspace");
+	await expect(chosen).toHaveCount(0);
+	await expect(field).toBeFocused();
+
+	// Backspace held down to delete a text stops before the choice.
+	await choose();
+	await field.pressSequentially("ab");
+	for (let i = 0; i < 4; i++) {
+		await page.keyboard.down("Backspace");
+	}
+	await page.keyboard.up("Backspace");
+	await expect(field).toHaveValue("");
+	// The open list hides the rest of the page from a screen reader.
+	await field.press("Escape");
+	await expect(options).toHaveCount(0);
+	await expect(chosen).toHaveCount(1);
 });
 
 test("Enter pressed too early chooses nothing from the earlier results", async ({ page }) => {
