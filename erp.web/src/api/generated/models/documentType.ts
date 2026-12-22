@@ -10,4 +10,5 @@ export type DocumentType = typeof DocumentType[keyof typeof DocumentType];
 
 export const DocumentType = {
   order: 'order',
+  purchase_order: 'purchase_order',
 } as const;

@@ -15,7 +15,8 @@ public interface DocumentStock {
 
     /** The database has the same list in a constraint. */
     enum DocumentType {
-        ORDER("order");
+        ORDER("order"),
+        PURCHASE_ORDER("purchase_order");
 
         private final String code;
 
@@ -47,6 +48,9 @@ public interface DocumentStock {
      * @throws NotEnoughStockException with all the missing products
      */
     void issue(Document document, List<Line> lines);
+
+    /** Adds bought goods, also of a product that never had any. The second time is a bug. */
+    void receive(Document document, List<Line> lines);
 
     /** Gives back what the document has taken. The second time is a bug in the caller. */
     void takeBack(Document document, List<Line> lines);
