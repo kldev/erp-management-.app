@@ -11,6 +11,12 @@ import java.util.UUID;
  */
 public record Actor(UUID id, Set<Permission> permissions) {
 
+    /**
+     * The account from a migration, for work that no person asked for. Nobody can sign in to it.
+     */
+    public static final Actor SYSTEM =
+            new Actor(UUID.fromString("00000000-0000-7000-8000-000000000001"), Set.of());
+
     private static final ScopedValue<Actor> CURRENT = ScopedValue.newInstance();
 
     public Actor {

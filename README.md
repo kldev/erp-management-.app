@@ -149,7 +149,8 @@ are described in [`erp.api/openapi.json`](erp.api/openapi.json), and the front e
 [`fakes`](fakes) is a separate program that stands in for services of other companies. So far it answers like the exchange
 rates of the National Bank of Poland, in the same format. **Its rates are made up and have no value for taxes.**
 `start.ps1 -Dev` runs it on port 8090, and `./mvnw.cmd spring-boot:run` in `fakes` does the same without a container.
-It can also fail on request, with the mode `slow`, `error`, `no_answer` or `no_data`, until it gets `ok`:
+The API in a container asks it. Started any other way, it asks the real <https://api.nbp.pl>, unless `ERP_NBP_URL` says
+otherwise. It can also fail on request, with the mode `slow`, `error`, `no_answer` or `no_data`, until it gets `ok`:
 
 ```powershell
 Invoke-RestMethod http://localhost:8090/control/nbp -Method Put -ContentType application/json -Body '{"mode":"error"}'

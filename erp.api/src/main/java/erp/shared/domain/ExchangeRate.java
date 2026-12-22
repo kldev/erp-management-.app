@@ -3,6 +3,7 @@ package erp.shared.domain;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.Objects;
 
 /**
  * How many PLN one unit of a foreign currency costs, with the table it was published in. Once fixed
@@ -15,6 +16,8 @@ public record ExchangeRate(
     private static final int MONEY_DECIMALS = 2;
 
     public ExchangeRate {
+        Objects.requireNonNull(currency);
+        Objects.requireNonNull(publishedOn);
         if (currency == Currency.PLN) {
             throw new IllegalArgumentException("PLN has no exchange rate");
         }
