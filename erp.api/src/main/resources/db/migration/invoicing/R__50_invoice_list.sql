@@ -32,7 +32,13 @@ select invoice.id,
        -- A view in use accepts new columns only at the end.
        invoice.exchange_rate,
        invoice.exchange_rate_table,
-       invoice.exchange_rate_date
+       invoice.exchange_rate_date,
+       invoice.status in ('sent', 'paid')
+           and invoice.delivery_country <> 'PL'
+           and exists (select from app.invoice_lines line
+                        where line.invoice_id = invoice.id and line.tax_basis = 'intra_eu_supply')
+           and not exists (select from app.export_evidence evidence
+                            where evidence.invoice_id = invoice.id) as evidence_missing
 from app.invoices invoice
 join app.customers customer on customer.id = invoice.customer_id
 join app.account_name author on author.id = invoice.created_by

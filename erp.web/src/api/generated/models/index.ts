@@ -8,6 +8,7 @@
 export * from './accountResponse.ts';
 export * from './accountRolesRequest.ts';
 export * from './accountStatus.ts';
+export * from './addEvidenceRequest.ts';
 export * from './addressBody.ts';
 export * from './adjustStockRequest.ts';
 export * from './buyerResponse.ts';
@@ -56,7 +57,9 @@ export * from './customerVatNumberResponse.ts';
 export * from './deleteInvoiceParams.ts';
 export * from './deletePurchaseParams.ts';
 export * from './documentType.ts';
+export * from './evidenceKind.ts';
 export * from './exchangeRateBody.ts';
+export * from './exportEvidenceResponse.ts';
 export * from './invoiceLineRequest.ts';
 export * from './invoiceLineResponse.ts';
 export * from './invoiceOrderResponse.ts';

@@ -44,6 +44,7 @@ class InvoiceListRow {
     BigDecimal exchangeRate;
     String exchangeRateTable;
     LocalDate exchangeRateDate;
+    boolean evidenceMissing;
 
     protected InvoiceListRow() {}
 }

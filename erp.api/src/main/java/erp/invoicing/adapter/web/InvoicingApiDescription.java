@@ -5,6 +5,7 @@ import static erp.shared.adapter.web.ApiDescription.nullableReference;
 import static erp.shared.adapter.web.ApiDescription.property;
 import static erp.shared.adapter.web.ApiDescription.reference;
 
+import erp.invoicing.domain.EvidenceKind;
 import erp.invoicing.domain.InvoiceErrors;
 import erp.invoicing.domain.InvoiceStatus;
 import erp.shared.adapter.web.RefusalCodes;
@@ -67,6 +68,12 @@ class InvoicingApiDescription {
                     "InvoiceVatNumberResponse",
                     "source",
                     nullableReference("VatNumberSource"));
+            addCodes(
+                    api,
+                    "EvidenceKind",
+                    Arrays.stream(EvidenceKind.values()).map(EvidenceKind::code).toList());
+            property(api, "ExportEvidenceResponse", "kind", reference("EvidenceKind"));
+            property(api, "AddEvidenceRequest", "kind", reference("EvidenceKind"));
             property(api, "BuyerResponse", "kind", reference("CustomerKind"));
             property(api, "BuyerResponse", "taxNumber", nullableReference("TaxNumberBody"));
             property(api, "InvoiceLineResponse", "vatCategory", reference("VatCategory"));

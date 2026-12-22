@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1
  */
 import type {
+  AddEvidenceRequest,
   ChangeInvoiceDueDateRequest,
   ChangeInvoiceRequest,
   ChunkInvoiceSummaryResponse,
@@ -268,6 +269,54 @@ export const changeInvoiceDueDate = async (id: string,
   {
     ...options,
     ...jsonRequestOptions('PUT', changeInvoiceDueDateRequest, options?.headers)
+  }
+);}
+
+
+export const getAddInvoiceEvidenceUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoices/${id}/evidence`
+}
+
+/**
+ * Only to a sent or paid invoice with 0% VAT for the EU. The same document added again changes nothing. Requires `invoices.manage`.
+ * @summary Add evidence of export
+ */
+export const addInvoiceEvidence = async (id: string,
+    addEvidenceRequest: AddEvidenceRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getAddInvoiceEvidenceUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', addEvidenceRequest, options?.headers)
+  }
+);}
+
+
+export const getRemoveInvoiceEvidenceUrl = (id: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/invoices/${id}/evidence/${evidenceId}/remove`
+}
+
+/**
+ * For a mistake. The history keeps what was removed and by whom. Requires `invoices.manage`.
+ * @summary Remove evidence of export
+ */
+export const removeInvoiceEvidence = async (id: string,
+    evidenceId: string,
+    versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getRemoveInvoiceEvidenceUrl(id,evidenceId),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', versionRequest, options?.headers)
   }
 );}
 
