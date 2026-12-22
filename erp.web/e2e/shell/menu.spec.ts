@@ -13,6 +13,7 @@ const PAGES: Record<Role, string[]> = {
 		"Suppliers",
 		"Products",
 		"Categories",
+		"Sales",
 		"Stock value",
 		"Receivables",
 		"Accounts",
@@ -20,11 +21,11 @@ const PAGES: Record<Role, string[]> = {
 	sales: ["Orders", "Customers", "Invoices", "Products", "Categories"],
 	warehouse: ["Purchases", "Products", "Categories"],
 	purchasing: ["Purchases", "Suppliers", "Products", "Categories"],
-	finance: ["Orders", "Customers", "Invoices", "Stock value", "Receivables"],
+	finance: ["Orders", "Customers", "Invoices", "Sales", "Stock value", "Receivables"],
 	hr: [],
 };
 
-const REPORTS = ["Stock value", "Receivables"];
+const REPORTS = ["Sales", "Stock value", "Receivables"];
 
 const addressOf = (title: string) =>
 	(REPORTS.includes(title) ? "/reports/" : "/") + title.toLowerCase().replace(" ", "-");

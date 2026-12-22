@@ -1,5 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
-import { showReceivables, showStockValue } from "#/api/generated/endpoints/reports/reports";
+import {
+	showReceivables,
+	showSales,
+	showStockValue,
+} from "#/api/generated/endpoints/reports/reports";
+import { periodSchema } from "#/features/reports/period";
+
+export const showSalesFn = createServerFn({ method: "GET" })
+	.validator(periodSchema)
+	.handler(({ data }) => showSales(data));
 
 export const showStockValueFn = createServerFn({ method: "GET" }).handler(() => showStockValue());
 
