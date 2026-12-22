@@ -1,0 +1,68 @@
+import type {
+	CreatedResponse,
+	CreateInvoiceRequest,
+	InvoiceStatus,
+	SentInvoiceResponse,
+} from "../src/api/generated/models";
+import { send, signIn } from "./accounts";
+import { ADMIN } from "./settings";
+
+type NewInvoice = {
+	customer: { id: string };
+	/** Without lines: one service for 100.00 PLN net. */
+	lines?: CreateInvoiceRequest["lines"];
+	status?: InvoiceStatus;
+};
+
+const MOVES: Record<InvoiceStatus, string[]> = {
+	draft: [],
+	sent: ["send"],
+	paid: ["send", "pay"],
+	cancelled: ["send", "cancel"],
+};
+
+/** The one invoice that is already in the database, because nobody can send an overdue one. */
+export const OVERDUE = { number: "INV-2020-00001", buyerName: "Zaległy Klient" };
+
+/** A day counted from today, as it is in Poland. */
+export function dayFromToday(days: number) {
+	const day = new Date(Date.now() + days * 86_400_000);
+	return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(day);
+}
+
+export async function addInvoice({ customer, lines, status = "draft" }: NewInvoice) {
+	const invoice: CreateInvoiceRequest = {
+		customerId: customer.id,
+		dueDate: dayFromToday(14),
+		lines: lines ?? [
+			{
+				name: "Assembly",
+				vatCategory: "standard",
+				quantity: 1,
+				unitPrice: { amount: "100.00", currency: "PLN" },
+			},
+		],
+	};
+	return move(await send(await signIn(ADMIN), "POST", "/api/invoices", invoice), status);
+}
+
+export async function addOrderInvoice(order: { id: string }, status: InvoiceStatus = "draft") {
+	const invoice = { orderId: order.id, dueDate: dayFromToday(14) };
+	return move(await send(await signIn(ADMIN), "POST", "/api/invoices/from-order", invoice), status);
+}
+
+/** The number of a draft is an empty text. */
+async function move(response: Response, status: InvoiceStatus) {
+	const { id, version }: CreatedResponse = await response.json();
+	const admin = await signIn(ADMIN);
+	let number = "";
+	for (const [index, name] of MOVES[status].entries()) {
+		const moved = await send(admin, "POST", `/api/invoices/${id}/${name}`, {
+			version: version + index,
+		});
+		if (name === "send") {
+			number = ((await moved.json()) as SentInvoiceResponse).number;
+		}
+	}
+	return { id, number };
+}

@@ -1,6 +1,7 @@
 package erp;
 
 import java.util.HashMap;
+import java.util.UUID;
 import org.springframework.boot.SpringApplication;
 
 /**
@@ -25,5 +26,44 @@ public final class E2eApplication {
                         .map(entry -> "--" + entry.getKey() + "=" + entry.getValue())
                         .toArray(String[]::new);
         SpringApplication.run(ErpApplication.class, arguments);
+        addOverdueInvoice();
+    }
+
+    /** The API refuses to send an invoice whose due date has passed, so it is written here. */
+    private static void addOverdueInvoice() {
+        var customer = CustomerRows.addPerson("Zaległy Klient");
+        var id = UUID.randomUUID();
+        DatabaseSupport.ADMIN
+                .sql(
+                        """
+                        insert into app.invoices (id, customer_id, delivery_country, currency,
+                            due_date, net_total, vat_total, gross_total, created_by)
+                        values (?, ?, 'PL', 'PLN', '2020-01-16', 100, 23, 123, ?)
+                        """)
+                .params(id, customer, CatalogRows.SYSTEM)
+                .update();
+        DatabaseSupport.ADMIN
+                .sql(
+                        """
+                        insert into app.invoice_lines (invoice_id, position, name, vat_category,
+                            quantity, unit_price, discount, net, vat_rate, vat_country, tax_basis,
+                            vat, gross)
+                        values (?, 1, 'Montaż', 'standard', 1, 100, 0, 100, 23, 'PL', 'domestic',
+                            23, 123)
+                        """)
+                .param(id)
+                .update();
+        DatabaseSupport.ADMIN
+                .sql(
+                        """
+                        update app.invoices set status = 'sent', number = 'INV-2020-00001',
+                            issue_date = '2020-01-02', buyer_kind = 'person',
+                            buyer_name = 'Zaległy Klient', buyer_street = 'Długa 1',
+                            buyer_postal_code = '30-001', buyer_city = 'Kraków',
+                            buyer_country = 'PL'
+                        where id = ?
+                        """)
+                .param(id)
+                .update();
     }
 }
