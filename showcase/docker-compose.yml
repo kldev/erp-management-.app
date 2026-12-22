@@ -30,7 +30,7 @@ services:
       - -c
       - max_parallel_workers_per_gather=0
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run start.sh or start.ps1}
     ports:
       - "127.0.0.1:${DB_PORT:-7699}:5432"
     volumes:
