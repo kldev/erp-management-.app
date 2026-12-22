@@ -5,13 +5,17 @@
  * OpenAPI spec version: 1
  */
 import type {
+  ChangePurchaseRequest,
   ChunkPurchaseSummaryResponse,
   CreatePurchaseRequest,
   CreatedPurchaseResponse,
+  DeletePurchaseParams,
   ListPurchasesParams,
   PreviewPurchaseRequest,
   PreviewPurchaseResponse,
-  PurchaseResponse
+  PurchaseResponse,
+  VersionRequest,
+  VersionResponse
 } from '../../models';
 
 import { request } from '../../../client.ts';
@@ -117,6 +121,39 @@ export const previewPurchase = async (previewPurchaseRequest: PreviewPurchaseReq
 );}
 
 
+export const getDeletePurchaseUrl = (id: string,
+    params: DeletePurchaseParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/purchases/${id}?${stringifiedParams}` : `/api/purchases/${id}`
+}
+
+/**
+ * Its number is not used again. A submitted purchase is cancelled. Requires `purchases.manage`.
+ * @summary Delete a draft
+ */
+export const deletePurchase = async (id: string,
+    params: DeletePurchaseParams, options?: Parameters<typeof request>[1]): Promise<void> => {
+
+  return request<void>(getDeletePurchaseUrl(id,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
 export const getGetPurchaseUrl = (id: string,) => {
 
 
@@ -137,6 +174,121 @@ export const getPurchase = async (id: string, options?: Parameters<typeof reques
     method: 'GET'
 
 
+  }
+);}
+
+
+export const getChangePurchaseUrl = (id: string,) => {
+
+
+
+
+  return `/api/purchases/${id}`
+}
+
+/**
+ * The person who changes it becomes its author. The same content changes nothing. Requires `purchases.manage`.
+ * @summary Change the content of a draft
+ */
+export const changePurchase = async (id: string,
+    changePurchaseRequest: ChangePurchaseRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getChangePurchaseUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', changePurchaseRequest, options?.headers)
+  }
+);}
+
+
+export const getApprovePurchaseUrl = (id: string,) => {
+
+
+
+
+  return `/api/purchases/${id}/approve`
+}
+
+/**
+ * A large one has to be approved by somebody else than its author, whatever their role. Requires `purchases.approve`.
+ * @summary Approve a submitted purchase
+ */
+export const approvePurchase = async (id: string,
+    versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getApprovePurchaseUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', versionRequest, options?.headers)
+  }
+);}
+
+
+export const getCancelPurchaseUrl = (id: string,) => {
+
+
+
+
+  return `/api/purchases/${id}/cancel`
+}
+
+/**
+ * Any that has not been received. Requires `purchases.manage`.
+ * @summary Cancel a purchase
+ */
+export const cancelPurchase = async (id: string,
+    versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getCancelPurchaseUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', versionRequest, options?.headers)
+  }
+);}
+
+
+export const getReceivePurchaseUrl = (id: string,) => {
+
+
+
+
+  return `/api/purchases/${id}/receive`
+}
+
+/**
+ * Always all of them. They are added to the stock at once. Requires `purchases.receive`.
+ * @summary Receive the goods of an approved purchase
+ */
+export const receivePurchase = async (id: string,
+    versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getReceivePurchaseUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', versionRequest, options?.headers)
+  }
+);}
+
+
+export const getSubmitPurchaseUrl = (id: string,) => {
+
+
+
+
+  return `/api/purchases/${id}/submit`
+}
+
+/**
+ * The content cannot change any more. The supplier and the products have to be active. Requires `purchases.manage`.
+ * @summary Submit a draft for approval
+ */
+export const submitPurchase = async (id: string,
+    versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getSubmitPurchaseUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', versionRequest, options?.headers)
   }
 );}
 
