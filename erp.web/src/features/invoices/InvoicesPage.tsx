@@ -6,6 +6,7 @@ import { Paging } from "#/components/Paging";
 import { SearchField } from "#/components/SearchField";
 import { Button } from "#/components/ui/button";
 import { CustomerFilter } from "#/features/customers/CustomerFilter";
+import { DeletedNotice } from "#/features/invoices/DeletedNotice";
 import { InvoiceRows } from "#/features/invoices/InvoiceRows";
 import { invoicesQuery } from "#/features/invoices/invoiceQueries";
 import { type InvoiceFilters, SEARCH_LENGTH } from "#/features/invoices/schemas";
@@ -24,6 +25,7 @@ export function InvoicesPage({ filters, onFilter }: Props) {
 	const filtered = Object.values(filters).some((value) => value !== undefined);
 	return (
 		<Page title="Invoices" narrow>
+			<DeletedNotice />
 			<search className="flex flex-wrap items-center gap-x-4 gap-y-3">
 				<SearchField
 					label="Number, order or customer"

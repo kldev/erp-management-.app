@@ -4,7 +4,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { addAccount, addNewcomer, addPerson, rename } from "./accounts";
 import { addCategory, addProduct, adjustStock, changeProduct, renameCategory } from "./catalog";
 import { addCustomer, changeCustomer } from "./customers";
-import { addInvoice, OVERDUE } from "./invoices";
+import { addInvoice, addOrderInvoice, moveInvoice, OVERDUE } from "./invoices";
 import { addOrder, moveOrder } from "./orders";
 import { openUserMenu, SignInScreen } from "./SignInScreen";
 import { ADMIN } from "./settings";
@@ -186,6 +186,51 @@ for (const [device, width] of [
 			await page.goto("/invoices?status=overdue");
 			await expect(page.getByText(OVERDUE.number).filter({ visible: true })).toBeVisible();
 			await check(page, "overdue invoices");
+		});
+
+		test("the invoice page is accessible", async ({ page }) => {
+			const customer = await addCustomer({ name: `Biuro ${"long-".repeat(30)}` });
+			const unitPrice = { amount: "99999.99", currency: "PLN" } as const;
+			const lines = (["standard", "reduced", "super_reduced", "zero"] as const).map(
+				(vatCategory) => ({
+					name: `Assembly ${"long-".repeat(30)}`,
+					vatCategory,
+					quantity: 1000,
+					unitPrice,
+				}),
+			);
+			const invoice = await addInvoice({ customer, lines });
+			await page.goto(`/invoices/${invoice.id}`);
+			await new SignInScreen(page).signIn(ADMIN);
+			const send = page.getByRole("button", { name: "Send invoice" });
+			await expect(send).toBeVisible();
+			await check(page, "draft");
+			for (const middle of width > 768 ? [768, 1024, 1280, width] : []) {
+				await page.setViewportSize({ width: middle, height: 760 });
+				await check(page, `draft at ${middle}`);
+			}
+			const question = page.getByRole("alertdialog");
+			await send.click();
+			await expect(question).toBeVisible();
+			await check(page, "question before sending", true);
+			await question.getByRole("button", { name: "Send invoice" }).click();
+			await expect(page.getByText("Sent as INV-")).toBeVisible();
+			await check(page, "sent invoice");
+
+			await moveInvoice(invoice, "cancel", 2);
+			await page.getByRole("button", { name: "Mark as paid" }).click();
+			await question.getByRole("button", { name: "Mark as paid" }).click();
+			await expect(page.getByRole("alert")).toContainText("in the meantime");
+			await check(page, "outdated invoice");
+
+			// An order gives a discount and a code to its lines.
+			const order = await addOrder({ customer });
+			const late = await addInvoice({ customer, dueDate: "2020-01-01" });
+			for (const { id } of [await addOrderInvoice(order, "paid"), late]) {
+				await page.goto(`/invoices/${id}`);
+				await expect(page.getByRole("heading", { name: "VAT summary" })).toBeVisible();
+				await check(page, `invoice ${id}`);
+			}
 		});
 
 		test("a choice with a search is accessible", async ({ page }) => {

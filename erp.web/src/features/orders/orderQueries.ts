@@ -12,7 +12,7 @@ import {
 } from "#/features/orders/orders.functions";
 import type { OrderFilters, OrderMove } from "#/features/orders/schemas";
 
-const ORDERS_KEY = ["orders"];
+export const ORDERS_KEY = ["orders"];
 
 export function ordersQuery(filters: OrderFilters) {
 	return queryOptions({

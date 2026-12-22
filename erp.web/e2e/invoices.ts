@@ -12,6 +12,8 @@ type NewInvoice = {
 	/** Without lines: one service for 100.00 PLN net. */
 	lines?: CreateInvoiceRequest["lines"];
 	status?: InvoiceStatus;
+	/** By default in 14 days. */
+	dueDate?: string;
 };
 
 const MOVES: Record<InvoiceStatus, string[]> = {
@@ -30,10 +32,15 @@ export function dayFromToday(days: number) {
 	return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(day);
 }
 
-export async function addInvoice({ customer, lines, status = "draft" }: NewInvoice) {
+export async function addInvoice({
+	customer,
+	lines,
+	status = "draft",
+	dueDate = dayFromToday(14),
+}: NewInvoice) {
 	const invoice: CreateInvoiceRequest = {
 		customerId: customer.id,
-		dueDate: dayFromToday(14),
+		dueDate,
 		lines: lines ?? [
 			{
 				name: "Assembly",
@@ -49,6 +56,15 @@ export async function addInvoice({ customer, lines, status = "draft" }: NewInvoi
 export async function addOrderInvoice(order: { id: string }, status: InvoiceStatus = "draft") {
 	const invoice = { orderId: order.id, dueDate: dayFromToday(14) };
 	return move(await send(await signIn(ADMIN), "POST", "/api/invoices/from-order", invoice), status);
+}
+
+/** Somebody else moves an invoice. */
+export async function moveInvoice(
+	{ id }: { id: string },
+	name: "send" | "pay" | "cancel",
+	version: number,
+) {
+	await send(await signIn(ADMIN), "POST", `/api/invoices/${id}/${name}`, { version });
 }
 
 /** The number of a draft is an empty text. */

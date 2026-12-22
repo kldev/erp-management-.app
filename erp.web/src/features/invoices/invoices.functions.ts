@@ -1,7 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
-import { listInvoices } from "#/api/generated/endpoints/invoices/invoices";
+import {
+	cancelInvoice,
+	deleteInvoice,
+	getInvoice,
+	listInvoices,
+	payInvoice,
+	sendInvoice,
+} from "#/api/generated/endpoints/invoices/invoices";
 import { pageParams } from "#/api/page";
-import { invoiceFiltersSchema } from "#/features/invoices/schemas";
+import {
+	invoiceDeleteSchema,
+	invoiceFiltersSchema,
+	invoiceIdSchema,
+	invoiceMoveSchema,
+} from "#/features/invoices/schemas";
 
 export const listInvoicesFn = createServerFn({ method: "GET" })
 	.validator(invoiceFiltersSchema)
@@ -13,3 +25,24 @@ export const listInvoicesFn = createServerFn({ method: "GET" })
 			...pageParams(page),
 		}),
 	);
+
+export const getInvoiceFn = createServerFn({ method: "GET" })
+	.validator(invoiceIdSchema)
+	.handler(({ data: id }) => getInvoice(id));
+
+/** Only sending answers with a number and a total. */
+export const moveInvoiceFn = createServerFn({ method: "POST" })
+	.validator(invoiceMoveSchema)
+	.handler(async ({ data: { id, move, version } }) => {
+		if (move === "send") {
+			return { sent: await sendInvoice(id, { version }) };
+		}
+		await (move === "pay" ? payInvoice : cancelInvoice)(id, { version });
+		return { sent: null };
+	});
+
+export const deleteInvoiceFn = createServerFn({ method: "POST" })
+	.validator(invoiceDeleteSchema)
+	.handler(async ({ data: { id, version } }) => {
+		await deleteInvoice(id, { version });
+	});
