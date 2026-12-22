@@ -62,7 +62,12 @@ class InvoicesSeed implements SeedStep {
                             line("Wniesienie mebli", "standard", 3, "40.00", "120.00", "27.60"),
                             line("Wywóz starych mebli", "reduced", 1, "180.00", "180.00", "14.40")),
                     // In EUR, as its order.
-                    ofOrder(8, 9, Status.SENT, "206.77"));
+                    ofOrder(8, 9, Status.SENT, "206.77"),
+                    // Still without evidence that the goods have left Poland.
+                    ofOrder(9, 10, Status.SENT, "0.00").withoutVat(),
+                    // The stand-in for VIES knows no such number, so it will be sent with Polish
+                    // VAT.
+                    ofOrder(10, 11, Status.DRAFT, "206.77"));
 
     enum Status {
         DRAFT,
@@ -80,16 +85,22 @@ class InvoicesSeed implements SeedStep {
             BigDecimal unitPrice,
             BigDecimal discount,
             BigDecimal net,
-            BigDecimal vat) {
+            BigDecimal vat,
+            boolean toEu) {
 
+        /** Goods for a company in another EU country have 0%, whatever their category. */
         BigDecimal vatRate() {
-            return VAT_RATES.get(vatCategory);
+            return toEu ? BigDecimal.ZERO : VAT_RATES.get(vatCategory);
+        }
+
+        private Line withoutVat() {
+            return new Line(sku, name, vatCategory, quantity, unitPrice, discount, net, vat, true);
         }
 
         /** For a price and a net amount that come from the order, the VAT is counted again. */
         private Line with(BigDecimal price, BigDecimal amount) {
             var due = amount.multiply(vatRate()).movePointLeft(2).setScale(2, RoundingMode.HALF_UP);
-            return new Line(sku, name, vatCategory, quantity, price, discount, amount, due);
+            return new Line(sku, name, vatCategory, quantity, price, discount, amount, due, toEu);
         }
 
         /**
@@ -99,7 +110,7 @@ class InvoicesSeed implements SeedStep {
         private String toJson(ExchangeRate rate) {
             return """
             {"sku":%s,"name":"%s","vat_category":"%s","quantity":%d,"unit_price":%s,\
-            "discount":%s,"net":%s,"vat_rate":%s,"vat_country":"PL","tax_basis":"domestic",\
+            "discount":%s,"net":%s,"vat_rate":%s,"vat_country":"PL","tax_basis":"%s",\
             "vat":%s,"gross":%s,"vat_pln":%s}\
             """
                     .formatted(
@@ -111,6 +122,7 @@ class InvoicesSeed implements SeedStep {
                             discount,
                             net,
                             vatRate(),
+                            toEu ? "intra_eu_supply" : "domestic",
                             vat,
                             net.add(vat),
                             rate == null ? "null" : rate.toPln(vat));
@@ -128,6 +140,20 @@ class InvoicesSeed implements SeedStep {
 
         Invoice issuedDaysAgo(int days) {
             return new Invoice(id, order, customer, status, days, lines);
+        }
+
+        Invoice withoutVat() {
+            var exempt = lines.stream().map(Line::withoutVat).toList();
+            return new Invoice(id, order, customer, status, daysAgo, exempt);
+        }
+
+        /** It may be sent only with a valid VAT number of the buyer. */
+        boolean isWithoutVat() {
+            return lines.stream().allMatch(Line::toEu);
+        }
+
+        String deliveryCountry() {
+            return order == null ? "PL" : order.address().country();
         }
 
         BigDecimal netTotal() {
@@ -182,7 +208,7 @@ class InvoicesSeed implements SeedStep {
                 existing.add(customer);
                 continue;
             }
-            var obstacle = obstacle(database, invoice, rate.isPresent());
+            var obstacle = obstacle(database, invoice, today, rate.isPresent());
             if (obstacle.isPresent()) {
                 skipped.add("Invoice for " + customer + ": " + obstacle.get());
                 continue;
@@ -221,7 +247,8 @@ class InvoicesSeed implements SeedStep {
     /**
      * The API would refuse such an invoice too. An order may have a customer who is inactive now.
      */
-    private static Optional<String> obstacle(Database database, Invoice invoice, boolean hasRate)
+    private static Optional<String> obstacle(
+            Database database, Invoice invoice, LocalDate today, boolean hasRate)
             throws SQLException {
         if (invoice.order() == null) {
             return database.exists(
@@ -238,7 +265,39 @@ class InvoicesSeed implements SeedStep {
                 invoice.order().id())) {
             return Optional.of("no such order to invoice");
         }
+        if (invoice.isWithoutVat()) {
+            var obstacle = vatNumberObstacle(database, invoice.customer(), today);
+            if (obstacle.isPresent()) {
+                return obstacle;
+            }
+        }
         return invoice.inEuro() && !hasRate ? Optional.of(ExchangeRate.MISSING) : Optional.empty();
+    }
+
+    /** Somebody may have changed the number, or VIES may have refused it today. */
+    private static Optional<String> vatNumberObstacle(
+            Database database, CustomersSeed.Customer customer, LocalDate today)
+            throws SQLException {
+        if (!database.exists(
+                """
+                select from app.customer_list
+                where id = ? and kind = 'company' and tax_country = ? and tax_number = ?
+                """,
+                customer.id(),
+                customer.taxCountry(),
+                customer.taxNumber())) {
+            return Optional.of("the VAT number has changed");
+        }
+        return database.exists(
+                        """
+                        select from app.vat_number_check_list
+                        where country = ? and number = ? and checked_on = ? and not valid
+                        """,
+                        customer.taxCountry(),
+                        customer.taxNumber(),
+                        today)
+                ? Optional.of("the VAT number is not valid today")
+                : Optional.empty();
     }
 
     private static void create(
@@ -251,10 +310,11 @@ class InvoicesSeed implements SeedStep {
             throws SQLException {
         var issued = today.minusDays(invoice.daysAgo());
         procedures.call(
-                "call app.invoice_create(?, ?, ?, 'PL', ?, ?, ?, ?, ?, ?::jsonb)",
+                "call app.invoice_create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)",
                 invoice.id(),
                 invoice.order() == null ? null : invoice.order().id(),
                 invoice.customer().id(),
+                invoice.deliveryCountry(),
                 issued.plusDays(DAYS_TO_PAY),
                 rate == null ? "PLN" : "EUR",
                 invoice.netTotal(),
@@ -285,6 +345,11 @@ class InvoicesSeed implements SeedStep {
             LocalDate issued,
             ExchangeRate rate)
             throws SQLException {
+        if (invoice.isWithoutVat()) {
+            // The answer that the stand-in for VIES would give. A result from before stays.
+            procedures.call(
+                    "call app.vat_number_check_save(?, ?, ?, true)", buyer[2], buyer[3], issued);
+        }
         var parameters = new ArrayList<>();
         parameters.add(invoice.id());
         parameters.add(issued);
@@ -330,7 +395,8 @@ class InvoicesSeed implements SeedStep {
                             product.price(),
                             line.discount(),
                             line.net(),
-                            new BigDecimal(vat[lines.size()])));
+                            new BigDecimal(vat[lines.size()]),
+                            false));
         }
         return new Invoice(
                 CatalogSeed.id(700 + number),
@@ -360,6 +426,7 @@ class InvoicesSeed implements SeedStep {
                 new BigDecimal(price),
                 BigDecimal.ZERO,
                 new BigDecimal(net),
-                new BigDecimal(vat));
+                new BigDecimal(vat),
+                false);
     }
 }

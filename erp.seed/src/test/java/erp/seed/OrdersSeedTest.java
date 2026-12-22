@@ -49,7 +49,10 @@ class OrdersSeedTest {
         assertThat(OrdersSeed.ORDERS)
                 .allSatisfy(order -> {
                     assertThat(order.customer().active()).isTrue();
-                    assertThat(order.address().country()).isEqualTo("PL");
+                    // Goods go abroad only to a company.
+                    if (!order.address().country().equals("PL")) {
+                        assertThat(order.customer().kind()).isEqualTo("company");
+                    }
                     assertThat(order.lines())
                             .extracting(line -> line.product().id())
                             .doesNotHaveDuplicates();
