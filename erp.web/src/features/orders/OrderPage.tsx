@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { ApiError } from "#/api/ApiError";
 import type { OrderResponse } from "#/api/generated/models";
 import { AddressText } from "#/components/AddressText";
@@ -11,6 +10,7 @@ import { OrderStatusMark } from "#/components/OrderStatusMark";
 import { Page } from "#/components/Page";
 import { Section } from "#/components/Section";
 import { useCan } from "#/features/auth/authQueries";
+import { CustomerName } from "#/features/customers/CustomerName";
 import { CreatedNotice } from "#/features/orders/CreatedNotice";
 import { OrderActions } from "#/features/orders/OrderActions";
 import { OrderLines } from "#/features/orders/OrderLines";
@@ -80,20 +80,5 @@ function OrderDetails({ order }: { order: OrderResponse }) {
 				)}
 			</dl>
 		</Section>
-	);
-}
-
-function CustomerName({ id, children }: { id: string; children: string }) {
-	const canOpen = useCan("customers.read");
-	return canOpen ? (
-		<Link
-			to="/customers/$customerId"
-			params={{ customerId: id }}
-			className="font-semibold text-primary hover:underline"
-		>
-			{children}
-		</Link>
-	) : (
-		children
 	);
 }
