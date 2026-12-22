@@ -5,6 +5,7 @@ import {
 	type ReactElement,
 	type ReactNode,
 	type RefObject,
+	useCallback,
 	useContext,
 	useLayoutEffect,
 	useRef,
@@ -16,6 +17,12 @@ import { Button } from "#/components/ui/button";
 
 /** Whether the form is being saved. The buttons know it first, before the mutation starts. */
 const Saving = createContext<RefObject<boolean>>({ current: false });
+
+/** Tells the window that something was entered. */
+const Typed = createContext<() => void>(() => {});
+
+/** For controls that change without an event of the browser, e.g. a day chosen in a calendar. */
+export const useMarkTyped = () => useContext(Typed);
 
 type Props = {
 	/** The button that opens it. */
@@ -34,6 +41,9 @@ export function FormDialog({ trigger, title, discardTitle, onOpen, children }: P
 	const [asking, setAsking] = useState(false);
 	const saving = useRef(false);
 	const typed = useRef(false);
+	const markTyped = useCallback(() => {
+		typed.current = true;
+	}, []);
 	const popup = useRef<HTMLDivElement>(null);
 
 	const change = (next: boolean) => {
@@ -60,9 +70,7 @@ export function FormDialog({ trigger, title, discardTitle, onOpen, children }: P
 						how === "touch" ? popup.current : popup.current?.querySelector("input")
 					}
 					className="fixed top-1/2 left-1/2 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-160 -translate-1/2 flex-col rounded-xl bg-card shadow-dialog outline-none"
-					onChange={() => {
-						typed.current = true;
-					}}
+					onChange={markTyped}
 				>
 					<div className="flex items-center justify-between border-b border-line py-2 pr-2 pl-4">
 						<Dialog.Title className="text-lg">{title}</Dialog.Title>
@@ -70,7 +78,9 @@ export function FormDialog({ trigger, title, discardTitle, onOpen, children }: P
 							<X aria-hidden />
 						</Dialog.Close>
 					</div>
-					<Saving value={saving}>{children(() => setOpen(false))}</Saving>
+					<Typed value={markTyped}>
+						<Saving value={saving}>{children(() => setOpen(false))}</Saving>
+					</Typed>
 				</Dialog.Popup>
 			</Dialog.Portal>
 			<ConfirmDialog

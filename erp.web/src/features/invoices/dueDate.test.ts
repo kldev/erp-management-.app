@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
-import { dayInPoland } from "#/features/invoices/dueDate";
+import { suggestedDueDate } from "#/features/invoices/dueDate";
 
-test("a new day begins at midnight in Poland", () => {
-	expect(dayInPoland(new Date("2026-12-31T22:59:59Z"))).toBe("2026-12-31");
-	expect(dayInPoland(new Date("2026-12-31T23:00:00Z"))).toBe("2027-01-01");
-	expect(dayInPoland(new Date("2026-07-01T22:00:00Z"))).toBe("2026-07-02");
+test("suggests a due date in two weeks", () => {
+	expect(suggestedDueDate(new Date("2026-12-22T10:00:00Z"))).toBe("2027-01-05");
+	// The clocks change on 28 March, and it is already the 20th in Poland.
+	expect(suggestedDueDate(new Date("2027-03-19T23:30:00Z"))).toBe("2027-04-03");
 });

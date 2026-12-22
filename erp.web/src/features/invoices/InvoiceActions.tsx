@@ -1,18 +1,22 @@
 import { useNavigate } from "@tanstack/react-router";
 import { CircleCheck, CircleX, LoaderCircle, Send, Trash2 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
-import { ApiError } from "#/api/ApiError";
 import type { InvoiceResponse, InvoiceStatus } from "#/api/generated/models";
-import { isStale } from "#/api/placeErrors";
 import { ConfirmDialog } from "#/components/ConfirmDialog";
+import { dayInPoland } from "#/components/days";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { InvoiceStatusMark } from "#/components/InvoiceStatusMark";
 import { MoneyText } from "#/components/MoneyText";
 import { Section } from "#/components/Section";
 import { StaleNotice } from "#/components/StaleNotice";
 import { Button } from "#/components/ui/button";
-import { dayInPoland } from "#/features/invoices/dueDate";
-import { useDeleteInvoice, useMoveInvoice } from "#/features/invoices/invoiceQueries";
+import { ChangeDueDateDialog } from "#/features/invoices/ChangeDueDateDialog";
+import {
+	useChangeDueDate,
+	useDeleteInvoice,
+	useMoveInvoice,
+} from "#/features/invoices/invoiceQueries";
+import { isOutdated } from "#/features/invoices/isOutdated";
 import { SentNotice } from "#/features/invoices/SentNotice";
 import type { InvoiceMove } from "#/features/invoices/schemas";
 
@@ -101,7 +105,7 @@ function textOf(action: Action, { number, order, buyer, totals }: InvoiceRespons
 type Props = {
 	invoice: InvoiceResponse;
 	loading: boolean;
-	onRead: () => Promise<unknown>;
+	onRead: () => Promise<InvoiceResponse | undefined>;
 };
 
 export function InvoiceActions({ invoice, loading, onRead }: Props) {
@@ -109,18 +113,23 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 	const navigate = useNavigate();
 	const move = useMoveInvoice(id);
 	const remove = useDeleteInvoice(id, invoice.buyer.name, () => navigate({ to: "/invoices" }));
+	const dueDate = useChangeDueDate(id);
 	const [asked, setAsked] = useState<Action>();
 	const [expected, setExpected] = useState(totals.gross);
 	const state = useRef<HTMLDivElement>(null);
 	const error = move.error ?? remove.error;
 	const outdated = isOutdated(error);
-	const pending = move.isPending || remove.isPending;
+	const pending = move.isPending || remove.isPending || dueDate.isPending;
+	const reset = () => {
+		move.reset();
+		remove.reset();
+		dueDate.reset();
+	};
 	// The pressed button may be gone, and the next one must not be pressed by habit.
 	const focusState = () => state.current?.focus();
 
 	const run = (action: Action) => {
-		move.reset();
-		remove.reset();
+		reset();
 		if (action === "delete") {
 			remove.mutate(version);
 		} else {
@@ -137,14 +146,18 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 					loading={loading}
 					onLoad={async () => {
 						await onRead();
-						move.reset();
-						remove.reset();
+						reset();
 						focusState();
 					}}
 				/>
 			)}
 			{error != null && !outdated && <ErrorAlert error={error} />}
 			{move.data?.sent && <SentNotice sent={move.data.sent} expected={expected} />}
+			<p role="status" className="font-medium text-delivered empty:hidden">
+				{dueDate.data &&
+					dueDate.data.version > dueDate.variables.version &&
+					"The due date has been changed."}
+			</p>
 			<div ref={state} role="status" tabIndex={-1} className="justify-self-start">
 				<InvoiceStatusMark {...invoice} />
 			</div>
@@ -191,20 +204,25 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 							</div>
 						);
 					})}
+					{status === "draft" && (
+						<ChangeDueDateDialog
+							invoice={invoice}
+							change={dueDate}
+							busy={pending || outdated}
+							loading={loading}
+							onOpen={reset}
+							onRead={async () => {
+								const newest = await onRead();
+								if (newest && newest.status !== "draft") {
+									// The window and its button are gone.
+									setTimeout(focusState);
+								}
+								return newest;
+							}}
+						/>
+					)}
 				</div>
 			)}
 		</Section>
 	);
-}
-
-const OUTDATED = [
-	"invoice.not_draft",
-	"invoice.not_sent",
-	"invoice.already_paid",
-	"general.not_found",
-];
-
-/** Only what fits the status is offered, so such a refusal means that the status here is old. */
-function isOutdated(error: unknown) {
-	return isStale(error) || (error instanceof ApiError && OUTDATED.includes(error.code ?? ""));
 }

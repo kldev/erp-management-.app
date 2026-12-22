@@ -32,6 +32,13 @@ export function dayFromToday(days: number) {
 	return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(day);
 }
 
+/** As the field of a date shows it. */
+export function dayText(day: string) {
+	const [year, month, date] = day.split("-").map(Number);
+	const name = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[(month ?? 0) - 1];
+	return `${date} ${name} ${year}`;
+}
+
 export async function addInvoice({
 	customer,
 	lines,
@@ -65,6 +72,11 @@ export async function moveInvoice(
 	version: number,
 ) {
 	await send(await signIn(ADMIN), "POST", `/api/invoices/${id}/${name}`, { version });
+}
+
+/** Somebody else changes a draft. */
+export async function changeDueDate({ id }: { id: string }, dueDate: string, version: number) {
+	await send(await signIn(ADMIN), "PUT", `/api/invoices/${id}/due-date`, { dueDate, version });
 }
 
 /** The number of a draft is an empty text. */

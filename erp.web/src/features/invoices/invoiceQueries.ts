@@ -1,5 +1,8 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { CreateOrderInvoiceRequest } from "#/api/generated/models";
 import {
+	changeDueDateFn,
+	createOrderInvoiceFn,
 	deleteInvoiceFn,
 	getInvoiceFn,
 	listInvoicesFn,
@@ -40,6 +43,29 @@ export function useMoveInvoice(id: string) {
 		// Awaited, so the page already shows the new status when its buttons work again.
 		onSuccess: () =>
 			Promise.all(CHANGED.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+	});
+}
+
+export function useCreateOrderInvoice() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (invoice: CreateOrderInvoiceRequest) => createOrderInvoiceFn({ data: invoice }),
+		onSuccess: () => {
+			// Not awaited: the person goes to the page of the invoice at once.
+			for (const queryKey of CHANGED) {
+				queryClient.invalidateQueries({ queryKey });
+			}
+		},
+	});
+}
+
+/** The order does not show the date. */
+export function useChangeDueDate(id: string) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (change: { dueDate: string; version: number }) =>
+			changeDueDateFn({ data: { id, ...change } }),
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: INVOICES_KEY }),
 	});
 }
 

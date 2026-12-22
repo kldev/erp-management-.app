@@ -4,7 +4,15 @@ import type { Role } from "../src/api/generated/models";
 import { addPerson } from "./accounts";
 import { addCategory, addProduct } from "./catalog";
 import { addCustomer, changeCustomer } from "./customers";
-import { addInvoice, addOrderInvoice, moveInvoice, OVERDUE } from "./invoices";
+import {
+	addInvoice,
+	addOrderInvoice,
+	changeDueDate,
+	dayFromToday,
+	dayText,
+	moveInvoice,
+	OVERDUE,
+} from "./invoices";
 import { addOrder } from "./orders";
 import { SignInScreen } from "./SignInScreen";
 
@@ -227,6 +235,60 @@ test("a draft with an old due date is not sent", async ({ page }) => {
 	await expect(page.getByRole("alert")).toContainText("The due date has passed.");
 	await expect(status).toHaveText("Draft");
 	await expect(send).toBeEnabled();
+
+	// The window already suggests a day that is fine.
+	await page.getByRole("button", { name: "Change due date" }).click();
+	await expect(page.getByRole("alert")).toHaveCount(0);
+	const window = page.getByRole("dialog");
+	await expect(window.getByRole("textbox", { name: "Due date" })).toHaveValue(
+		dayText(dayFromToday(14)),
+	);
+	await window.getByRole("textbox", { name: "Due date" }).fill("2020-01-17");
+	await expect(window).toContainText("This day has passed.");
+	await window.getByRole("textbox", { name: "Due date" }).fill(dayFromToday(0));
+	await window.getByRole("button", { name: "Save" }).click();
+	await expect(window).toHaveCount(0);
+	await expect(page.getByText("The due date has been changed.")).toBeVisible();
+	await expect(page.getByText("The due date has passed.")).toHaveCount(0);
+
+	await send.click();
+	await question.getByRole("button", { name: "Send invoice" }).click();
+	await expect(status).toHaveText("Sent");
+	await expect(page.getByText("The due date has been changed.")).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Change due date" })).toHaveCount(0);
+});
+
+test("somebody changes the draft while its due date is being changed", async ({ page }) => {
+	const invoice = await addInvoice({ customer: await addCustomer({ name: "Biuro" }) });
+	const { status, value } = card(page);
+	const window = page.getByRole("dialog");
+	const due = window.getByRole("textbox", { name: "Due date" });
+	const save = window.getByRole("button", { name: "Save" });
+	const load = window.getByRole("button", { name: "Load current data" });
+	await open(page, `/invoices/${invoice.id}`);
+	await page.getByRole("button", { name: "Change due date" }).click();
+	await changeDueDate(invoice, "2099-01-16", 1);
+
+	await due.fill("2098-01-16");
+	await save.click();
+	await expect(window.getByRole("alert")).toContainText("What you entered is still here.");
+	await expect(due).toHaveValue("16 Jan 2098");
+	await load.click();
+	await expect(due).toHaveValue("16 Jan 2099");
+	await due.fill("2098-01-16");
+	await save.click();
+	await expect(window).toHaveCount(0);
+	await expect(value("Due")).toHaveText("16 Jan 2098");
+
+	await page.getByRole("button", { name: "Change due date" }).click();
+	await moveInvoice(invoice, "send", 3);
+	await due.fill("2097-01-16");
+	await save.click();
+	await load.click();
+	await expect(window).toHaveCount(0);
+	await expect(status).toHaveText("Sent");
+	await expect(status).toBeFocused();
+	await expect(value("Due")).toHaveText("16 Jan 2098");
 });
 
 test("sales sees the same data and cannot change it", async ({ page }) => {

@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { InvoiceStatus } from "#/api/generated/models";
+import { type CreateOrderInvoiceRequest, InvoiceStatus } from "#/api/generated/models";
 import { pageSchema } from "#/api/page";
+import { daySchema } from "#/components/daySchema";
 
 /** The client puts it in the path of the API, so nothing like "../" may pass. */
 export const invoiceIdSchema = z.guid();
@@ -15,6 +16,16 @@ export const invoiceMoveSchema = z.object({
 export type InvoiceMove = z.infer<typeof invoiceMoveSchema>["move"];
 
 export const invoiceDeleteSchema = invoiceMoveSchema.omit({ move: true });
+
+/** What a person types on the left, what the API takes on the right. */
+export const dueDateFormSchema = z.object({ dueDate: daySchema });
+
+export const dueDateChangeSchema = invoiceDeleteSchema.extend({ dueDate: z.string() });
+
+export const createOrderInvoiceSchema = z.object({
+	orderId: z.guid(),
+	dueDate: z.string(),
+}) satisfies z.ZodType<CreateOrderInvoiceRequest>;
 
 export const SEARCH_LENGTH = 200;
 
