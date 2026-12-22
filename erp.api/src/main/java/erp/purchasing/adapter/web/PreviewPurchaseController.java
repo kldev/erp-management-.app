@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 class PreviewPurchaseController {
 
     record PreviewPurchaseRequest(
+            @Schema(description = "Currency of the whole purchase, also of all costs")
+                    String currency,
             @Schema(description = "From 1 to 100 lines") List<PurchaseLineRequest> lines) {}
 
     record PreviewPurchaseLineResponse(
@@ -41,8 +43,11 @@ class PreviewPurchaseController {
             @Schema(description = "Lines in the same order as in the request")
                     List<PreviewPurchaseLineResponse> lines,
             @Schema(description = "Sum of the lines") MoneyBody netTotal,
-            @Schema(description = "The amount is so large that its author may not approve it")
-                    boolean needsAnotherApprover) {}
+            @Schema(
+                            description =
+                                    "The amount is so large that its author may not approve it. Null when there is no exchange rate for today",
+                            nullable = true)
+                    Boolean needsAnotherApprover) {}
 
     private final PreviewPurchaseOrder previewPurchaseOrder;
 
@@ -56,7 +61,8 @@ class PreviewPurchaseController {
     ResponseEntity<PreviewPurchaseResponse> previewPurchase(
             @RequestBody PreviewPurchaseRequest request) {
         return Problems.respond(
-                previewPurchaseOrder.handle(PurchaseLineRequest.toInput(request.lines())),
+                previewPurchaseOrder.handle(
+                        request.currency(), PurchaseLineRequest.toInput(request.lines())),
                 preview ->
                         ResponseEntity.ok(
                                 new PreviewPurchaseResponse(

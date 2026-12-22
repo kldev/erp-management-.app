@@ -22,10 +22,11 @@ public record PurchaseOrderLineDraft(UUID productId, int quantity, Money unitCos
     public record Input(UUID productId, Integer quantity, Money.Input unitCost) {}
 
     /**
-     * Keeps the order and the number of lines, so an error can point at its line. The result is
-     * valid only when no check failed.
+     * Keeps the order and the number of lines, so an error can point at its line. All costs are in
+     * the currency of the purchase. The result is valid only when no check failed.
      */
-    public static List<PurchaseOrderLineDraft> check(Checks checks, List<Input> lines) {
+    public static List<PurchaseOrderLineDraft> check(
+            Checks checks, Currency currency, List<Input> lines) {
         if (lines == null || lines.isEmpty()) {
             checks.add("lines", PurchaseOrderErrors.NO_LINES);
             return List.of();
@@ -52,7 +53,7 @@ public record PurchaseOrderLineDraft(UUID productId, int quantity, Money unitCos
                                     checks,
                                     field + ".unitCost",
                                     given.unitCost(),
-                                    Currency.PLN,
+                                    currency,
                                     MAX_COST)));
         }
         return List.copyOf(drafts);

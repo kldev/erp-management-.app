@@ -27,6 +27,8 @@ class CreatePurchaseController {
 
     record CreatePurchaseRequest(
             @Schema(description = "Active supplier") UUID supplierId,
+            @Schema(description = "Currency of the whole purchase, also of all costs")
+                    String currency,
             @Schema(description = "From 1 to 100 lines") List<PurchaseLineRequest> lines) {}
 
     record CreatedPurchaseResponse(
@@ -60,6 +62,7 @@ class CreatePurchaseController {
                         requestKey,
                         new PurchaseOrderDraft.Input(
                                 request.supplierId(),
+                                request.currency(),
                                 PurchaseLineRequest.toInput(request.lines()))),
                 purchase ->
                         ResponseEntity.created(URI.create("/api/purchases/" + purchase.id()))

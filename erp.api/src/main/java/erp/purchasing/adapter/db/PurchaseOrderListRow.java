@@ -5,6 +5,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.hibernate.annotations.Immutable;
 
@@ -35,6 +36,9 @@ class PurchaseOrderListRow {
     long version;
     Instant createdAt;
     UUID createdBy;
+    BigDecimal exchangeRate;
+    String exchangeRateTable;
+    LocalDate exchangeRateDate;
 
     protected PurchaseOrderListRow() {}
 }

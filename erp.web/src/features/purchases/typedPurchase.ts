@@ -1,10 +1,11 @@
 import { z } from "zod";
-import type {
-	CreatePurchaseRequest,
-	ProductResponse,
-	PurchaseLineRequest,
-	PurchaseResponse,
-	SupplierResponse,
+import {
+	type CreatePurchaseRequest,
+	Currency,
+	type ProductResponse,
+	type PurchaseLineRequest,
+	type PurchaseResponse,
+	type SupplierResponse,
 } from "#/api/generated/models";
 import { errorsByField, requiredText, typedPrice, typedQuantity } from "#/components/typed";
 import { refusalText } from "#/texts/refusals";
@@ -31,6 +32,7 @@ const lineSchema = z.object({
 
 const purchaseSchema = z.object({
 	supplierId: requiredText,
+	currency: z.enum(Currency),
 	lines: z
 		.array(lineSchema)
 		.min(1, refusalText("purchase_order.no_lines"))
@@ -67,6 +69,7 @@ export type Checked =
 export function checkPurchase({ supplier, lines }: TypedPurchase): Checked {
 	const checked = purchaseSchema.safeParse({
 		supplierId: supplier?.id ?? "",
+		currency: Currency.PLN,
 		lines: lines.map(toRequest),
 	});
 	return checked.success ? { purchase: checked.data } : { errors: errorsByField(checked.error) };

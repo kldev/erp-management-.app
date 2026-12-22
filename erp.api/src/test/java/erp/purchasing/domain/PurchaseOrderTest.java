@@ -5,13 +5,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import erp.shared.domain.Address;
 import erp.shared.domain.CountryCode;
 import erp.shared.domain.Currency;
+import erp.shared.domain.ExchangeRate;
 import erp.shared.domain.Money;
 import erp.shared.domain.Result;
 import erp.shared.domain.TaxNumber;
 import erp.shared.domain.VatCategory;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,6 +26,13 @@ class PurchaseOrderTest {
     private static final UUID JAN = new UUID(0, 2);
     private static final UUID ADAM = new UUID(0, 3);
     private static final Money LIMIT = pln("10000.00");
+    private static final Optional<ExchangeRate> NO_RATE = Optional.empty();
+    private static final ExchangeRate RATE =
+            new ExchangeRate(
+                    Currency.EUR,
+                    new BigDecimal("4.3"),
+                    "246/A/NBP/2026",
+                    LocalDate.of(2026, 12, 18));
     private static final Supplier LIGHT = supplier(4, true);
     private static final PurchasedProduct LAMP = product(5, "LMP-001", true);
     private static final PurchasedProduct CHAIR = product(6, "KRZ-001", true);
@@ -40,6 +50,7 @@ class PurchaseOrderTest {
                                 LIGHT.id(),
                                 PurchaseOrderStatus.DRAFT,
                                 JAN,
+                                null,
                                 List.of(
                                         saved(LAMP, 100, "80.00", "8000.00"),
                                         saved(CHAIR, 3, "0.05", "0.15")),
@@ -86,7 +97,7 @@ class PurchaseOrderTest {
         var purchase = purchase(from, 1, "80.00");
         var result =
                 switch (to) {
-                    case SUBMITTED -> purchase.submit(LIGHT, products());
+                    case SUBMITTED -> purchase.submit(LIGHT, products(), NO_RATE);
                     case APPROVED -> purchase.approve(ADAM, LIMIT);
                     case RECEIVED -> purchase.receive();
                     case CANCELLED -> purchase.cancel();
@@ -127,11 +138,13 @@ class PurchaseOrderTest {
         var withoutLamps = Map.of(LAMP.id(), product(5, "LMP-001", false));
 
         assertRefused(
-                draft.submit(supplier(4, false), products()), "purchase_order.supplier_inactive");
-        assertRefused(draft.submit(LIGHT, withoutLamps), "purchase_order.product_inactive");
+                draft.submit(supplier(4, false), products(), NO_RATE),
+                "purchase_order.supplier_inactive");
+        assertRefused(
+                draft.submit(LIGHT, withoutLamps, NO_RATE), "purchase_order.product_inactive");
         // A repeated request does not ask again.
         var submitted = purchase(PurchaseOrderStatus.SUBMITTED, 1, "80.00");
-        assertThat(submitted.submit(supplier(4, false), withoutLamps))
+        assertThat(submitted.submit(supplier(4, false), withoutLamps, NO_RATE))
                 .isEqualTo(Result.ok(submitted));
     }
 
@@ -163,6 +176,37 @@ class PurchaseOrderTest {
         assertThat(approved.approve(JAN, LIMIT)).isEqualTo(Result.ok(approved));
     }
 
+    /** 9999.99 and 10000.04 PLN. */
+    @ParameterizedTest
+    @CsvSource({"2325.58, true", "2325.59, false", "3000.00, false"})
+    void theLimitCountsInPlnAtTheRateOfTheSubmission(String cost, boolean allowed) {
+        var draft = inEuro(cost);
+        assertRefused(draft.submit(LIGHT, products(), NO_RATE), "tax.exchange_rate_missing");
+        assertRefused(
+                draft.submit(supplier(4, false), products(), NO_RATE),
+                "purchase_order.supplier_inactive");
+        var submitted = value(draft.submit(LIGHT, products(), Optional.of(RATE)));
+
+        assertThat(submitted.exchangeRate()).isEqualTo(RATE);
+        assertThat(submitted.submit(LIGHT, products(), NO_RATE)).isEqualTo(Result.ok(submitted));
+        assertThat(value(submitted.approve(ADAM, LIMIT)).exchangeRate()).isEqualTo(RATE);
+        if (allowed) {
+            value(submitted.approve(JAN, LIMIT));
+        } else {
+            assertRefused(submitted.approve(JAN, LIMIT), "purchase_order.author_cannot_approve");
+        }
+    }
+
+    @Test
+    void anotherCurrencyIsAnotherContent() {
+        var draft = purchase(PurchaseOrderStatus.DRAFT, 1, "80.00");
+
+        var changed = value(draft.change(ADAM, content(euroLine("80.00")), LIGHT, products()));
+
+        assertThat(changed.authorId()).isEqualTo(ADAM);
+        assertThat(changed.currency()).isEqualTo(Currency.EUR);
+    }
+
     @Test
     void whoeverChangesTheContentBecomesTheAuthor() {
         var draft = purchase(PurchaseOrderStatus.DRAFT, 100, "80.00");
@@ -178,9 +222,10 @@ class PurchaseOrderTest {
                                 LIGHT.id(),
                                 PurchaseOrderStatus.DRAFT,
                                 ADAM,
+                                null,
                                 List.of(saved(LAMP, 150, "80.00", "12000.00")),
                                 draft.version()));
-        var submitted = value(changed.submit(LIGHT, products()));
+        var submitted = value(changed.submit(LIGHT, products(), NO_RATE));
         assertRefused(submitted.approve(ADAM, LIMIT), "purchase_order.author_cannot_approve");
         assertThat(value(submitted.approve(JAN, LIMIT)).status())
                 .isEqualTo(PurchaseOrderStatus.APPROVED);
@@ -241,8 +286,19 @@ class PurchaseOrderTest {
                 LIGHT.id(),
                 status,
                 JAN,
+                null,
                 List.of(saved(LAMP, quantity, cost, net)),
                 7);
+    }
+
+    /** One lamp, a draft of Jan. */
+    private static PurchaseOrder inEuro(String cost) {
+        return value(create(LIGHT, euroLine(cost)));
+    }
+
+    private static PurchaseOrderLineDraft euroLine(String cost) {
+        return new PurchaseOrderLineDraft(
+                LAMP.id(), 1, new Money(new BigDecimal(cost), Currency.EUR));
     }
 
     private static PurchaseOrderDraft content(PurchaseOrderLineDraft... lines) {

@@ -1,9 +1,9 @@
 package erp.purchasing.adapter.web;
 
-import erp.purchasing.application.ApprovalLimit;
+import erp.purchasing.application.ApprovalForecast;
 import erp.purchasing.application.PurchaseOrders;
-import erp.purchasing.domain.PurchaseOrder;
 import erp.purchasing.domain.PurchaseOrderStatus;
+import erp.shared.adapter.web.ExchangeRateBody;
 import erp.shared.adapter.web.MoneyBody;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
@@ -103,8 +103,15 @@ class PurchaseReadController {
             @Schema(description = "Lines in the order in which they were given")
                     List<PurchaseLineResponse> lines,
             @Schema(description = "Sum of the lines") MoneyBody netTotal,
-            @Schema(description = "The amount is so large that its author may not approve it")
-                    boolean needsAnotherApprover,
+            @Schema(description = "Sum of the lines in PLN. Null in PLN and before the submission")
+                    MoneyBody netTotalInPln,
+            @Schema(description = "Rate from the day of the submission. Null in PLN and before it")
+                    ExchangeRateBody exchangeRate,
+            @Schema(
+                            description =
+                                    "The amount is so large that its author may not approve it. Before the submission at the rate for today, and null when there is none",
+                            nullable = true)
+                    Boolean needsAnotherApprover,
             @Schema(description = "When the purchase was created") Instant createdAt,
             @Schema(description = "Null when it was not submitted", nullable = true)
                     Instant submittedAt,
@@ -114,9 +121,10 @@ class PurchaseReadController {
                     Instant cancelledAt,
             @Schema(description = "Send it back with a change") long version) {
 
-        static PurchaseResponse of(PurchaseOrders.Shown shown, ApprovalLimit limit) {
+        static PurchaseResponse of(PurchaseOrders.Shown shown, Boolean needsAnotherApprover) {
             var purchase = shown.purchase();
             var total = purchase.netTotal();
+            var rate = purchase.exchangeRate();
             return new PurchaseResponse(
                     purchase.id(),
                     purchase.number(),
@@ -126,7 +134,9 @@ class PurchaseReadController {
                     new PurchaseAuthorResponse(purchase.authorId(), shown.authorName()),
                     shown.lines().stream().map(PurchaseLineResponse::of).toList(),
                     MoneyBody.of(total),
-                    PurchaseOrder.needsAnotherPerson(total, limit.forAuthor()),
+                    rate == null ? null : MoneyBody.of(rate.toPln(total)),
+                    ExchangeRateBody.of(rate),
+                    needsAnotherApprover,
                     shown.createdAt(),
                     shown.submittedAt(),
                     PurchaseMoveResponse.of(shown.approval()),
@@ -137,11 +147,11 @@ class PurchaseReadController {
     }
 
     private final PurchaseOrders purchases;
-    private final ApprovalLimit limit;
+    private final ApprovalForecast forecast;
 
-    PurchaseReadController(PurchaseOrders purchases, ApprovalLimit limit) {
+    PurchaseReadController(PurchaseOrders purchases, ApprovalForecast forecast) {
         this.purchases = purchases;
-        this.limit = limit;
+        this.forecast = forecast;
     }
 
     @GetMapping
@@ -190,7 +200,13 @@ class PurchaseReadController {
                         .map(Result::ok)
                         .orElseGet(() -> Result.refused(GeneralErrors.NOT_FOUND));
         return Problems.respond(
-                found, purchase -> ResponseEntity.ok(PurchaseResponse.of(purchase, limit)));
+                found,
+                shown ->
+                        ResponseEntity.ok(
+                                PurchaseResponse.of(
+                                        shown,
+                                        forecast.needsAnotherPerson(shown.purchase())
+                                                .orElse(null))));
     }
 
     private static Result<PurchaseOrders.Filter> filter(

@@ -76,7 +76,7 @@ abstract class PurchasesSupport extends ApiSupport {
     }
 
     static ObjectNode lines(ObjectNode... lines) {
-        var body = JSON.createObjectNode();
+        var body = JSON.createObjectNode().put("currency", "PLN");
         body.putArray("lines").addAll(List.of(lines));
         return body;
     }

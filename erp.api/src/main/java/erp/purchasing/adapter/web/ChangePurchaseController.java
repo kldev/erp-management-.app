@@ -29,11 +29,14 @@ class ChangePurchaseController {
     record ChangePurchaseRequest(
             @Schema(description = Changes.VERSION) Long version,
             @Schema(description = "Active supplier") UUID supplierId,
+            @Schema(description = "Currency of the whole purchase, also of all costs")
+                    String currency,
             @Schema(description = "From 1 to 100 lines, instead of all the current ones")
                     List<PurchaseLineRequest> lines) {
 
         PurchaseOrderDraft.Input toInput() {
-            return new PurchaseOrderDraft.Input(supplierId, PurchaseLineRequest.toInput(lines));
+            return new PurchaseOrderDraft.Input(
+                    supplierId, currency, PurchaseLineRequest.toInput(lines));
         }
     }
 

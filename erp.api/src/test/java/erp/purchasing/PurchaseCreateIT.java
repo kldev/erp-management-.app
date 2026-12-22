@@ -39,6 +39,7 @@ class PurchaseCreateIT extends PurchasesSupport {
                 call(key, "POST", PURCHASES, "{}"),
                 "Idempotency-Key general.required",
                 "supplierId general.required",
+                "currency general.required",
                 "lines purchase_order.no_lines");
 
         var unknown = UUID.randomUUID();
@@ -164,7 +165,9 @@ class PurchaseCreateIT extends PurchasesSupport {
     @Test
     void aPreviewReportsWrongLines() throws Exception {
         assertInvalid(
-                call(key, "POST", PURCHASES + "/preview", "{}"), "lines purchase_order.no_lines");
+                call(key, "POST", PURCHASES + "/preview", "{}"),
+                "currency general.required",
+                "lines purchase_order.no_lines");
         assertInvalid(
                 call(
                         key,

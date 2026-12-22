@@ -21,7 +21,11 @@ select purchase.id,
        purchase.cancelled_at,
        purchase.version,
        purchase.created_at,
-       purchase.created_by
+       purchase.created_by,
+       -- A view in use accepts new columns only at the end.
+       purchase.exchange_rate,
+       purchase.exchange_rate_table,
+       purchase.exchange_rate_date
 from app.purchase_orders purchase
 join app.suppliers supplier on supplier.id = purchase.supplier_id
 join app.account_name author on author.id = purchase.author_id

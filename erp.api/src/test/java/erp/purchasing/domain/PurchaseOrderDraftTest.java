@@ -3,6 +3,7 @@ package erp.purchasing.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import erp.shared.domain.Checks;
+import erp.shared.domain.Currency;
 import erp.shared.domain.FieldError;
 import erp.shared.domain.Money;
 import java.util.Arrays;
@@ -28,7 +29,7 @@ class PurchaseOrderDraftTest {
         PurchaseOrderDraft.check(
                 checks,
                 new PurchaseOrderDraft.Input(
-                        null, Arrays.asList(null, line(LAMP, 0, "-1"), line(LAMP, 1, "x"))));
+                        null, "PLN", Arrays.asList(null, line(LAMP, 0, "-1"), line(LAMP, 1, "x"))));
 
         assertErrors(
                 new FieldError("supplierId", "general.required"),
@@ -43,8 +44,8 @@ class PurchaseOrderDraftTest {
 
     @Test
     void aPurchaseHasLines() {
-        PurchaseOrderLineDraft.check(checks, null);
-        PurchaseOrderLineDraft.check(checks, List.of());
+        PurchaseOrderLineDraft.check(checks, Currency.PLN, null);
+        PurchaseOrderLineDraft.check(checks, Currency.PLN, List.of());
 
         assertErrors(
                 new FieldError("lines", "purchase_order.no_lines"),
@@ -53,10 +54,10 @@ class PurchaseOrderDraftTest {
 
     @Test
     void aPurchaseHasAtMostAHundredLines() {
-        PurchaseOrderLineDraft.check(checks, differentLines(100));
+        PurchaseOrderLineDraft.check(checks, Currency.PLN, differentLines(100));
         assertThat(checks.failed()).isFalse();
 
-        PurchaseOrderLineDraft.check(checks, differentLines(101));
+        PurchaseOrderLineDraft.check(checks, Currency.PLN, differentLines(101));
         assertErrors(new FieldError("lines", "general.out_of_range"));
     }
 
@@ -69,7 +70,7 @@ class PurchaseOrderDraftTest {
         "1, 0.001, lines[0].unitCost",
     })
     void aQuantityAndACostHaveLimits(int quantity, String cost, String wrongField) {
-        PurchaseOrderLineDraft.check(checks, List.of(line(LAMP, quantity, cost)));
+        PurchaseOrderLineDraft.check(checks, Currency.PLN, List.of(line(LAMP, quantity, cost)));
 
         if (wrongField == null) {
             assertErrors();
@@ -79,12 +80,13 @@ class PurchaseOrderDraftTest {
     }
 
     @Test
-    void theCostIsInZloty() {
+    void theCostIsInTheCurrencyOfThePurchase() {
         PurchaseOrderLineDraft.check(
                 checks,
+                Currency.PLN,
                 List.of(
                         new PurchaseOrderLineDraft.Input(
-                                LAMP, 1, new Money.Input("80.00", "USD"))));
+                                LAMP, 1, new Money.Input("80.00", "EUR"))));
 
         assertErrors(new FieldError("lines[0].unitCost", "general.currency_not_supported"));
     }
@@ -93,7 +95,9 @@ class PurchaseOrderDraftTest {
     void anUnknownProductIsMarkedAtItsLine() {
         var lines =
                 PurchaseOrderLineDraft.check(
-                        checks, List.of(line(LAMP, 1, "80.00"), line(CHAIR, 1, "380.00")));
+                        checks,
+                        Currency.PLN,
+                        List.of(line(LAMP, 1, "80.00"), line(CHAIR, 1, "380.00")));
 
         PurchaseOrderLineDraft.checkProductsExist(checks, lines, Set.of(LAMP));
 
@@ -121,21 +125,31 @@ class PurchaseOrderDraftTest {
                                 digest(CHAIR, lamp),
                                 digest(SUPPLIER, line(CHAIR, 100, "80.00")),
                                 digest(SUPPLIER, line(LAMP, 101, "80.00")),
-                                digest(SUPPLIER, line(LAMP, 100, "80.01"))))
+                                digest(SUPPLIER, line(LAMP, 100, "80.01")),
+                                digest(SUPPLIER, "EUR", inEuro(LAMP, 100, "80.00"))))
                 .doesNotHaveDuplicates();
     }
 
     private static String digest(UUID supplier, PurchaseOrderLineDraft.Input... lines) {
+        return digest(supplier, "PLN", lines);
+    }
+
+    private static String digest(
+            UUID supplier, String currency, PurchaseOrderLineDraft.Input... lines) {
         var checks = new Checks();
         var draft =
                 PurchaseOrderDraft.check(
-                        checks, new PurchaseOrderDraft.Input(supplier, List.of(lines)));
+                        checks, new PurchaseOrderDraft.Input(supplier, currency, List.of(lines)));
         assertThat(checks.errors()).isEmpty();
         return draft.digest();
     }
 
     private static PurchaseOrderLineDraft.Input line(UUID product, int quantity, String cost) {
         return new PurchaseOrderLineDraft.Input(product, quantity, new Money.Input(cost, "PLN"));
+    }
+
+    private static PurchaseOrderLineDraft.Input inEuro(UUID product, int quantity, String cost) {
+        return new PurchaseOrderLineDraft.Input(product, quantity, new Money.Input(cost, "EUR"));
     }
 
     private static List<PurchaseOrderLineDraft.Input> differentLines(int count) {
