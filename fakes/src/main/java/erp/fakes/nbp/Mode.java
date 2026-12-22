@@ -1,9 +1,9 @@
-package erp.fakes;
+package erp.fakes.nbp;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-/** How a fake service behaves until somebody changes it or the program starts again. */
-public enum Mode {
+/** How the fake bank behaves until somebody changes it or the program starts again. */
+enum Mode {
     @JsonProperty("ok")
     OK,
     /** A correct answer after a few seconds. */

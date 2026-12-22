@@ -3,9 +3,8 @@ package erp.fakes.nbp;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import erp.fakes.FakesSupport;
 import java.math.BigDecimal;
-import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
@@ -18,7 +17,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -28,9 +26,8 @@ import org.springframework.context.annotation.Primary;
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"fakes.slow-answer=300ms", "fakes.no-answer=3s"})
-class NbpTest {
+class NbpTest extends FakesSupport {
 
-    private static final HttpClient HTTP = HttpClient.newHttpClient();
     private static final String WEEK = "eur/2026-12-12/2026-12-21/?format=json";
 
     @TestConfiguration
@@ -42,12 +39,9 @@ class NbpTest {
         }
     }
 
-    @Value("${local.server.port}")
-    private int port;
-
     @AfterEach
     void backToNormal() throws Exception {
-        control("ok");
+        control("nbp", "ok");
     }
 
     @Test
@@ -100,49 +94,30 @@ class NbpTest {
 
     @Test
     void failsOnRequestAndWorksAgain() throws Exception {
-        control("error");
+        control("nbp", "error");
         assertThat(rates(WEEK).statusCode()).isEqualTo(500);
-        control("no_data");
+        control("nbp", "no_data");
         assertThat(rates(WEEK).statusCode()).isEqualTo(404);
-        control("slow");
+        control("nbp", "slow");
         var start = System.nanoTime();
         assertThat(rates(WEEK).statusCode()).isEqualTo(200);
         assertThat(Duration.ofNanos(System.nanoTime() - start))
                 .isGreaterThan(Duration.ofMillis(290));
-        control("no_answer");
+        control("nbp", "no_answer");
         assertThatThrownBy(() -> rates(WEEK)).isInstanceOf(HttpTimeoutException.class);
-        control("ok");
+        control("nbp", "ok");
         assertThat(rates(WEEK).statusCode()).isEqualTo(200);
     }
 
     @Test
     void anUnknownModeIsRefused() throws Exception {
-        assertThat(put("{\"mode\":\"broken\"}").statusCode()).isEqualTo(400);
+        assertThat(put("/control/nbp", "{\"mode\":\"broken\"}").statusCode()).isEqualTo(400);
         assertThat(rates(WEEK).statusCode()).isEqualTo(200);
-    }
-
-    private void control(String mode) throws Exception {
-        assertThat(put("{\"mode\":\"" + mode + "\"}").statusCode()).isEqualTo(204);
-    }
-
-    private HttpResponse<String> put(String body) throws Exception {
-        return send(
-                HttpRequest.newBuilder(uri("/control/nbp"))
-                        .header("Content-Type", "application/json")
-                        .PUT(HttpRequest.BodyPublishers.ofString(body)));
     }
 
     private HttpResponse<String> rates(String path) throws Exception {
         return send(
                 HttpRequest.newBuilder(uri("/nbp/api/exchangerates/rates/a/" + path))
                         .timeout(Duration.ofSeconds(1)));
-    }
-
-    private URI uri(String path) {
-        return URI.create("http://127.0.0.1:" + port + path);
-    }
-
-    private static HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
-        return HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 }
