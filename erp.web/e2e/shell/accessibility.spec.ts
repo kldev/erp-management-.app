@@ -9,7 +9,11 @@ onEachDevice((width) => {
 		await page.goto("/");
 		await new SignInScreen(page).signIn(ADMIN);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText("Administrator");
-		await check(page, "home");
+		await expect(page.getByRole("link", { name: "Sales this month" })).toBeVisible();
+		for (const each of width > 768 ? [768, 1024, width] : [width]) {
+			await page.setViewportSize({ width: each, height: 760 });
+			await check(page, `home at ${each}`);
+		}
 
 		for (const [address, heading] of [
 			["/orders", "Orders"],

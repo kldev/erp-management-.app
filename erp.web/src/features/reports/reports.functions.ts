@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
+	showDashboard,
 	showReceivables,
 	showSales,
 	showStockValue,
@@ -13,3 +14,5 @@ export const showSalesFn = createServerFn({ method: "GET" })
 export const showStockValueFn = createServerFn({ method: "GET" }).handler(() => showStockValue());
 
 export const showReceivablesFn = createServerFn({ method: "GET" }).handler(() => showReceivables());
+
+export const showDashboardFn = createServerFn({ method: "GET" }).handler(() => showDashboard());
