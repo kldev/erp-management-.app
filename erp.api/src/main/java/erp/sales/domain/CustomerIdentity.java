@@ -1,6 +1,7 @@
 package erp.sales.domain;
 
 import erp.shared.domain.Checks;
+import erp.shared.domain.CustomerKind;
 import erp.shared.domain.TaxNumber;
 
 /**

@@ -1,7 +1,5 @@
-package erp.sales.domain;
+package erp.shared.domain;
 
-import erp.shared.domain.Checks;
-import erp.shared.domain.GeneralErrors;
 import java.util.Arrays;
 import java.util.Optional;
 

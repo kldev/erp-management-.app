@@ -2,6 +2,7 @@ package erp.sales.domain;
 
 import erp.shared.domain.Address;
 import erp.shared.domain.Checks;
+import erp.shared.domain.CustomerKind;
 import erp.shared.domain.Email;
 import erp.shared.domain.TaxNumber;
 import java.util.regex.Pattern;

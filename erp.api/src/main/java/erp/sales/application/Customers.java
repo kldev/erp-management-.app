@@ -1,8 +1,8 @@
 package erp.sales.application;
 
 import erp.sales.domain.Customer;
-import erp.sales.domain.CustomerKind;
 import erp.shared.application.Chunk;
+import erp.shared.domain.CustomerKind;
 import java.util.Optional;
 import java.util.UUID;
 

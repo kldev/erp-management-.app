@@ -2,11 +2,11 @@ package erp.sales.adapter.web;
 
 import erp.sales.application.Customers;
 import erp.sales.domain.Customer;
-import erp.sales.domain.CustomerKind;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
 import erp.shared.application.Chunk;
 import erp.shared.domain.Checks;
+import erp.shared.domain.CustomerKind;
 import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Permission;
 import erp.shared.domain.Result;
