@@ -41,7 +41,7 @@ class TradeIT extends ApiSupport {
         assertThat(amount(buyer, purchase, "/netTotal")).isEqualTo("8000.00");
         var order =
                 """
-                {"customerId":"%s","pickup":true,"lines":[
+                {"customerId":"%s","currency":"PLN","pickup":true,"lines":[
                 {"productId":"%s","quantity":30,"discount":"10"}]}
                 """
                         .formatted(customer, lamp);

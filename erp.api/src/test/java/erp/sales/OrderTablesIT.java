@@ -309,7 +309,7 @@ class OrderTablesIT extends DatabaseSupport {
         return APP.sql(
                         """
                         call app.order_create(?, ?, ?, false, 'Długa 14', '31-147', 'Kraków', 'PL',
-                            'PLN', ?, ?::jsonb, null)
+                            'PLN', null, null, null, ?, ?::jsonb, null)
                         """)
                 .params(
                         id,

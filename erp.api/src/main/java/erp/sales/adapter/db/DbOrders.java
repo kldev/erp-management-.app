@@ -12,6 +12,7 @@ import erp.shared.application.Chunk;
 import erp.shared.domain.Address;
 import erp.shared.domain.CountryCode;
 import erp.shared.domain.Currency;
+import erp.shared.domain.ExchangeRate;
 import erp.shared.domain.Money;
 import erp.shared.domain.VatCategory;
 import java.math.BigDecimal;
@@ -71,6 +72,7 @@ class DbOrders implements Orders {
                                 toDomain(row),
                                 row.customerName,
                                 new Money(row.netTotal, Currency.valueOf(row.currency)),
+                                toRate(row),
                                 row.createdAt,
                                 row.createdByName,
                                 row.shippedAt,
@@ -103,7 +105,9 @@ class DbOrders implements Orders {
     public String create(NewOrder order, UUID requestKey) {
         var address = order.delivery().address();
         var total = order.netTotal();
-        return db.sql("call app.order_create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, null)")
+        var rate = Optional.ofNullable(order.exchangeRate());
+        return db.sql(
+                        "call app.order_create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, null)")
                 .params(
                         order.id(),
                         requestKey,
@@ -114,6 +118,9 @@ class DbOrders implements Orders {
                         address.city(),
                         address.country().value(),
                         total.currency().name(),
+                        rate.map(ExchangeRate::rate).orElse(null),
+                        rate.map(ExchangeRate::table).orElse(null),
+                        rate.map(ExchangeRate::publishedOn).orElse(null),
                         total.amount(),
                         toJson(order.lines()))
                 .query(String.class)
@@ -165,6 +172,16 @@ class DbOrders implements Orders {
                                         line.discount().percent(),
                                         line.net().amount()))
                         .toList());
+    }
+
+    private static ExchangeRate toRate(OrderListRow row) {
+        return row.exchangeRate == null
+                ? null
+                : new ExchangeRate(
+                        Currency.valueOf(row.currency),
+                        row.exchangeRate,
+                        row.exchangeRateTable,
+                        row.exchangeRateDate);
     }
 
     /** The lines never change, so reading them separately cannot mix two states. */

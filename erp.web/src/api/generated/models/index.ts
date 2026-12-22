@@ -54,6 +54,7 @@ export * from './customerResponse.ts';
 export * from './deleteInvoiceParams.ts';
 export * from './deletePurchaseParams.ts';
 export * from './documentType.ts';
+export * from './exchangeRateBody.ts';
 export * from './invoiceLineRequest.ts';
 export * from './invoiceLineResponse.ts';
 export * from './invoiceOrderResponse.ts';

@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
 	CountryCode,
 	type CreateOrderRequest,
+	Currency,
 	type CustomerResponse,
 	type OrderLineRequest,
 	type ProductResponse,
@@ -59,6 +60,7 @@ const orderSchema = z
 	})
 	.transform(({ delivery, ...order }) => ({
 		...order,
+		currency: Currency.PLN,
 		pickup: delivery === "pickup",
 	})) satisfies z.ZodType<CreateOrderRequest>;
 

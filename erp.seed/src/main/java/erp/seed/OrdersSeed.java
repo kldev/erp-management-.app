@@ -166,7 +166,7 @@ class OrdersSeed implements SeedStep {
         var number =
                 (String)
                         procedures.call(
-                                "call app.order_create(?, ?, ?, ?, ?, ?, ?, ?, 'PLN', ?, ?::jsonb, null)",
+                                "call app.order_create(?, ?, ?, ?, ?, ?, ?, ?, 'PLN', null, null, null, ?, ?::jsonb, null)",
                                 order.id(),
                                 // The key of the request, which is never sent again.
                                 order.id(),

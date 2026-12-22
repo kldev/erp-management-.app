@@ -6,13 +6,17 @@ import erp.shared.domain.Address;
 import erp.shared.domain.CountryCode;
 import erp.shared.domain.Currency;
 import erp.shared.domain.CustomerKind;
+import erp.shared.domain.ExchangeRate;
+import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Money;
 import erp.shared.domain.Refusal;
 import erp.shared.domain.Result;
 import erp.shared.domain.VatCategory;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
@@ -89,6 +93,27 @@ class OrderTest {
     }
 
     @Test
+    void pricesInEuroAreRoundedBeforeTheQuantityAndTheDiscount() {
+        var rate = rate("4.3");
+        var order = created(create(OFFICE, Currency.EUR, Optional.of(rate), line(LAMP, 30, "10")));
+
+        assertThat(order.exchangeRate()).isEqualTo(rate);
+        assertThat(order.lines().getFirst().unitPrice()).isEqualTo(euro("30.23"));
+        // Counted from the exact price it would be 816.22.
+        assertThat(order.netTotal()).isEqualTo(euro("816.21"));
+    }
+
+    @Test
+    void withoutARateThereIsNoOrderInEuro() {
+        assertRefused(
+                create(OFFICE, Currency.EUR, Optional.empty(), line(LAMP, 1, "0")),
+                GeneralErrors.EXCHANGE_RATE_MISSING);
+        assertRefused(
+                create(OFFICE, Currency.EUR, Optional.empty(), line(OLD_LAMP, 1, "0")),
+                OrderErrors.PRODUCT_INACTIVE);
+    }
+
+    @Test
     void anInactiveCustomerGetsNoNewOrder() {
         var inactive = new Customer(OFFICE.id(), OFFICE.details(), false, 1);
 
@@ -162,7 +187,10 @@ class OrderTest {
     void aRepeatedRequestIsRecognizedAlsoAfterAMove() {
         var same =
                 new OrderDraft(
-                        OFFICE.id(), new Delivery(false, ADDRESS), List.of(line(LAMP, 1, "0")));
+                        OFFICE.id(),
+                        Currency.PLN,
+                        new Delivery(false, ADDRESS),
+                        List.of(line(LAMP, 1, "0")));
 
         assertThat(order(OrderStatus.PENDING).isResultOf(same)).isTrue();
         assertThat(order(OrderStatus.CANCELLED).isResultOf(same)).isTrue();
@@ -176,12 +204,33 @@ class OrderTest {
 
         assertThat(
                         List.of(
-                                new OrderDraft(new UUID(9, 9), delivery, lines),
-                                new OrderDraft(OFFICE.id(), new Delivery(true, ADDRESS), lines),
-                                new OrderDraft(OFFICE.id(), new Delivery(false, elsewhere), lines),
-                                new OrderDraft(OFFICE.id(), delivery, List.of(line(LAMP, 2, "0"))),
-                                new OrderDraft(OFFICE.id(), delivery, List.of(line(LAMP, 1, "5"))),
-                                new OrderDraft(OFFICE.id(), delivery, List.of(line(PEN, 1, "0")))))
+                                new OrderDraft(new UUID(9, 9), Currency.PLN, delivery, lines),
+                                new OrderDraft(
+                                        OFFICE.id(),
+                                        Currency.PLN,
+                                        new Delivery(true, ADDRESS),
+                                        lines),
+                                new OrderDraft(
+                                        OFFICE.id(),
+                                        Currency.PLN,
+                                        new Delivery(false, elsewhere),
+                                        lines),
+                                new OrderDraft(
+                                        OFFICE.id(),
+                                        Currency.PLN,
+                                        delivery,
+                                        List.of(line(LAMP, 2, "0"))),
+                                new OrderDraft(
+                                        OFFICE.id(),
+                                        Currency.PLN,
+                                        delivery,
+                                        List.of(line(LAMP, 1, "5"))),
+                                new OrderDraft(
+                                        OFFICE.id(),
+                                        Currency.PLN,
+                                        delivery,
+                                        List.of(line(PEN, 1, "0"))),
+                                new OrderDraft(OFFICE.id(), Currency.EUR, delivery, lines)))
                 .noneMatch(order(OrderStatus.PENDING)::isResultOf);
     }
 
@@ -195,7 +244,11 @@ class OrderTest {
                         new Delivery(true, ADDRESS),
                         OrderLine.of(LAMP, 1, Discount.NONE));
         var draft =
-                new OrderDraft(OFFICE.id(), new Delivery(true, moved), List.of(line(LAMP, 1, "0")));
+                new OrderDraft(
+                        OFFICE.id(),
+                        Currency.PLN,
+                        new Delivery(true, moved),
+                        List.of(line(LAMP, 1, "0")));
 
         assertThat(order.isResultOf(draft)).isTrue();
     }
@@ -224,12 +277,23 @@ class OrderTest {
     }
 
     private static Result<NewOrder> create(Customer customer, OrderLineDraft... lines) {
-        var draft = new OrderDraft(customer.id(), new Delivery(false, ADDRESS), List.of(lines));
+        return create(customer, Currency.PLN, Optional.empty(), lines);
+    }
+
+    private static Result<NewOrder> create(
+            Customer customer,
+            Currency currency,
+            Optional<ExchangeRate> rate,
+            OrderLineDraft... lines) {
+        var draft =
+                new OrderDraft(
+                        customer.id(), currency, new Delivery(false, ADDRESS), List.of(lines));
         return NewOrder.create(
                 ID,
                 draft,
                 customer,
-                Map.of(LAMP.id(), LAMP, PEN.id(), PEN, OLD_LAMP.id(), OLD_LAMP));
+                Map.of(LAMP.id(), LAMP, PEN.id(), PEN, OLD_LAMP.id(), OLD_LAMP),
+                rate);
     }
 
     private static NewOrder created(Result<NewOrder> result) {
@@ -252,6 +316,15 @@ class OrderTest {
 
     private static Discount discount(String percent) {
         return new Discount(new BigDecimal(percent));
+    }
+
+    private static ExchangeRate rate(String rate) {
+        return new ExchangeRate(
+                Currency.EUR, new BigDecimal(rate), "1/A/NBP/2026", LocalDate.of(2026, 1, 2));
+    }
+
+    private static Money euro(String amount) {
+        return new Money(new BigDecimal(amount), Currency.EUR);
     }
 
     private static Money pln(String amount) {

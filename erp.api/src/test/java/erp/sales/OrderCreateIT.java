@@ -66,6 +66,7 @@ class OrderCreateIT extends OrdersSupport {
                 call(key, "POST", "/api/orders", "{}"),
                 "Idempotency-Key general.required",
                 "customerId general.required",
+                "currency general.required",
                 "pickup general.required",
                 "lines order.no_lines");
 
@@ -239,7 +240,7 @@ class OrderCreateIT extends OrdersSupport {
                         {"productId":"%s","sku":"LMP-001","productName":"Lampa biurkowa",\
                         "unitPrice":{"amount":"129.99","currency":"PLN"},\
                         "net":{"amount":"3509.73","currency":"PLN"},"stock":100,"active":true}],\
-                        "netTotal":{"amount":"4289.67","currency":"PLN"}}\
+                        "netTotal":{"amount":"4289.67","currency":"PLN"},"exchangeRate":null}\
                         """
                                 .formatted(chair, lamp));
         assertNothingHappened();
@@ -247,7 +248,10 @@ class OrderCreateIT extends OrdersSupport {
 
     @Test
     void aPreviewReportsWrongLines() throws Exception {
-        assertInvalid(call(key, "POST", "/api/orders/preview", "{}"), "lines order.no_lines");
+        assertInvalid(
+                call(key, "POST", "/api/orders/preview", "{}"),
+                "currency general.required",
+                "lines order.no_lines");
         assertInvalid(
                 preview(lines(line(UUID.randomUUID(), 0, "-1"))),
                 "lines[0].productId general.unknown_reference",

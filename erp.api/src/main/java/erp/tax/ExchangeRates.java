@@ -10,7 +10,8 @@ public interface ExchangeRates {
 
     /**
      * The rate for documents of this day: the last one published before it. Only reads what is
-     * already saved, so it never waits for the bank. An older rate is not given instead.
+     * already saved, so it never waits for the bank. An older rate is not given instead. PLN never
+     * has one.
      */
     Optional<ExchangeRate> forDocumentsOf(LocalDate day, Currency currency);
 }

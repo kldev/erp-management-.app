@@ -29,6 +29,8 @@ class CreateOrderController {
 
     record CreateOrderRequest(
             @Schema(description = "Active customer") UUID customerId,
+            @Schema(description = "Currency of the whole order. Prices in EUR are converted")
+                    String currency,
             @Schema(description = "The customer takes the goods from the warehouse") Boolean pickup,
             @Schema(description = "Address in Poland. Not read for a pickup")
                     AddressBody deliveryAddress,
@@ -37,6 +39,7 @@ class CreateOrderController {
         OrderDraft.Input toInput() {
             return new OrderDraft.Input(
                     customerId,
+                    currency,
                     pickup,
                     AddressBody.toInput(deliveryAddress),
                     OrderLineRequest.toInput(lines));

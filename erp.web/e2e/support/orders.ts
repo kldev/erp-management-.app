@@ -34,6 +34,7 @@ export async function addOrder({
 	const admin = await signIn(ADMIN);
 	const order: CreateOrderRequest = {
 		customerId: customer.id,
+		currency: "PLN",
 		pickup: deliveryAddress === null,
 		deliveryAddress,
 		lines: lines ?? [{ productId: (await addLamp()).id, quantity: 1, discount: "" }],

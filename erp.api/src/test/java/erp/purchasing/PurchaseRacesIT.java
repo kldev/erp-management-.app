@@ -154,7 +154,10 @@ class PurchaseRacesIT extends PurchasesSupport {
     /** One piece of each product, picked up by the customer. */
     private HttpResponse<String> order(String session, UUID customer, UUID... products)
             throws Exception {
-        var order = JSON.createObjectNode().put("customerId", customer.toString());
+        var order =
+                JSON.createObjectNode()
+                        .put("customerId", customer.toString())
+                        .put("currency", "PLN");
         order.put("pickup", true);
         var lines = order.putArray("lines");
         for (var product : products) {

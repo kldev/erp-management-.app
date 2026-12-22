@@ -74,6 +74,8 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"stock.reason_required": "Write why the stock is different.",
 	"supplier.tax_number_taken": "Another supplier already has this tax number.",
 	"tax.country_not_supported": "We do not deliver to this country yet.",
+	"tax.exchange_rate_missing":
+		"There is no exchange rate for today yet, so nothing can be done in EUR. Try again in a moment.",
 	"tax.unknown_category": "There is no such VAT category.",
 };
 

@@ -31,6 +31,7 @@ test("sends numbers as the API takes them, to the address of the customer", () =
 		customerId: "c1",
 		pickup: false,
 		deliveryAddress: address,
+		currency: "PLN",
 		lines: [{ productId: "p1", quantity: 30, discount: "12.5" }],
 	});
 });

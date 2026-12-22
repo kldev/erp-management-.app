@@ -4,6 +4,7 @@ import erp.sales.domain.NewOrder;
 import erp.sales.domain.Order;
 import erp.sales.domain.OrderStatus;
 import erp.shared.application.Chunk;
+import erp.shared.domain.ExchangeRate;
 import erp.shared.domain.Money;
 import java.time.Instant;
 import java.util.Optional;
@@ -36,12 +37,13 @@ public interface Orders {
 
     /**
      * An order with everything a person sees on its card. Moves that have not happened are null,
-     * and so is the invoice when there is no active one.
+     * and so are the exchange rate in PLN and the invoice when there is no active one.
      */
     record Shown(
             Order order,
             String customerName,
             Money netTotal,
+            ExchangeRate exchangeRate,
             Instant createdAt,
             String createdByName,
             Instant shippedAt,

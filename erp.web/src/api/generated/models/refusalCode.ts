@@ -72,5 +72,6 @@ export const RefusalCode = {
   stockreason_required: 'stock.reason_required',
   suppliertax_number_taken: 'supplier.tax_number_taken',
   taxcountry_not_supported: 'tax.country_not_supported',
+  taxexchange_rate_missing: 'tax.exchange_rate_missing',
   taxunknown_category: 'tax.unknown_category',
 } as const;

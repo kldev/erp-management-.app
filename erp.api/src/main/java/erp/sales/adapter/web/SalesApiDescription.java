@@ -51,6 +51,13 @@ class SalesApiDescription {
             property(api, "OrderInvoiceResponse", "status", reference("InvoiceStatus"));
             property(api, "OrderLineResponse", "vatCategory", reference("VatCategory"));
 
+            for (var schema : List.of("CreateOrderRequest", "PreviewOrderRequest")) {
+                property(api, schema, "currency", reference("Currency"));
+            }
+            for (var schema : List.of("OrderResponse", "PreviewOrderResponse")) {
+                property(api, schema, "exchangeRate", nullableReference("ExchangeRateBody"));
+            }
+
             property(api, "AddressBody", "country", reference("CountryCode"));
             property(api, "TaxNumberBody", "country", reference("CountryCode"));
             property(

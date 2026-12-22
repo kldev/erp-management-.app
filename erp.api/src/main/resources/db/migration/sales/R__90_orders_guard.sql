@@ -14,6 +14,6 @@ create or replace trigger order_lines_guard
 
 create or replace trigger orders_guard
     before delete or update of id, number, request_key, customer_id, pickup, street, postal_code, city, country,
-        currency, net_total, created_at, created_by
+        currency, exchange_rate, exchange_rate_table, exchange_rate_date, net_total, created_at, created_by
     on app.orders
     for each row execute function app.refuse_order_change();
