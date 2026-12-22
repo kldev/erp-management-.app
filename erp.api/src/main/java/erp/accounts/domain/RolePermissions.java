@@ -42,6 +42,7 @@ public final class RolePermissions {
             case PURCHASES_MANAGE -> Set.of(ADMINISTRATOR, PURCHASING);
             case PURCHASES_APPROVE -> Set.of(ADMINISTRATOR, PURCHASING);
             case PURCHASES_RECEIVE -> Set.of(ADMINISTRATOR, WAREHOUSE);
+            case REPORTS_READ -> Set.of(ADMINISTRATOR, FINANCE);
         };
     }
 }

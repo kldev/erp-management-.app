@@ -6,4 +6,5 @@ export * from './inventory/inventory.ts';
 export * from './invoices/invoices.ts';
 export * from './orders/orders.ts';
 export * from './purchases/purchases.ts';
+export * from './reports/reports.ts';
 export * from './suppliers/suppliers.ts';

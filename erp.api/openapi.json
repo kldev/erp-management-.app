@@ -3175,6 +3175,36 @@
         "tags" : [ "purchases" ]
       }
     },
+    "/api/reports/stock-value" : {
+      "get" : {
+        "description" : "An estimate: the current stock at the current cost from the catalog, also of inactive products. Requires `reports.read`.",
+        "operationId" : "showStockValue",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockValueResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Show the value of the stock",
+        "tags" : [ "reports" ]
+      }
+    },
     "/api/stock/{productId}/adjustments" : {
       "post" : {
         "description" : "Sent twice, it changes the stock twice. Requires `stock.adjust`.",
@@ -3919,6 +3949,35 @@
           }
         },
         "required" : [ "active", "id", "name", "version" ]
+      },
+      "CategoryValueResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the category"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name of the category"
+          },
+          "pieces" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Pieces in stock"
+          },
+          "products" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Products in stock"
+          },
+          "value" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Value in PLN"
+          }
+        },
+        "required" : [ "id", "name", "pieces", "products", "value" ]
       },
       "ChangeAccountRequest" : {
         "type" : "object",
@@ -5512,7 +5571,7 @@
       },
       "Permission" : {
         "type" : "string",
-        "enum" : [ "accounts.manage", "catalog.read", "catalog.manage", "stock.adjust", "customers.read", "customers.manage", "orders.read", "orders.manage", "invoices.read", "invoices.manage", "suppliers.manage", "purchases.read", "purchases.manage", "purchases.approve", "purchases.receive" ]
+        "enum" : [ "accounts.manage", "catalog.read", "catalog.manage", "stock.adjust", "customers.read", "customers.manage", "orders.read", "orders.manage", "invoices.read", "invoices.manage", "suppliers.manage", "purchases.read", "purchases.manage", "purchases.approve", "purchases.receive", "reports.read" ]
       },
       "PreviewInvoiceLineResponse" : {
         "type" : "object",
@@ -6168,6 +6227,33 @@
           }
         },
         "required" : [ "change", "createdAt", "createdByName", "document", "id", "quantityAfter", "reason", "type" ]
+      },
+      "StockValueResponse" : {
+        "type" : "object",
+        "properties" : {
+          "categories" : {
+            "type" : "array",
+            "description" : "Categories with goods in stock, from the most valuable one",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryValueResponse"
+            }
+          },
+          "pieces" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Pieces in stock"
+          },
+          "products" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Products in stock"
+          },
+          "value" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Value of all the goods in PLN"
+          }
+        },
+        "required" : [ "categories", "pieces", "products", "value" ]
       },
       "SupplierResponse" : {
         "type" : "object",

@@ -35,7 +35,7 @@ class OpenApiIT extends ApiSupport {
     void describesCodesAndErrors() throws Exception {
         var schemas = json(get("/v3/api-docs")).get("components").get("schemas");
 
-        assertThat(schemas.get("Permission").get("enum").size()).isEqualTo(15);
+        assertThat(schemas.get("Permission").get("enum").size()).isEqualTo(16);
         assertThat(schemas.get("Role").get("enum").size()).isEqualTo(6);
         assertThat(schemas.get("Problem").get("properties").has("errors")).isTrue();
         assertThat(json(get("/v3/api-docs")).get("paths").propertyNames())
