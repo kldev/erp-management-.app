@@ -1,0 +1,14 @@
+spring:
+  application.name: fakes
+  # A request without an answer holds only a virtual thread.
+  threads.virtual.enabled: true
+
+server:
+  address: ${FAKES_ADDRESS:127.0.0.1}
+  port: ${FAKES_PORT:8090}
+  # Requests left without an answer must not hold up the end of the program.
+  shutdown: immediate
+
+fakes:
+  slow-answer: 3s
+  no-answer: 60s

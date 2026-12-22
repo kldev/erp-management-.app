@@ -144,6 +144,17 @@ java -jar target/erp-seed.jar         # reads infrastructure/.env, needs ERP_SEE
 <http://127.0.0.1:8080/actuator/health/readiness> answers `{"status":"UP"}` when both database users can connect. All endpoints
 are described in [`erp.api/openapi.json`](erp.api/openapi.json), and the front end generates its client from this file.
 
+### Outside services
+
+[`fakes`](fakes) is a separate program that stands in for services of other companies. So far it answers like the exchange
+rates of the National Bank of Poland, in the same format. **Its rates are made up and have no value for taxes.**
+`start.ps1 -Dev` runs it on port 8090, and `./mvnw.cmd spring-boot:run` in `fakes` does the same without a container.
+It can also fail on request, with the mode `slow`, `error`, `no_answer` or `no_data`, until it gets `ok`:
+
+```powershell
+Invoke-RestMethod http://localhost:8090/control/nbp -Method Put -ContentType application/json -Body '{"mode":"error"}'
+```
+
 ## Tests
 
 ```powershell
@@ -156,6 +167,11 @@ cd erp.api
 ```powershell
 cd erp.seed
 ./mvnw.cmd verify                     # the sample data, on a real PostgreSQL with the migrations of the API
+```
+
+```powershell
+cd fakes
+./mvnw.cmd verify                     # answers and failures of the made-up services, without Docker
 ```
 
 ```powershell

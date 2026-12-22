@@ -9,7 +9,7 @@ usage() {
 Usage: ./start.sh [OPTION]
 
   (none)        Start the database and create its users
-  --dev         Start the database, the API and the front end, which reloads after each change
+  --dev         Start the database, the API, the made-up outside services and the front end, which reloads after each change
   --seed        Add sample people, customers, suppliers, products with their stock, orders, invoices, and purchases, when --dev has already run once. Data that is already there does not change
   --init-env    Create .env from .env.example, without overwriting
   --ps          Show the containers
@@ -42,7 +42,7 @@ case "${1:-}" in
         ;;
     --dev)
         require_env
-        compose up -d --wait api web
+        compose up -d --wait api web fakes
         echo "The application: http://localhost:3000"
         ;;
     --seed) require_env; compose run --rm seed ;;

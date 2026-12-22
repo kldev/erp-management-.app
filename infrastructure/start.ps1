@@ -16,7 +16,7 @@ Runs the local database, with -Dev also the API and the front end. Keep the comm
 param(
     # Create .env from .env.example. An existing file is not overwritten.
     [Parameter(ParameterSetName = 'InitEnv')][switch]$InitEnv,
-    # Start the database, the API and the front end, which reloads after each change.
+    # Start the database, the API, the made-up outside services and the front end, which reloads after each change.
     [Parameter(ParameterSetName = 'Dev')][switch]$Dev,
     # Add sample people, customers, suppliers, products with their stock, orders, invoices, and purchases, when -Dev has already run once. Data that is already there does not change.
     [Parameter(ParameterSetName = 'Seed')][switch]$Seed,
@@ -66,7 +66,7 @@ switch ($PSCmdlet.ParameterSetName) {
         Invoke-Compose @('ps')
     }
     'Dev' {
-        Invoke-Compose @('up', '-d', '--wait', 'api', 'web')
+        Invoke-Compose @('up', '-d', '--wait', 'api', 'web', 'fakes')
         Write-Host 'The application: http://localhost:3000'
     }
     'Seed' { Invoke-Compose @('run', '--rm', 'seed') }
