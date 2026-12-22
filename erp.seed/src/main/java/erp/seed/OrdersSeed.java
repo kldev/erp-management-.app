@@ -36,7 +36,7 @@ class OrdersSeed implements SeedStep {
                             Status.SHIPPED,
                             line("LMP-003", 12, "15", "2238.90"),
                             line("BEZ-001", 2, "0", "378.00")),
-                    // We deliver only in Poland, so a company from Germany collects its goods.
+                    // Goods that a company from Germany collects here are sold with Polish VAT.
                     order(
                                     4,
                                     "Bürobedarf Nord GmbH",
@@ -69,7 +69,18 @@ class OrdersSeed implements SeedStep {
                                     Status.SHIPPED,
                                     line("KRZ-003", 10, "0", "899.00"))
                             .pickedUp()
-                            .soldInEuro());
+                            .soldInEuro(),
+                    // These two leave Poland.
+                    order(
+                            10,
+                            "Bürobedarf Nord GmbH",
+                            Status.SHIPPED,
+                            line("KRZ-003", 10, "0", "899.00")),
+                    order(
+                            11,
+                            "Bureau Central SA",
+                            Status.PENDING,
+                            line("KRZ-003", 10, "0", "899.00")));
 
     enum Status {
         PENDING,

@@ -42,6 +42,10 @@ class InvoicesSeedTest {
                         assertThat(invoice.order().status())
                                 .isNotEqualTo(OrdersSeed.Status.CANCELLED);
                     }
+                    if (invoice.isWithoutVat()) {
+                        assertThat(invoice.deliveryCountry()).isNotEqualTo("PL");
+                        assertThat(invoice.customer().taxNumber()).doesNotEndWith("6");
+                    }
                 });
         var active =
                 InvoicesSeed.INVOICES.stream()
