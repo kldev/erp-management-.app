@@ -46,7 +46,7 @@ public record Receivables(LocalDate day, Amounts total, List<Customer> customers
         }
 
         private BigDecimal afterDueDate() {
-            return total().amount().subtract(in(Overdue.NOT_YET).amount());
+            return total().minus(in(Overdue.NOT_YET)).amount();
         }
     }
 

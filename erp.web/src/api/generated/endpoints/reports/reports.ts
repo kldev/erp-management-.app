@@ -6,6 +6,8 @@
  */
 import type {
   ReceivablesResponse,
+  SalesReportResponse,
+  ShowSalesParams,
   StockValueResponse
 } from '../../models';
 
@@ -26,6 +28,37 @@ export const getShowReceivablesUrl = () => {
 export const showReceivables = async ( options?: Parameters<typeof request>[1]): Promise<ReceivablesResponse> => {
 
   return request<ReceivablesResponse>(getShowReceivablesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+export const getShowSalesUrl = (params: ShowSalesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/reports/sales?${stringifiedParams}` : `/api/reports/sales`
+}
+
+/**
+ * Sent and paid invoices by the day of issue, in PLN. The period has at most 366 days. An invoice in EUR counts at its own exchange rate. Requires `reports.read`.
+ * @summary Show the sales of a period
+ */
+export const showSales = async (params: ShowSalesParams, options?: Parameters<typeof request>[1]): Promise<SalesReportResponse> => {
+
+  return request<SalesReportResponse>(getShowSalesUrl(params),
   {
     ...options,
     method: 'GET'

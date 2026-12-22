@@ -3205,6 +3205,55 @@
         "tags" : [ "reports" ]
       }
     },
+    "/api/reports/sales" : {
+      "get" : {
+        "description" : "Sent and paid invoices by the day of issue, in PLN. The period has at most 366 days. An invoice in EUR counts at its own exchange rate. Requires `reports.read`.",
+        "operationId" : "showSales",
+        "parameters" : [ {
+          "description" : "First day of the period",
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Last day of the period, which also counts",
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SalesReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Show the sales of a period",
+        "tags" : [ "reports" ]
+      }
+    },
     "/api/reports/stock-value" : {
       "get" : {
         "description" : "An estimate: the current stock at the current cost from the catalog, also of inactive products. Requires `reports.read`.",
@@ -4869,6 +4918,25 @@
         },
         "required" : [ "active", "address", "email", "id", "kind", "name", "phone", "taxNumber", "version" ]
       },
+      "CustomerSalesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the customer"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Current name of the customer"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total"
+          }
+        },
+        "required" : [ "id", "name", "net" ]
+      },
       "CustomerVatNumberResponse" : {
         "type" : "object",
         "properties" : {
@@ -5356,6 +5424,21 @@
           }
         },
         "required" : [ "amount", "currency" ]
+      },
+      "MonthSalesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "month" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "First day of the month"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total of the days that belong to the period"
+          }
+        },
+        "required" : [ "month", "net" ]
       },
       "MovementDocumentResponse" : {
         "type" : "object",
@@ -5909,6 +5992,29 @@
         },
         "required" : [ "active", "categoryActive", "categoryId", "categoryName", "cost", "description", "id", "lowStock", "lowStockThreshold", "name", "price", "sku", "stock", "vatCategory", "version" ]
       },
+      "ProductSalesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "Name from the invoices"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total"
+          },
+          "pieces" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Pieces sold"
+          },
+          "sku" : {
+            "type" : "string",
+            "description" : "SKU from the invoices"
+          }
+        },
+        "required" : [ "name", "net", "pieces", "sku" ]
+      },
       "PurchaseAuthorResponse" : {
         "type" : "object",
         "properties" : {
@@ -6237,6 +6343,72 @@
       "Role" : {
         "type" : "string",
         "enum" : [ "administrator", "sales", "warehouse", "purchasing", "finance", "hr" ]
+      },
+      "SalesReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "customers" : {
+            "type" : "array",
+            "description" : "At most ten customers, from the largest one",
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerSalesResponse"
+            }
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "First day of the period"
+          },
+          "gross" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Gross total in PLN"
+          },
+          "invoices" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Number of invoices"
+          },
+          "months" : {
+            "type" : "array",
+            "description" : "Every month of the period, also without any sales",
+            "items" : {
+              "$ref" : "#/components/schemas/MonthSalesResponse"
+            }
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total in PLN"
+          },
+          "otherCustomers" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total of the customers who are not listed"
+          },
+          "otherProducts" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total of the products that are not listed"
+          },
+          "products" : {
+            "type" : "array",
+            "description" : "At most ten products, from the largest one",
+            "items" : {
+              "$ref" : "#/components/schemas/ProductSalesResponse"
+            }
+          },
+          "services" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net total of services, which are not in the catalog"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Last day of the period"
+          },
+          "vat" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "VAT in PLN"
+          }
+        },
+        "required" : [ "customers", "from", "gross", "invoices", "months", "net", "otherCustomers", "otherProducts", "products", "services", "to", "vat" ]
       },
       "SentInvoiceResponse" : {
         "type" : "object",

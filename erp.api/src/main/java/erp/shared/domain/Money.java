@@ -56,6 +56,14 @@ public record Money(BigDecimal amount, Currency currency) {
         return new Money(amount.add(other.amount), currency);
     }
 
+    /** Different currencies are a bug in the caller, not a refusal. */
+    public Money minus(Money other) {
+        if (currency != other.currency) {
+            throw new IllegalArgumentException("Cannot take " + other + " from " + this);
+        }
+        return new Money(amount.subtract(other.amount), currency);
+    }
+
     /** Rounds the result once, halves up, so the factor has to be exact. */
     public Money times(BigDecimal factor) {
         return new Money(
