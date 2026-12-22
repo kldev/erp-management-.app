@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import type { Role } from "../../src/api/generated/models";
 import { addPerson, type Person, rename } from "../support/accounts";
 import { addCategory, addProduct, changeProduct, deactivateProduct } from "../support/catalog";
+import { inPln, withoutExchangeRate } from "../support/exchangeRates";
 import { addPurchase, movePurchase } from "../support/purchases";
 import { SignInScreen } from "../support/SignInScreen";
 import { addSupplier } from "../support/suppliers";
@@ -39,9 +40,12 @@ const addGoods = async () =>
 		category: await addCategory({ name: `Biuro ${randomUUID()}` }),
 	});
 
-const bought = ({ id }: { id: string }, quantity: number, amount = "80.00") => [
-	{ productId: id, quantity, unitCost: { amount, currency: "PLN" as const } },
-];
+const bought = (
+	{ id }: { id: string },
+	quantity: number,
+	amount = "80.00",
+	currency: "PLN" | "EUR" = "PLN",
+) => [{ productId: id, quantity, unitCost: { amount, currency } }];
 
 test("shows what is bought, with the names of that moment", async ({ page }) => {
 	const lamp = await addGoods();
@@ -154,6 +158,45 @@ test("also an administrator cannot approve a large purchase of their own", async
 	await open(page, `/purchases/${id}`, author);
 	await expect(page.getByText("someone else has to approve")).toBeVisible();
 	await expect(card(page).buttons).toHaveText(["Cancel purchase"]);
+});
+
+test("a purchase in EUR counts the limit in PLN at the rate of its submission", async ({
+	page,
+}) => {
+	const author = await addPerson("purchasing");
+	const { id } = await addPurchase({
+		supplier: await addSupplier({ name: "Nordlicht Leuchten" }),
+		currency: "EUR",
+		lines: bought(await addGoods(), 100, "30.00", "EUR"),
+		author,
+	});
+	const { status, submit, approve, question, value } = card(page);
+	await open(page, `/purchases/${id}`, author);
+	await expect(value("Exchange rate")).toHaveCount(0);
+	await expect(page.getByText("Net total in PLN")).toHaveCount(0);
+	const bringBack = await withoutExchangeRate(page, { id }, '"submit"');
+	const confirm = async () => {
+		await submit.click();
+		await expect(question).toContainText("large amount at the exchange rate for today, someone");
+		await question.getByRole("button", { name: "Submit" }).click();
+	};
+
+	await confirm();
+	await expect(page.getByRole("alert")).toContainText("There is no exchange rate for today yet");
+	await expect(status).toHaveText("Draft");
+	await bringBack();
+	await confirm();
+	await expect(status).toHaveText("Submitted");
+	await expect(page.getByRole("alert")).toHaveCount(0);
+	await expect(value("Exchange rate")).toHaveText(
+		/^1 EUR = 4\.\d{4} PLN, NBP table \d{3}\/A\/NBP\/\d{4} of \d{1,2} [A-Z][a-z]{2} \d{4}$/,
+	);
+	const [, rate = ""] = /= ([\d.]+) PLN/.exec(await value("Exchange rate").innerText()) ?? [];
+	const inZloty = inPln("3000.00", rate).replace(/(\d{3}\.)/, ",$1");
+	await expect(page.getByText("Net total3,000.00 EUR")).toBeVisible();
+	await expect(page.getByText(`Net total in PLN${inZloty} PLN`)).toBeVisible();
+	await expect(page.getByText("You wrote this purchase, so someone else")).toBeVisible();
+	await expect(approve).toHaveCount(0);
 });
 
 test("the warehouse receives the goods into stock", async ({ page }) => {

@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import { useId } from "react";
-import type { PreviewPurchaseLineResponse } from "#/api/generated/models";
+import type { Currency, PreviewPurchaseLineResponse } from "#/api/generated/models";
 import { MoneyText } from "#/components/MoneyText";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -8,6 +8,7 @@ import { completeLines, type TypedLine } from "#/features/purchases/typedPurchas
 
 type Props = {
 	lines: TypedLine[];
+	currency: Currency;
 	/** Lines counted by the API, by the product. */
 	counted: Map<string, PreviewPurchaseLineResponse>;
 	/** The amounts are older than what is typed. */
@@ -53,7 +54,7 @@ export function PurchaseLinesField({ lines, onChange, errors, ...common }: Props
 	);
 }
 
-type LineProps = Pick<Props, "counted" | "outdated" | "onRemove"> & {
+type LineProps = Pick<Props, "currency" | "counted" | "outdated" | "onRemove"> & {
 	line: TypedLine;
 	/** As in the request. */
 	name: string;
@@ -62,14 +63,23 @@ type LineProps = Pick<Props, "counted" | "outdated" | "onRemove"> & {
 	costError: string | undefined;
 };
 
-function Line({ line, name, counted, outdated, onChange, onRemove, ...errors }: LineProps) {
+function Line({
+	line,
+	name,
+	currency,
+	counted,
+	outdated,
+	onChange,
+	onRemove,
+	...errors
+}: LineProps) {
 	const id = useId();
 	const { quantityError, costError } = errors;
 	const { product, quantity, unitCost } = line;
 	const count = counted.get(product.id);
 	const { active } = count ?? product;
 	/** An amount of what was typed before the mistake would be misleading. */
-	const complete = completeLines([line]).length > 0;
+	const complete = completeLines([line], currency).length > 0;
 
 	return (
 		<li className={`${ROW} relative border-b py-2.5 @3xl:items-center`}>

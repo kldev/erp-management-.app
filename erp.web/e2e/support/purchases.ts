@@ -10,6 +10,7 @@ import { ADMIN } from "./settings";
 
 type NewPurchase = {
 	supplier: { id: string };
+	currency?: CreatePurchaseRequest["currency"];
 	/** Without them one piece of a new product is bought. */
 	lines?: CreatePurchaseRequest["lines"];
 	status?: PurchaseOrderStatus;
@@ -25,17 +26,23 @@ const MOVES: Record<PurchaseOrderStatus, string[]> = {
 	cancelled: ["submit", "cancel"],
 };
 
-/** Without lines: one piece for 80.00 PLN. The administrator makes the moves, so cannot approve a large one of their own. */
-export async function addPurchase({ supplier, lines, status = "draft", author }: NewPurchase) {
+/** Without lines: one piece for 80.00. The administrator makes the moves, so cannot approve a large one of their own. */
+export async function addPurchase({
+	supplier,
+	currency = "PLN",
+	lines,
+	status = "draft",
+	author,
+}: NewPurchase) {
 	const admin = await signIn(ADMIN);
 	const purchase: CreatePurchaseRequest = {
 		supplierId: supplier.id,
-		currency: "PLN",
+		currency,
 		lines: lines ?? [
 			{
 				productId: (await addLamp()).id,
 				quantity: 1,
-				unitCost: { amount: "80.00", currency: "PLN" },
+				unitCost: { amount: "80.00", currency },
 			},
 		],
 	};

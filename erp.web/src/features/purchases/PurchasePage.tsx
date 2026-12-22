@@ -4,6 +4,7 @@ import type { PurchaseMoveResponse, PurchaseResponse } from "#/api/generated/mod
 import { DataState } from "#/components/DataState";
 import { DateTimeText } from "#/components/DateTimeText";
 import { DetailRow } from "#/components/DetailRow";
+import { ExchangeRateText } from "#/components/ExchangeRateText";
 import { NotFoundPage } from "#/components/NotFoundPage";
 import { Page } from "#/components/Page";
 import { PurchaseStatusMark } from "#/components/PurchaseStatusMark";
@@ -46,7 +47,7 @@ export function PurchasePage({ id }: { id: string }) {
 }
 
 function PurchaseDetails({ purchase }: { purchase: PurchaseResponse }) {
-	const { submittedAt, approval, receipt, cancelledAt } = purchase;
+	const { submittedAt, exchangeRate, approval, receipt, cancelledAt } = purchase;
 	return (
 		<Section title="Details">
 			<dl className="grid gap-2">
@@ -60,6 +61,11 @@ function PurchaseDetails({ purchase }: { purchase: PurchaseResponse }) {
 				{submittedAt && (
 					<DetailRow name="Submitted">
 						<DateTimeText value={submittedAt} />
+					</DetailRow>
+				)}
+				{exchangeRate && (
+					<DetailRow name="Exchange rate">
+						<ExchangeRateText value={exchangeRate} />
 					</DetailRow>
 				)}
 				{approval && <MoveRow name="Approved" move={approval} />}

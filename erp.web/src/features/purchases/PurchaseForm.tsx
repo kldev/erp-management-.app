@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useRef, useState } from "react";
-import type {
-	CreatePurchaseRequest,
-	ProductResponse,
-	PurchaseLineRequest,
+import {
+	type CreatePurchaseRequest,
+	Currency,
+	type PreviewPurchaseRequest,
+	type ProductResponse,
 } from "#/api/generated/models";
 import { placeErrors } from "#/api/placeErrors";
+import { CurrencyField } from "#/components/CurrencyField";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { LeaveQuestion } from "#/components/LeaveQuestion";
 import { MoneyText } from "#/components/MoneyText";
@@ -21,11 +23,11 @@ import {
 	checkPurchase,
 	completeLines,
 	fieldsOf,
+	inCurrency,
 	isTyped,
 	MAX_LINES,
 	newLine,
 	TOO_MANY_LINES,
-	type TypedLine,
 	type TypedPurchase,
 } from "#/features/purchases/typedPurchase";
 import { SupplierChoice } from "#/features/suppliers/SupplierChoice";
@@ -51,7 +53,7 @@ export function PurchaseForm({ initial, submit, discardTitle, onSave, explain, c
 	const [saving, setSaving] = useState(false);
 	const [refusal, setRefusal] = useState<unknown>(null);
 	const { form, focus } = useFieldFocus();
-	const { preview, fresh, waiting, current } = usePreview(values.lines);
+	const { preview, last, fresh, waiting, current } = usePreview(values);
 	const saved = useRef(false);
 
 	const refused = placePurchaseErrors(refusal, values);
@@ -67,7 +69,7 @@ export function PurchaseForm({ initial, submit, discardTitle, onSave, explain, c
 	};
 
 	/** The last total stays, but dimmed, until the next one comes. */
-	const shown = waiting ? preview.data : current;
+	const shown = waiting ? last : current;
 
 	const change = (next: Partial<TypedPurchase>) => {
 		setValues((before) => ({ ...before, ...next }));
@@ -77,7 +79,7 @@ export function PurchaseForm({ initial, submit, discardTitle, onSave, explain, c
 	const add = (product: ProductResponse) => {
 		const at = values.lines.findIndex((line) => line.product.id === product.id);
 		if (at < 0) {
-			change({ lines: [...values.lines, newLine(product)] });
+			change({ lines: [...values.lines, newLine(product, values.currency)] });
 		}
 		focus(`lines[${at < 0 ? values.lines.length : at}].quantity`);
 	};
@@ -135,10 +137,18 @@ export function PurchaseForm({ initial, submit, discardTitle, onSave, explain, c
 					</div>
 				</Section>
 				<Section title="Products">
+					<div className="max-w-160">
+						<CurrencyField
+							value={values.currency}
+							onChange={(currency) => change(inCurrency(currency, values))}
+							error={errors.currency}
+						/>
+					</div>
 					{values.lines.length > 0 && (
 						<PurchaseLinesField
 							lines={values.lines}
-							counted={new Map(preview.data?.lines.map((line) => [line.productId, line]))}
+							currency={values.currency}
+							counted={new Map(last?.lines.map((line) => [line.productId, line]))}
 							outdated={!fresh}
 							onChange={(lines) => change({ lines })}
 							onRemove={(removed) => {
@@ -152,7 +162,8 @@ export function PurchaseForm({ initial, submit, discardTitle, onSave, explain, c
 						<ProductChoice
 							name="lines"
 							label="Add product"
-							amount="cost"
+							// The cost in the catalog says little about a price in EUR.
+							amount={values.currency === Currency.PLN ? "cost" : null}
 							onChoose={add}
 							error={errors.lines}
 						/>
@@ -177,7 +188,11 @@ export function PurchaseForm({ initial, submit, discardTitle, onSave, explain, c
 							</strong>
 						</p>
 						{shown?.needsAnotherApprover && (
-							<p className="text-sm">Someone else has to approve such a large amount.</p>
+							<p className="text-sm">
+								{values.currency === Currency.PLN
+									? "Someone else has to approve such a large amount."
+									: "At the exchange rate for today, someone else has to approve such a large amount."}
+							</p>
 						)}
 					</div>
 					<div className="flex flex-wrap gap-2">
@@ -200,17 +215,19 @@ const placePurchaseErrors = (error: unknown, values: TypedPurchase) =>
 	});
 
 /** Amounts from the API, a moment after the person stops typing. */
-function usePreview(lines: TypedLine[]) {
-	const complete = completeLines(lines);
-	const wanted = JSON.stringify(complete);
+function usePreview({ currency, lines }: TypedPurchase) {
+	const complete = completeLines(lines, currency);
+	const wanted = JSON.stringify({ currency, lines: complete } satisfies PreviewPurchaseRequest);
 	const asked = usePaused(wanted);
-	const preview = useQuery(purchasePreviewQuery(JSON.parse(asked) as PurchaseLineRequest[]));
+	const preview = useQuery(purchasePreviewQuery(JSON.parse(asked) as PreviewPurchaseRequest));
+	/** Amounts in another currency than the chosen one would only mislead. */
+	const last = preview.data?.netTotal.currency === currency ? preview.data : undefined;
 	const all = lines.length > 0 && complete.length === lines.length;
 	// With nothing to count there is nothing to wait for.
 	const fresh =
 		asked === wanted &&
 		(complete.length === 0 || !(preview.isFetching || preview.isPlaceholderData));
 	/** Only when it is about everything that is typed now. */
-	const current = all && fresh ? preview.data : undefined;
-	return { preview, fresh, current, waiting: all && !current && !preview.error };
+	const current = all && fresh ? last : undefined;
+	return { preview, last, fresh, current, waiting: all && !current && !preview.error };
 }

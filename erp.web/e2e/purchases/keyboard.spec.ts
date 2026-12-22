@@ -79,11 +79,11 @@ test("makes and changes a purchase without a mouse", async ({ page }) => {
 	await expect(heading).toHaveText("New purchase");
 	await tabTo(page, page.getByRole("combobox", { name: "Supplier" }));
 	await keyboard.type(supplier.name);
-	await expect(page.getByRole("option")).toHaveCount(1);
+	await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(1);
 	await keyboard.press("Enter");
 	await tabTo(page, page.getByRole("combobox", { name: "Add product" }));
 	await keyboard.type(lamp.sku);
-	await expect(page.getByRole("option")).toHaveCount(1);
+	await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(1);
 	await keyboard.press("Enter");
 	await expect(quantity).toBeFocused();
 	await keyboard.type("100");

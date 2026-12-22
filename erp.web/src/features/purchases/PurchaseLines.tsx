@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { PurchaseLineResponse, PurchaseResponse } from "#/api/generated/models";
+import type { MoneyBody, PurchaseLineResponse, PurchaseResponse } from "#/api/generated/models";
 import { ActiveMark } from "#/components/ActiveMark";
 import { groupThousands, MoneyText } from "#/components/MoneyText";
 import { Section } from "#/components/Section";
@@ -15,21 +15,28 @@ type LinesProps = {
 
 /** Names from the moment the draft was saved. The catalog may already have other ones. */
 export function PurchaseLines({ purchase }: { purchase: PurchaseResponse }) {
-	const { lines, netTotal, status } = purchase;
+	const { lines, netTotal, netTotalInPln, status } = purchase;
 	const markInactive = status === "draft";
 	return (
 		<Section title="Products">
 			<div>
 				<LineTable lines={lines} markInactive={markInactive} />
 				<LineCards lines={lines} markInactive={markInactive} />
-				<p className="flex justify-between gap-4 py-2.5 md:justify-end md:px-2.5">
-					<span className="text-muted-foreground">Net total</span>
-					<strong>
-						<MoneyText value={netTotal} />
-					</strong>
-				</p>
+				<Total name="Net total" value={netTotal} />
+				{netTotalInPln && <Total name="Net total in PLN" value={netTotalInPln} />}
 			</div>
 		</Section>
+	);
+}
+
+function Total({ name, value }: { name: string; value: MoneyBody }) {
+	return (
+		<p className="flex justify-between gap-4 py-1 first-of-type:pt-2.5 md:justify-end md:px-2.5">
+			<span className="text-muted-foreground">{name}</span>
+			<strong>
+				<MoneyText value={value} />
+			</strong>
+		</p>
 	);
 }
 
