@@ -28,6 +28,7 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.postgresql.util.PSQLException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 
 /** Goods that move because of a document, the way other modules move them. */
@@ -154,6 +155,77 @@ class DocumentStockIT extends DatabaseSupport {
         assertThat(movements(lamp)).isEmpty();
     }
 
+    @Test
+    void aReceiptAddsToTheStockAndStartsItWhenThereIsNone() {
+        fill(lamp, 7);
+        var document = purchase(1);
+
+        receive(document, new Line(lamp, 100), new Line(chair, 5));
+
+        assertThat(quantities()).isEqualTo(Map.of(lamp, 107, chair, 5));
+        assertThat(movements(lamp)).containsExactly(movement("receipt", 100, 107, document));
+        assertThat(movements(chair)).containsExactly(movement("receipt", 5, 5, document));
+    }
+
+    @Test
+    void goodsOfAPurchaseComeOnlyOnce() {
+        var document = purchase(1);
+        receive(document, new Line(lamp, 100));
+
+        assertThatThrownBy(() -> receive(document, new Line(chair, 1), new Line(lamp, 100)))
+                .isInstanceOf(DuplicateKeyException.class)
+                .hasMessageContaining("ux_stock_movement_document");
+
+        // The whole receipt is undone, also the line that was new.
+        assertThat(quantities()).isEqualTo(Map.of(lamp, 100, chair, 0));
+        assertThat(movements(chair)).isEmpty();
+    }
+
+    @Test
+    void aRepeatedProductIsNotReceived() {
+        assertThatThrownBy(() -> receive(purchase(1), new Line(lamp, 1), new Line(lamp, 2)))
+                .isInstanceOf(DataAccessException.class);
+
+        assertThat(quantities()).containsEntry(lamp, 0);
+    }
+
+    /** Some of the products have no stock yet, so there is nothing to lock before it is added. */
+    @RepeatedTest(5)
+    void receiptsAndIssuesOfTheSameProductsDoNotBlockEachOther() throws Exception {
+        fill(lamp, 1000);
+        fill(chair, 1000);
+        var category = addCategory("Nowe");
+        var received = new ArrayList<>(List.of(new Line(lamp, 2), new Line(chair, 2)));
+        IntStream.range(0, 20)
+                .mapToObj(i -> new Line(addProduct("NEW-" + i, "Nowy", category), 2))
+                .forEach(received::add);
+
+        var calls = new ArrayList<Callable<Void>>();
+        for (var i = 0; i < 20; i++) {
+            var purchase = purchase(i);
+            var order = document(i);
+            var forward = i % 2 == 0;
+            calls.add(() -> {
+                receive(purchase, (forward ? received : received.reversed()).toArray(Line[]::new));
+                return null;
+            });
+            calls.add(() -> {
+                var lines = List.of(new Line(lamp, 1), new Line(chair, 1));
+                issue(order, (forward ? lines.reversed() : lines).toArray(Line[]::new));
+                return null;
+            });
+        }
+        Concurrently.run(calls);
+
+        assertThat(quantities()).isEqualTo(Map.of(lamp, 1020, chair, 1020));
+        for (var line : received.subList(2, received.size())) {
+            assertThat(movements(line.productId()))
+                    .extracting(Movement::quantityAfter)
+                    .containsExactlyElementsOf(
+                            IntStream.rangeClosed(1, 20).map(n -> 2 * n).boxed().toList());
+        }
+    }
+
     /** Half of them take the goods and half bring them back, each time in another order. */
     @RepeatedTest(5)
     void documentsWithTheSameProductsDoNotBlockEachOther() throws Exception {
@@ -194,6 +266,10 @@ class DocumentStockIT extends DatabaseSupport {
         asSystem(() -> stock.issue(document, List.of(lines)));
     }
 
+    private void receive(Document document, Line... lines) {
+        asSystem(() -> stock.receive(document, List.of(lines)));
+    }
+
     private void takeBack(Document document, Line... lines) {
         asSystem(() -> stock.takeBack(document, List.of(lines)));
     }
@@ -231,10 +307,21 @@ class DocumentStockIT extends DatabaseSupport {
                 DocumentType.ORDER, new UUID(1, number), "SO-2026-%05d".formatted(number));
     }
 
+    private static Document purchase(int number) {
+        return new Document(
+                DocumentType.PURCHASE_ORDER, new UUID(2, number), "PO-2026-%05d".formatted(number));
+    }
+
     private static Movement movement(
             String type, int change, int quantityAfter, Document document) {
         return new Movement(
-                type, change, quantityAfter, "order", document.id(), document.number(), SYSTEM);
+                type,
+                change,
+                quantityAfter,
+                document.type().code(),
+                document.id(),
+                document.number(),
+                SYSTEM);
     }
 
     private static void fill(UUID product, int quantity) {

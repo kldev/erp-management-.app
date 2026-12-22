@@ -3946,7 +3946,7 @@
       },
       "DocumentType" : {
         "type" : "string",
-        "enum" : [ "order" ]
+        "enum" : [ "order", "purchase_order" ]
       },
       "InvoiceLineRequest" : {
         "type" : "object",

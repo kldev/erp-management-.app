@@ -49,6 +49,11 @@ class DbDocumentStock implements DocumentStock {
     }
 
     @Override
+    public void receive(Document document, List<Line> lines) {
+        move("call app.stock_receive(?, ?, ?, ?, ?, ?)", document, lines);
+    }
+
+    @Override
     public void takeBack(Document document, List<Line> lines) {
         move("call app.stock_return(?, ?, ?, ?, ?, ?)", document, lines);
     }
