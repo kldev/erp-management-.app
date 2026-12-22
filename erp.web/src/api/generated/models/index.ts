@@ -78,6 +78,7 @@ export * from './productResponse.ts';
 export * from './refusalCode.ts';
 export * from './renameCategoryRequest.ts';
 export * from './role.ts';
+export * from './sentInvoiceResponse.ts';
 export * from './signInRequest.ts';
 export * from './stockAdjustedResponse.ts';
 export * from './stockMovementResponse.ts';

@@ -16,6 +16,8 @@ import type {
   ListInvoicesParams,
   PreviewInvoiceRequest,
   PreviewInvoiceResponse,
+  SentInvoiceResponse,
+  VersionRequest,
   VersionResponse
 } from '../../models';
 
@@ -224,6 +226,29 @@ export const changeInvoice = async (id: string,
 );}
 
 
+export const getCancelInvoiceUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoices/${id}/cancel`
+}
+
+/**
+ * Not a paid one. It keeps its number, and its order may get another invoice. Requires `invoices.manage`.
+ * @summary Cancel an invoice
+ */
+export const cancelInvoice = async (id: string,
+    versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getCancelInvoiceUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', versionRequest, options?.headers)
+  }
+);}
+
+
 export const getChangeInvoiceDueDateUrl = (id: string,) => {
 
 
@@ -243,6 +268,52 @@ export const changeInvoiceDueDate = async (id: string,
   {
     ...options,
     ...jsonRequestOptions('PUT', changeInvoiceDueDateRequest, options?.headers)
+  }
+);}
+
+
+export const getPayInvoiceUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoices/${id}/pay`
+}
+
+/**
+ * Only a sent one, and always the whole amount. It cannot be undone. Requires `invoices.manage`.
+ * @summary Mark an invoice as paid
+ */
+export const payInvoice = async (id: string,
+    versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<VersionResponse> => {
+
+  return request<VersionResponse>(getPayInvoiceUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', versionRequest, options?.headers)
+  }
+);}
+
+
+export const getSendInvoiceUrl = (id: string,) => {
+
+
+
+
+  return `/api/invoices/${id}/send`
+}
+
+/**
+ * Only a draft whose due date has not passed. Gives it the number and today's date, and fixes the buyer and the VAT. No e-mail is sent. Requires `invoices.manage`.
+ * @summary Send an invoice
+ */
+export const sendInvoice = async (id: string,
+    versionRequest: VersionRequest, options?: Parameters<typeof request>[1]): Promise<SentInvoiceResponse> => {
+
+  return request<SentInvoiceResponse>(getSendInvoiceUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', versionRequest, options?.headers)
   }
 );}
 
