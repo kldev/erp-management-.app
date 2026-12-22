@@ -3175,6 +3175,36 @@
         "tags" : [ "purchases" ]
       }
     },
+    "/api/reports/receivables" : {
+      "get" : {
+        "description" : "Gross amounts of sent invoices in PLN. An invoice in EUR counts at its own exchange rate. Requires `reports.read`.",
+        "operationId" : "showReceivables",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReceivablesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Show unpaid invoices by the time since the due date",
+        "tags" : [ "reports" ]
+      }
+    },
     "/api/reports/stock-value" : {
       "get" : {
         "description" : "An estimate: the current stock at the current cost from the catalog, also of inactive products. Requires `reports.read`.",
@@ -6112,6 +6142,77 @@
           }
         },
         "required" : [ "createdAt", "id", "netTotal", "number", "status", "supplierId", "supplierName" ]
+      },
+      "ReceivableAmountsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "longer" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "More than 90 days after the due date"
+          },
+          "notOverdue" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Before the due date or on it"
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "All together"
+          },
+          "upTo30Days" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "From 1 to 30 days after the due date"
+          },
+          "upTo60Days" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "From 31 to 60 days after the due date"
+          },
+          "upTo90Days" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "From 61 to 90 days after the due date"
+          }
+        },
+        "required" : [ "longer", "notOverdue", "total", "upTo30Days", "upTo60Days", "upTo90Days" ]
+      },
+      "ReceivableCustomerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amounts" : {
+            "$ref" : "#/components/schemas/ReceivableAmountsResponse",
+            "description" : "Amounts of this customer"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the customer"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Current name of the customer"
+          }
+        },
+        "required" : [ "amounts", "id", "name" ]
+      },
+      "ReceivablesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amounts" : {
+            "$ref" : "#/components/schemas/ReceivableAmountsResponse",
+            "description" : "Amounts of all customers"
+          },
+          "customers" : {
+            "type" : "array",
+            "description" : "Customers who have to pay, from the largest amount after its due date",
+            "items" : {
+              "$ref" : "#/components/schemas/ReceivableCustomerResponse"
+            }
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Day in Poland on which the time since the due date was counted"
+          }
+        },
+        "required" : [ "amounts", "customers", "day" ]
       },
       "RefusalCode" : {
         "type" : "string",
