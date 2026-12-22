@@ -7,12 +7,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import erp.testing.ApiSupport;
 import erp.testing.Concurrently;
 import java.net.http.HttpResponse;
+import java.sql.DriverManager;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class StockRacesIT extends ApiSupport {
 
@@ -49,6 +53,45 @@ class StockRacesIT extends ApiSupport {
         assertThat(responses).allSatisfy(r -> assertThat(r.statusCode()).isEqualTo(201));
         assertThat(quantities()).containsExactly(50);
         assertHistoryAddsUp(10);
+    }
+
+    /**
+     * The list of low stock depends on both, so the later one must wait and see what the earlier
+     * one did.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void theThresholdAndTheStockChangeTogether(boolean thresholdFirst) throws Exception {
+        assertThat(adjust(10).call().statusCode()).isEqualTo(201);
+        var threshold = "update app.products set low_stock_threshold = 15";
+        var stock = "update app.stock_items set quantity = 30";
+        // Low when only one of the changes is seen, and not low after both.
+        ADMIN.sql("update app.products set low_stock_threshold = ?")
+                .param(thresholdFirst ? 30 : 5)
+                .update();
+
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor();
+                var first = DriverManager.getConnection(URL, "postgres", "test")) {
+            first.setAutoCommit(false);
+            first.createStatement().execute("set local erp.actor_id = '" + EWA + "'");
+            first.createStatement().execute(thresholdFirst ? threshold : stock);
+            var second =
+                    executor.submit(() -> ADMIN.sql(thresholdFirst ? stock : threshold).update());
+            while (!second.isDone() && !somebodyWaits()) {
+                Thread.sleep(10);
+            }
+            first.commit();
+            second.get();
+        }
+
+        assertThat(ADMIN.sql("select low from app.product_stock").query(Boolean.class).single())
+                .isFalse();
+    }
+
+    private static boolean somebodyWaits() {
+        return ADMIN.sql("select exists (select from pg_locks where not granted)")
+                .query(Boolean.class)
+                .single();
     }
 
     private Callable<HttpResponse<String>> adjust(int change) {

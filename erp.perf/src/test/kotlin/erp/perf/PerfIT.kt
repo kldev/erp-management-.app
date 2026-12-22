@@ -57,6 +57,20 @@ class PerfIT {
     }
 
     @Test
+    fun listsTheProductsLowOnStock() {
+        none(
+            """
+            select from app.products product
+            left join app.stock_items item on item.product_id = product.id
+            left join app.low_stock_products listed on listed.product_id = product.id
+            where (product.low_stock_threshold > 0
+                   and coalesce(item.quantity, 0) <= product.low_stock_threshold)
+                  <> (listed.product_id is not null)
+            """,
+        )
+    }
+
+    @Test
     fun keepsTheStockEqualToItsMovements() {
         none(
             """

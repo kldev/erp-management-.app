@@ -223,6 +223,14 @@ class Load(
         ) {
             add(it.id, it.stock)
         }
+        // Normally kept by a trigger, and those do not run here.
+        copy.rows(
+            "app.low_stock_products",
+            "product_id",
+            basics.products.filter { it.lowStockThreshold > 0 && it.stock <= it.lowStockThreshold },
+        ) {
+            add(it.id)
+        }
         // Their position is given by the database, so they must come in the order of time.
         copy.rows(
             "app.stock_movements",

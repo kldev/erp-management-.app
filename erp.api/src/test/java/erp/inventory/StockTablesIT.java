@@ -114,6 +114,20 @@ class StockTablesIT extends DatabaseSupport {
                 .isEqualTo(low);
     }
 
+    @Test
+    void theStockStopsBeingLowAndIsLowAgain() {
+        assertThat(lowStock()).containsExactly(lamp);
+
+        adjust(100, "Opening stock");
+        assertThat(lowStock()).isEmpty();
+
+        ADMIN.sql("update app.products set low_stock_threshold = 100").update();
+        assertThat(lowStock()).containsExactly(lamp);
+
+        ADMIN.sql("update app.products set low_stock_threshold = 0").update();
+        assertThat(lowStock()).isEmpty();
+    }
+
     @ParameterizedTest
     @ValueSource(
             strings = {
@@ -191,6 +205,12 @@ class StockTablesIT extends DatabaseSupport {
                         "select change, quantity_after, reason, created_by_name"
                                 + " from app.stock_movement_list order by position")
                 .query(Movement.class)
+                .list();
+    }
+
+    private static List<UUID> lowStock() {
+        return READER.sql("select product_id from app.product_stock where low")
+                .query(UUID.class)
                 .list();
     }
 }
