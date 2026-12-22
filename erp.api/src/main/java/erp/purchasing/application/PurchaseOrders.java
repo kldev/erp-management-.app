@@ -10,7 +10,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Port. Methods that change data need an open write session. */
+/**
+ * Port. Methods that change data need an open write session. The ones with a version return the new
+ * one.
+ */
 public interface PurchaseOrders {
 
     /** A null field means no filter. The text is a part of the number or of the supplier's name. */
@@ -47,6 +50,8 @@ public interface PurchaseOrders {
     /** What the first request with a key asked for and got. */
     record FirstRequest(UUID id, String number, String digest) {}
 
+    Optional<PurchaseOrder> find(UUID id);
+
     Optional<Shown> show(UUID id);
 
     /** From the newest one. */
@@ -60,4 +65,19 @@ public interface PurchaseOrders {
      * used the key.
      */
     String create(PurchaseOrder purchase, UUID requestKey, String requestDigest);
+
+    /** Replaces the supplier and all lines, and the current actor becomes the author. */
+    long saveContent(PurchaseOrder purchase, long expectedVersion);
+
+    long saveSubmitted(PurchaseOrder purchase, long expectedVersion);
+
+    /** Approved by the current actor. */
+    long saveApproved(PurchaseOrder purchase, long expectedVersion);
+
+    /** Received by the current actor. */
+    long saveReceived(PurchaseOrder purchase, long expectedVersion);
+
+    long saveCancelled(PurchaseOrder purchase, long expectedVersion);
+
+    void delete(PurchaseOrder purchase, long expectedVersion);
 }

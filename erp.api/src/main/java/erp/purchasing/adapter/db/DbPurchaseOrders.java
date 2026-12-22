@@ -57,6 +57,13 @@ class DbPurchaseOrders implements PurchaseOrders {
         this.db = db;
     }
 
+    /** In one snapshot, like {@link #show}. */
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<PurchaseOrder> find(UUID id) {
+        return show(id).map(Shown::purchase);
+    }
+
     /**
      * Lines of a draft may change, and they are read separately. One snapshot for both queries
      * keeps them together with their purchase.
@@ -117,6 +124,49 @@ class DbPurchaseOrders implements PurchaseOrders {
                         toJson(purchase.lines()))
                 .query(String.class)
                 .single();
+    }
+
+    @Override
+    public long saveContent(PurchaseOrder purchase, long expectedVersion) {
+        return newVersion(
+                "call app.purchase_order_change(?, ?, ?, ?::jsonb, ?)",
+                purchase.id(),
+                purchase.supplierId(),
+                purchase.netTotal().amount(),
+                toJson(purchase.lines()),
+                expectedVersion);
+    }
+
+    @Override
+    public long saveSubmitted(PurchaseOrder purchase, long expectedVersion) {
+        return newVersion("call app.purchase_order_submit(?, ?)", purchase.id(), expectedVersion);
+    }
+
+    @Override
+    public long saveApproved(PurchaseOrder purchase, long expectedVersion) {
+        return newVersion("call app.purchase_order_approve(?, ?)", purchase.id(), expectedVersion);
+    }
+
+    @Override
+    public long saveReceived(PurchaseOrder purchase, long expectedVersion) {
+        return newVersion("call app.purchase_order_receive(?, ?)", purchase.id(), expectedVersion);
+    }
+
+    @Override
+    public long saveCancelled(PurchaseOrder purchase, long expectedVersion) {
+        return newVersion("call app.purchase_order_cancel(?, ?)", purchase.id(), expectedVersion);
+    }
+
+    @Override
+    public void delete(PurchaseOrder purchase, long expectedVersion) {
+        db.sql("call app.purchase_order_delete(?, ?)")
+                .params(purchase.id(), expectedVersion)
+                .update();
+    }
+
+    /** Procedures take the expected version and give back the new one in the same parameter. */
+    private long newVersion(String call, Object... parameters) {
+        return db.sql(call).params(parameters).query(Long.class).single();
     }
 
     private static Move toMove(String personName, Instant at) {

@@ -2641,6 +2641,46 @@
       }
     },
     "/api/purchases/{id}" : {
+      "delete" : {
+        "description" : "Its number is not used again. A submitted purchase is cancelled. Requires `purchases.manage`.",
+        "operationId" : "deletePurchase",
+        "parameters" : [ {
+          "description" : "Draft to delete",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Version the person saw. An older one is refused",
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Delete a draft",
+        "tags" : [ "purchases" ]
+      },
       "get" : {
         "description" : "Requires `purchases.read`.",
         "operationId" : "getPurchase",
@@ -2677,6 +2717,254 @@
           }
         },
         "summary" : "Get a purchase",
+        "tags" : [ "purchases" ]
+      },
+      "put" : {
+        "description" : "The person who changes it becomes its author. The same content changes nothing. Requires `purchases.manage`.",
+        "operationId" : "changePurchase",
+        "parameters" : [ {
+          "description" : "Draft to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePurchaseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Change the content of a draft",
+        "tags" : [ "purchases" ]
+      }
+    },
+    "/api/purchases/{id}/approve" : {
+      "post" : {
+        "description" : "A large one has to be approved by somebody else than its author, whatever their role. Requires `purchases.approve`.",
+        "operationId" : "approvePurchase",
+        "parameters" : [ {
+          "description" : "Purchase to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Approve a submitted purchase",
+        "tags" : [ "purchases" ]
+      }
+    },
+    "/api/purchases/{id}/cancel" : {
+      "post" : {
+        "description" : "Any that has not been received. Requires `purchases.manage`.",
+        "operationId" : "cancelPurchase",
+        "parameters" : [ {
+          "description" : "Purchase to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Cancel a purchase",
+        "tags" : [ "purchases" ]
+      }
+    },
+    "/api/purchases/{id}/receive" : {
+      "post" : {
+        "description" : "Always all of them. They are added to the stock at once. Requires `purchases.receive`.",
+        "operationId" : "receivePurchase",
+        "parameters" : [ {
+          "description" : "Purchase to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Receive the goods of an approved purchase",
+        "tags" : [ "purchases" ]
+      }
+    },
+    "/api/purchases/{id}/submit" : {
+      "post" : {
+        "description" : "The content cannot change any more. The supplier and the products have to be active. Requires `purchases.manage`.",
+        "operationId" : "submitPurchase",
+        "parameters" : [ {
+          "description" : "Purchase to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Submit a draft for approval",
         "tags" : [ "purchases" ]
       }
     },
@@ -3646,6 +3934,29 @@
           }
         },
         "required" : [ "categoryId", "cost", "description", "lowStockThreshold", "name", "price", "sku", "vatCategory", "version" ]
+      },
+      "ChangePurchaseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "description" : "From 1 to 100 lines, instead of all the current ones",
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseLineRequest"
+            }
+          },
+          "supplierId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Active supplier"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "lines", "supplierId", "version" ]
       },
       "ChangeSupplierAddressRequest" : {
         "type" : "object",

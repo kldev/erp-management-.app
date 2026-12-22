@@ -44,6 +44,33 @@ abstract class PurchasesSupport extends ApiSupport {
                         .header("Idempotency-Key", requestKey));
     }
 
+    /** Creates a draft and gives its path. */
+    String draft(ObjectNode... lines) throws Exception {
+        return path(json(create(purchase(lines))));
+    }
+
+    HttpResponse<String> change(String session, String path, long version, ObjectNode content)
+            throws Exception {
+        return call(session, "PUT", path, content.put("version", version).toString());
+    }
+
+    HttpResponse<String> move(String session, String path, String move, long version)
+            throws Exception {
+        return call(session, "POST", path + "/" + move, "{\"version\":" + version + "}");
+    }
+
+    JsonNode shown(String path) throws Exception {
+        return json(call(key, "GET", path));
+    }
+
+    static int stockOfProduct(UUID product) {
+        return ADMIN.sql(
+                        "select coalesce(sum(quantity), 0) from app.stock_items where product_id = ?")
+                .param(product)
+                .query(Integer.class)
+                .single();
+    }
+
     ObjectNode purchase(ObjectNode... lines) {
         return lines(lines).put("supplierId", supplier.toString());
     }
