@@ -13,5 +13,11 @@ interface SeedStep {
 
     Summary run(Database database) throws SQLException;
 
-    record Summary(List<String> added, List<String> existing) {}
+    /** Skipped is what no longer fits the data, with the reason. */
+    record Summary(List<String> added, List<String> existing, List<String> skipped) {
+
+        Summary(List<String> added, List<String> existing) {
+            this(added, existing, List.of());
+        }
+    }
 }

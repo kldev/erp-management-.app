@@ -10,7 +10,7 @@ Usage: ./start.sh [OPTION]
 
   (none)        Start the database and create its users
   --dev         Start the database, the API and the front end, which reloads after each change
-  --seed        Add sample people, customers, and products with their stock, when --dev has already run once. Data that is already there does not change
+  --seed        Add sample people, customers, products with their stock, and orders, when --dev has already run once. Data that is already there does not change
   --init-env    Create .env from .env.example, without overwriting
   --ps          Show the containers
   -l, --logs    Follow the logs
