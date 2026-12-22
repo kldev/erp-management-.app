@@ -5,11 +5,13 @@
  * OpenAPI spec version: 1
  */
 import type { BuyerResponse } from './buyerResponse.ts';
+import type { CountryCode } from './countryCode.ts';
 import type { ExchangeRateBody } from './exchangeRateBody.ts';
 import type { InvoiceLineResponse } from './invoiceLineResponse.ts';
 import type { InvoiceOrderResponse } from './invoiceOrderResponse.ts';
 import type { InvoiceStatus } from './invoiceStatus.ts';
 import type { InvoiceTotalsResponse } from './invoiceTotalsResponse.ts';
+import type { InvoiceVatNumberResponse } from './invoiceVatNumberResponse.ts';
 
 export interface InvoiceResponse {
   /** Data from the day of sending. For a draft the current data of the customer */
@@ -25,10 +27,14 @@ export interface InvoiceResponse {
   createdByName: string;
   /** Customer */
   customerId: string;
+  /** Country where the goods go */
+  deliveryCountry: CountryCode;
   /** Last day to pay */
   dueDate: string;
   /** Rate of the VAT in PLN, from the issue date. Null in PLN and before sending */
   exchangeRate: ExchangeRateBody | null;
+  /** Sums that the draft would be sent with now. Null when they are the same, and when it cannot be sent before the VAT number is checked */
+  expectedTotals: InvoiceTotalsResponse | null;
   /** Identifier */
   id: string;
   /**
@@ -56,6 +62,8 @@ export interface InvoiceResponse {
   status: InvoiceStatus;
   /** Sums of the lines */
   totals: InvoiceTotalsResponse;
+  /** Check of the buyer's EU VAT number. Null when the VAT does not depend on it */
+  vatNumberCheck: InvoiceVatNumberResponse | null;
   /** Send it back with a change */
   version: number;
 }

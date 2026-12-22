@@ -4,9 +4,11 @@ import erp.invoicing.domain.Buyer;
 import erp.invoicing.domain.Invoice;
 import erp.invoicing.domain.InvoiceStatus;
 import erp.shared.application.Chunk;
+import erp.shared.domain.CountryCode;
 import erp.shared.domain.Money;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -50,6 +52,9 @@ public interface Invoices {
             Instant paidAt,
             Instant cancelledAt) {}
 
+    /** The buyer is the current customer. */
+    record DraftAbroad(CountryCode deliveryCountry, Buyer buyer) {}
+
     /** What the database adds to an invoice when it is sent. */
     record Numbered(String number, long version) {}
 
@@ -59,6 +64,9 @@ public interface Invoices {
 
     /** From the newest one. */
     Chunk<Summary> list(Filter filter, int page, int size);
+
+    /** Drafts for goods delivered outside Poland, from the oldest one. */
+    List<DraftAbroad> draftsAbroad();
 
     /** Also a draft is active, only a cancelled invoice is not. */
     boolean hasActiveFor(UUID orderId);

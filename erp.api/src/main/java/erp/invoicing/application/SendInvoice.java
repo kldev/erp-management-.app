@@ -1,10 +1,8 @@
 package erp.invoicing.application;
 
 import erp.invoicing.application.Invoices.Numbered;
-import erp.invoicing.domain.Buyer;
 import erp.invoicing.domain.Invoice;
 import erp.sales.Buyers;
-import erp.sales.Buyers.BuyerData;
 import erp.shared.application.Today;
 import erp.shared.application.WriteSession;
 import erp.shared.domain.Checks;
@@ -22,7 +20,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class SendInvoice {
 
-    /** The total may differ from the draft, when a VAT rate has changed since then. */
+    /** The total may differ from the draft, when its VAT is another one than the draft had. */
     public record Sent(String number, Money grossTotal, long version) {}
 
     private final Invoices invoices;
@@ -73,18 +71,13 @@ public class SendInvoice {
     /** Everything is read once for one day, so the date, the rates and the number agree. */
     private Result<Invoice> decide(Invoice invoice) {
         var day = today.date();
-        var customer = buyers.find(invoice.customerId()).orElseThrow();
-        var sale = InvoiceTaxes.saleTo(invoice.deliveryCountry(), customer);
+        var buyer = InvoiceTaxes.toBuyer(buyers.find(invoice.customerId()).orElseThrow());
+        var sale = taxes.saleTo(invoice.deliveryCountry(), buyer, day);
         return invoice.send(
                 day,
-                toBuyer(customer),
+                buyer,
                 sale,
                 taxes.of(day, sale, invoice.items()),
                 exchangeRates.forDocumentsOf(day, invoice.currency()));
-    }
-
-    private static Buyer toBuyer(BuyerData customer) {
-        return new Buyer(
-                customer.kind(), customer.name(), customer.taxNumber(), customer.address());
     }
 }

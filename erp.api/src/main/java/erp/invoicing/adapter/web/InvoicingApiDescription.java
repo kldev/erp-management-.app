@@ -49,6 +49,24 @@ class InvoicingApiDescription {
                 property(api, schema, "vatInPln", nullableReference("MoneyBody"));
             }
             property(api, "InvoiceResponse", "exchangeRate", nullableReference("ExchangeRateBody"));
+            property(
+                    api,
+                    "InvoiceResponse",
+                    "vatNumberCheck",
+                    nullableReference("InvoiceVatNumberResponse"));
+            property(
+                    api,
+                    "InvoiceResponse",
+                    "expectedTotals",
+                    nullableReference("InvoiceTotalsResponse"));
+            property(api, "InvoiceResponse", "deliveryCountry", reference("CountryCode"));
+            // The lists of codes are described by sales.
+            property(api, "InvoiceVatNumberResponse", "status", reference("VatNumberStatus"));
+            property(
+                    api,
+                    "InvoiceVatNumberResponse",
+                    "source",
+                    nullableReference("VatNumberSource"));
             property(api, "BuyerResponse", "kind", reference("CustomerKind"));
             property(api, "BuyerResponse", "taxNumber", nullableReference("TaxNumberBody"));
             property(api, "InvoiceLineResponse", "vatCategory", reference("VatCategory"));

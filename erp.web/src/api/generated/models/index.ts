@@ -64,6 +64,7 @@ export * from './invoiceResponse.ts';
 export * from './invoiceStatus.ts';
 export * from './invoiceSummaryResponse.ts';
 export * from './invoiceTotalsResponse.ts';
+export * from './invoiceVatNumberResponse.ts';
 export * from './listAccountsParams.ts';
 export * from './listCustomersParams.ts';
 export * from './listInvoicesParams.ts';

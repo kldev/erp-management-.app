@@ -54,8 +54,9 @@ public class CreateOrderInvoice {
         }
         var order = found.orElseThrow();
         var toInvoice = toDomain(order);
-        var customer = buyers.find(order.customerId()).orElseThrow();
-        var sale = InvoiceTaxes.saleTo(order.deliveryCountry(), customer);
+        var day = today.date();
+        var buyer = InvoiceTaxes.toBuyer(buyers.find(order.customerId()).orElseThrow());
+        var sale = taxes.saleTo(order.deliveryCountry(), buyer, day);
         var decided =
                 Invoice.fromOrder(
                         Uuid7.create(),
@@ -63,7 +64,7 @@ public class CreateOrderInvoice {
                         invoices.hasActiveFor(orderId),
                         dueDate,
                         sale,
-                        taxes.of(today.date(), sale, toInvoice.items()));
+                        taxes.of(day, sale, toInvoice.items()));
         return switch (decided) {
             case Result.Refused<Invoice>(var refusal) -> Result.refused(refusal);
             case Result.Ok<Invoice>(var invoice) -> {

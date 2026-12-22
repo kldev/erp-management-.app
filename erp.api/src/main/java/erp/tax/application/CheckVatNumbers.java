@@ -26,6 +26,9 @@ class CheckVatNumbers implements VatNumbers {
     /** Enough for our numbers and too little to bother a public service. */
     private static final int AT_ONCE = 5;
 
+    /** The rest waits for the next call, so one call never takes long. */
+    private static final int AT_MOST = 100;
+
     private static final Logger log = LoggerFactory.getLogger(CheckVatNumbers.class);
 
     private final SavedVatNumberChecks saved;
@@ -71,6 +74,7 @@ class CheckVatNumbers implements VatNumbers {
                 .distinct()
                 .filter(number -> !known.contains(number))
                 .filter(number -> !unanswered.getOrDefault(number, Instant.MIN).isAfter(now))
+                .limit(AT_MOST)
                 .gather(
                         Gatherers.mapConcurrent(
                                 AT_ONCE,

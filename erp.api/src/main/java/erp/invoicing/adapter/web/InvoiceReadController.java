@@ -1,6 +1,7 @@
 package erp.invoicing.adapter.web;
 
 import erp.invoicing.application.Invoices;
+import erp.invoicing.application.ShowInvoice;
 import erp.invoicing.domain.Buyer;
 import erp.invoicing.domain.InvoiceLine;
 import erp.invoicing.domain.InvoiceStatus;
@@ -12,7 +13,6 @@ import erp.shared.adapter.web.RequirePermission;
 import erp.shared.adapter.web.TaxNumberBody;
 import erp.shared.application.Chunk;
 import erp.shared.domain.Checks;
-import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Permission;
 import erp.shared.domain.Result;
 import io.swagger.v3.oas.annotations.Operation;
@@ -133,6 +133,34 @@ class InvoiceReadController {
         }
     }
 
+    record InvoiceVatNumberResponse(
+            @Schema(description = "What is known on the issue date, and for a draft today")
+                    String status,
+            @Schema(description = "Null without a result", nullable = true) Instant checkedAt,
+            @Schema(description = "Who gave the result, null without one") String source,
+            @Schema(
+                            description =
+                                    "Person who confirmed the number without VIES, otherwise null",
+                            nullable = true)
+                    String confirmedBy,
+            @Schema(description = "How that person checked it, otherwise null", nullable = true)
+                    String note) {
+
+        static InvoiceVatNumberResponse of(ShowInvoice.BuyerCheck buyerCheck) {
+            return buyerCheck
+                    .result()
+                    .map(check ->
+                            new InvoiceVatNumberResponse(
+                                    check.valid() ? "valid" : "invalid",
+                                    check.checkedAt(),
+                                    check.manual() ? "manual" : "vies",
+                                    check.confirmedBy(),
+                                    check.note()))
+                    .orElseGet(() ->
+                            new InvoiceVatNumberResponse("not_checked", null, null, null, null));
+        }
+    }
+
     record InvoiceResponse(
             @Schema(description = "Identifier") UUID id,
             @Schema(
@@ -149,12 +177,21 @@ class InvoiceReadController {
                             description =
                                     "Data from the day of sending. For a draft the current data of the customer")
                     BuyerResponse buyer,
+            @Schema(description = "Country where the goods go") String deliveryCountry,
+            @Schema(
+                            description =
+                                    "Check of the buyer's EU VAT number. Null when the VAT does not depend on it")
+                    InvoiceVatNumberResponse vatNumberCheck,
             @Schema(description = "Null for an invoice that was never sent", nullable = true)
                     LocalDate issueDate,
             @Schema(description = "Last day to pay") LocalDate dueDate,
             @Schema(description = "Lines in the order in which they were given")
                     List<InvoiceLineResponse> lines,
             @Schema(description = "Sums of the lines") InvoiceTotalsResponse totals,
+            @Schema(
+                            description =
+                                    "Sums that the draft would be sent with now. Null when they are the same, and when it cannot be sent before the VAT number is checked")
+                    InvoiceTotalsResponse expectedTotals,
             @Schema(
                             description =
                                     "Rate of the VAT in PLN, from the issue date. Null in PLN and before sending")
@@ -166,7 +203,8 @@ class InvoiceReadController {
                     Instant cancelledAt,
             @Schema(description = "Send it back with a change") long version) {
 
-        static InvoiceResponse of(Invoices.Shown shown) {
+        static InvoiceResponse of(ShowInvoice.Card card) {
+            var shown = card.shown();
             var invoice = shown.invoice();
             return new InvoiceResponse(
                     invoice.id(),
@@ -176,10 +214,13 @@ class InvoiceReadController {
                     InvoiceOrderResponse.of(invoice.orderId(), shown.orderNumber()),
                     invoice.customerId(),
                     BuyerResponse.of(shown.buyer()),
+                    invoice.deliveryCountry().value(),
+                    card.buyerCheck().map(InvoiceVatNumberResponse::of).orElse(null),
                     invoice.issueDate(),
                     invoice.dueDate(),
                     invoice.lines().stream().map(InvoiceLineResponse::of).toList(),
                     InvoiceTotalsResponse.of(invoice.totals()),
+                    card.expectedTotals().map(InvoiceTotalsResponse::of).orElse(null),
                     ExchangeRateBody.of(invoice.exchangeRate()),
                     shown.createdAt(),
                     shown.createdByName(),
@@ -190,9 +231,11 @@ class InvoiceReadController {
     }
 
     private final Invoices invoices;
+    private final ShowInvoice showInvoice;
 
-    InvoiceReadController(Invoices invoices) {
+    InvoiceReadController(Invoices invoices, ShowInvoice showInvoice) {
         this.invoices = invoices;
+        this.showInvoice = showInvoice;
     }
 
     @GetMapping
@@ -237,11 +280,8 @@ class InvoiceReadController {
     @Operation(summary = "Get an invoice")
     ResponseEntity<InvoiceResponse> getInvoice(
             @Parameter(description = "Invoice to read") @PathVariable UUID id) {
-        Result<Invoices.Shown> found =
-                invoices.show(id)
-                        .map(Result::ok)
-                        .orElseGet(() -> Result.refused(GeneralErrors.NOT_FOUND));
-        return Problems.respond(found, invoice -> ResponseEntity.ok(InvoiceResponse.of(invoice)));
+        return Problems.respond(
+                showInvoice.handle(id), card -> ResponseEntity.ok(InvoiceResponse.of(card)));
     }
 
     private static Result<Invoices.Filter> filter(

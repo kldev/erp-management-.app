@@ -104,6 +104,13 @@ class DbInvoices implements Invoices {
     }
 
     @Override
+    public List<DraftAbroad> draftsAbroad() {
+        return rows.findDraftsAbroad().stream()
+                .map(row -> new DraftAbroad(new CountryCode(row.deliveryCountry), toBuyer(row)))
+                .toList();
+    }
+
+    @Override
     public boolean hasActiveFor(UUID orderId) {
         return rows.existsByOrderIdAndStatusNot(orderId, InvoiceStatus.CANCELLED.code());
     }
