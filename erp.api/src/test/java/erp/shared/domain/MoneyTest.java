@@ -116,6 +116,15 @@ class MoneyTest {
                 .isEqualTo(pln("0.30"));
     }
 
+    @Test
+    void aDifferenceKeepsTheCurrencyAndMayBeBelowZero() {
+        assertThat(pln("0.30").minus(pln("0.10"))).isEqualTo(pln("0.20"));
+        assertThat(pln("0.10").minus(pln("0.30"))).isEqualTo(pln("-0.20"));
+        var euro = Money.zero(Currency.EUR);
+        assertThatThrownBy(() -> pln("0.10").minus(euro))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     private static Money pln(String amount) {
         return new Money(new BigDecimal(amount), Currency.PLN);
     }
