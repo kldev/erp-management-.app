@@ -5,7 +5,11 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** Any signed-in person may call the endpoint, also with a temporary password. */
+/** Any signed-in person may call the endpoint. */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
-public @interface SignedIn {}
+public @interface SignedIn {
+
+    /** Only for what such a person needs to get an own password, or to leave. */
+    boolean alsoWithTemporaryPassword() default false;
+}

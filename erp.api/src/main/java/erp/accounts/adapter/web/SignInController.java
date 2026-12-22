@@ -74,7 +74,7 @@ class SignInController {
     }
 
     @PostMapping("/sign-out")
-    @SignedIn
+    @SignedIn(alsoWithTemporaryPassword = true)
     @ApiResponse(responseCode = "204")
     @Operation(summary = "Sign out", description = "Ends the session and removes the cookie.")
     ResponseEntity<Void> signOut(HttpServletRequest request) {

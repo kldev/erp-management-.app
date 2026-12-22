@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1
  */
 import type {
+  DashboardResponse,
   ReceivablesResponse,
   SalesReportResponse,
   ShowSalesParams,
@@ -12,6 +13,30 @@ import type {
 } from '../../models';
 
 import { request } from '../../../client.ts';
+
+export const getShowDashboardUrl = () => {
+
+
+
+
+  return `/api/dashboard`
+}
+
+/**
+ * Each number is the number of rows on a list. What the person may not see is null. Requires a session.
+ * @summary Show what waits for the signed-in person
+ */
+export const showDashboard = async ( options?: Parameters<typeof request>[1]): Promise<DashboardResponse> => {
+
+  return request<DashboardResponse>(getShowDashboardUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
 
 export const getShowReceivablesUrl = () => {
 

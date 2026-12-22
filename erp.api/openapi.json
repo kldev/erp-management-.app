@@ -1348,6 +1348,36 @@
         "tags" : [ "customers" ]
       }
     },
+    "/api/dashboard" : {
+      "get" : {
+        "description" : "Each number is the number of rows on a list. What the person may not see is null. Requires a session.",
+        "operationId" : "showDashboard",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DashboardResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Show what waits for the signed-in person",
+        "tags" : [ "reports" ]
+      }
+    },
     "/api/invoices" : {
       "get" : {
         "description" : "A page from the newest one and the information whether there is another one, without the total. Requires `invoices.read`.",
@@ -4968,6 +4998,63 @@
         },
         "required" : [ "checkedAt", "confirmedBy", "note", "source", "status" ]
       },
+      "DashboardResponse" : {
+        "type" : "object",
+        "properties" : {
+          "invoiceDrafts" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Drafts of invoices. Null without `invoices.manage`."
+          },
+          "invoicesWithoutEvidence" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Invoices with 0% VAT without evidence of export. Null without `invoices.manage`."
+          },
+          "ordersToInvoice" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Orders without an invoice, except the cancelled ones. Null without `invoices.manage`."
+          },
+          "ordersToShip" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Pending orders. Null without `orders.manage`."
+          },
+          "overdueInvoices" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OverdueInvoicesResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Unpaid invoices after the due date. Null without `invoices.read`."
+          },
+          "productsLowOnStock" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Products low on stock. Null without `catalog.read`."
+          },
+          "purchasesToApprove" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Submitted purchases, also the own ones. Null without `purchases.approve`."
+          },
+          "purchasesToReceive" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Approved purchases. Null without `purchases.receive`."
+          },
+          "salesThisMonth" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MoneyBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Net sales of the current month in PLN. Null without `reports.read`."
+          }
+        },
+        "required" : [ "invoiceDrafts", "invoicesWithoutEvidence", "ordersToInvoice", "ordersToShip", "overdueInvoices", "productsLowOnStock", "purchasesToApprove", "purchasesToReceive", "salesThisMonth" ]
+      },
       "DocumentType" : {
         "type" : "string",
         "enum" : [ "order", "purchase_order" ]
@@ -5681,6 +5768,21 @@
           }
         },
         "required" : [ "createdAt", "customerId", "customerName", "id", "netTotal", "number", "status" ]
+      },
+      "OverdueInvoicesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Number of invoices"
+          },
+          "gross" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Gross total in PLN"
+          }
+        },
+        "required" : [ "count", "gross" ]
       },
       "Permission" : {
         "type" : "string",

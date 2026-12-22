@@ -41,7 +41,7 @@ class MeController {
      * Permissions come from the session check of this request, the rest from the account list view.
      */
     @GetMapping("/me")
-    @SignedIn
+    @SignedIn(alsoWithTemporaryPassword = true)
     @Operation(summary = "Get the signed-in person")
     MeResponse me() {
         var actor = Actor.current();

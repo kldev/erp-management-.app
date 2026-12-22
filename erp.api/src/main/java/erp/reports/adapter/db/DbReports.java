@@ -60,6 +60,12 @@ class DbReports implements Reports {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Money netSales(Period period) {
+        return pln(sales.sum(period.from(), period.to()).net());
+    }
+
+    @Override
     public StockValue stockValue() {
         return new StockValue(
                 stock.sumByCategory().stream()
