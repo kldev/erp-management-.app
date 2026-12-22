@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { addPerson } from "../support/accounts";
+import { addCategory, addProduct } from "../support/catalog";
 import { tabTo } from "../support/keyboard";
 import { addPurchase } from "../support/purchases";
 import { SignInScreen } from "../support/SignInScreen";
@@ -61,4 +62,48 @@ test("takes a purchase through every move without a mouse", async ({ page }) => 
 	await act("Delete draft");
 	await expect(page).toHaveURL("/purchases");
 	await expect(page.locator(":focus")).toHaveText(`The draft ${draft.number} has been deleted.`);
+});
+
+test("makes and changes a purchase without a mouse", async ({ page }) => {
+	const { keyboard } = page;
+	const heading = page.locator("h1");
+	const name = `Lampa ${randomUUID()}`;
+	const lamp = await addProduct({ name, category: await addCategory({ name }) });
+	const supplier = await addSupplier({ name: `Hurt ${randomUUID()}` });
+	const quantity = page.getByRole("textbox", { name: "Quantity" });
+	const price = page.getByRole("textbox", { name: "Net unit price" });
+	await page.goto("/purchases");
+	await new SignInScreen(page).signIn(await addPerson("purchasing"));
+	await tabTo(page, page.getByRole("link", { name: "New purchase" }));
+	await keyboard.press("Enter");
+	await expect(heading).toHaveText("New purchase");
+	await tabTo(page, page.getByRole("combobox", { name: "Supplier" }));
+	await keyboard.type(supplier.name);
+	await expect(page.getByRole("option")).toHaveCount(1);
+	await keyboard.press("Enter");
+	await tabTo(page, page.getByRole("combobox", { name: "Add product" }));
+	await keyboard.type(lamp.sku);
+	await expect(page.getByRole("option")).toHaveCount(1);
+	await keyboard.press("Enter");
+	await expect(quantity).toBeFocused();
+	await keyboard.type("100");
+	await keyboard.press("Tab");
+	await expect(price).toBeFocused();
+	await keyboard.press("ControlOrMeta+a");
+	await keyboard.type("79,5");
+	await expect(page.getByText("Net total7,950.00 PLN")).toBeVisible();
+	await tabTo(page, page.getByRole("button", { name: "Create draft" }));
+	await keyboard.press("Enter");
+	await expect(heading).toHaveText(/^PO-/);
+
+	await tabTo(page, page.getByRole("link", { name: "Edit" }));
+	await keyboard.press("Enter");
+	await expect(heading).toHaveText(/^Edit PO-/);
+	await tabTo(page, quantity);
+	await keyboard.press("ControlOrMeta+a");
+	await keyboard.type("10");
+	await tabTo(page, page.getByRole("button", { name: "Save" }));
+	await keyboard.press("Enter");
+	await expect(heading).toHaveText(/^PO-/);
+	await expect(page.getByText("Net total795.00 PLN")).toBeVisible();
 });

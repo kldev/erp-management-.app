@@ -58,6 +58,15 @@ export async function movePurchase(
 	await send(await signIn(ADMIN), "POST", `/api/purchases/${id}/${move}`, { version });
 }
 
+/** Somebody else changes the content of a draft. */
+export async function changePurchase(
+	{ id }: { id: string },
+	change: CreatePurchaseRequest,
+	version = 1,
+) {
+	await send(await signIn(ADMIN), "PUT", `/api/purchases/${id}`, { ...change, version });
+}
+
 async function addLamp() {
 	return addProduct({
 		name: "Lamp",

@@ -38,6 +38,14 @@ export function suppliersQuery(filters: SupplierFilters) {
 	});
 }
 
+/** Only active suppliers, because others cannot have new purchases. */
+export function supplierChoiceQuery(search: string | undefined) {
+	return {
+		queryKey: [...SUPPLIERS_KEY, "choice", search],
+		queryFn: () => listSuppliersFn({ data: { search, status: "active" } }),
+	};
+}
+
 export function supplierQuery(id: string) {
 	return queryOptions({
 		queryKey: [...SUPPLIERS_KEY, "one", id],

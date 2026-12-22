@@ -30,8 +30,10 @@ import { Route as AppOrdersOrderIdRouteImport } from './routes/_app/orders_.$ord
 import { Route as AppOrdersNewRouteImport } from './routes/_app/orders_.new'
 import { Route as AppProductsProductIdRouteImport } from './routes/_app/products_.$productId'
 import { Route as AppPurchasesPurchaseIdRouteImport } from './routes/_app/purchases_.$purchaseId'
+import { Route as AppPurchasesNewRouteImport } from './routes/_app/purchases_.new'
 import { Route as AppSuppliersSupplierIdRouteImport } from './routes/_app/suppliers_.$supplierId'
 import { Route as AppInvoicesInvoiceIdEditRouteImport } from './routes/_app/invoices_.$invoiceId_.edit'
+import { Route as AppPurchasesPurchaseIdEditRouteImport } from './routes/_app/purchases_.$purchaseId_.edit'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -137,6 +139,11 @@ const AppPurchasesPurchaseIdRoute = AppPurchasesPurchaseIdRouteImport.update({
   path: '/purchases/$purchaseId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPurchasesNewRoute = AppPurchasesNewRouteImport.update({
+  id: '/purchases_/new',
+  path: '/purchases/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSuppliersSupplierIdRoute = AppSuppliersSupplierIdRouteImport.update({
   id: '/suppliers_/$supplierId',
   path: '/suppliers/$supplierId',
@@ -146,6 +153,12 @@ const AppInvoicesInvoiceIdEditRoute =
   AppInvoicesInvoiceIdEditRouteImport.update({
     id: '/invoices_/$invoiceId_/edit',
     path: '/invoices/$invoiceId/edit',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppPurchasesPurchaseIdEditRoute =
+  AppPurchasesPurchaseIdEditRouteImport.update({
+    id: '/purchases_/$purchaseId_/edit',
+    path: '/purchases/$purchaseId/edit',
     getParentRoute: () => AppRoute,
   } as any)
 
@@ -170,8 +183,10 @@ export interface FileRoutesByFullPath {
   '/orders/new': typeof AppOrdersNewRoute
   '/products/$productId': typeof AppProductsProductIdRoute
   '/purchases/$purchaseId': typeof AppPurchasesPurchaseIdRoute
+  '/purchases/new': typeof AppPurchasesNewRoute
   '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
   '/invoices/$invoiceId/edit': typeof AppInvoicesInvoiceIdEditRoute
+  '/purchases/$purchaseId/edit': typeof AppPurchasesPurchaseIdEditRoute
 }
 export interface FileRoutesByTo {
   '/change-password': typeof ChangePasswordRoute
@@ -194,8 +209,10 @@ export interface FileRoutesByTo {
   '/orders/new': typeof AppOrdersNewRoute
   '/products/$productId': typeof AppProductsProductIdRoute
   '/purchases/$purchaseId': typeof AppPurchasesPurchaseIdRoute
+  '/purchases/new': typeof AppPurchasesNewRoute
   '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
   '/invoices/$invoiceId/edit': typeof AppInvoicesInvoiceIdEditRoute
+  '/purchases/$purchaseId/edit': typeof AppPurchasesPurchaseIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -220,8 +237,10 @@ export interface FileRoutesById {
   '/_app/orders_/new': typeof AppOrdersNewRoute
   '/_app/products_/$productId': typeof AppProductsProductIdRoute
   '/_app/purchases_/$purchaseId': typeof AppPurchasesPurchaseIdRoute
+  '/_app/purchases_/new': typeof AppPurchasesNewRoute
   '/_app/suppliers_/$supplierId': typeof AppSuppliersSupplierIdRoute
   '/_app/invoices_/$invoiceId_/edit': typeof AppInvoicesInvoiceIdEditRoute
+  '/_app/purchases_/$purchaseId_/edit': typeof AppPurchasesPurchaseIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -246,8 +265,10 @@ export interface FileRouteTypes {
     | '/orders/new'
     | '/products/$productId'
     | '/purchases/$purchaseId'
+    | '/purchases/new'
     | '/suppliers/$supplierId'
     | '/invoices/$invoiceId/edit'
+    | '/purchases/$purchaseId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/change-password'
@@ -270,8 +291,10 @@ export interface FileRouteTypes {
     | '/orders/new'
     | '/products/$productId'
     | '/purchases/$purchaseId'
+    | '/purchases/new'
     | '/suppliers/$supplierId'
     | '/invoices/$invoiceId/edit'
+    | '/purchases/$purchaseId/edit'
   id:
     | '__root__'
     | '/_app'
@@ -295,8 +318,10 @@ export interface FileRouteTypes {
     | '/_app/orders_/new'
     | '/_app/products_/$productId'
     | '/_app/purchases_/$purchaseId'
+    | '/_app/purchases_/new'
     | '/_app/suppliers_/$supplierId'
     | '/_app/invoices_/$invoiceId_/edit'
+    | '/_app/purchases_/$purchaseId_/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -454,6 +479,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPurchasesPurchaseIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/purchases_/new': {
+      id: '/_app/purchases_/new'
+      path: '/purchases/new'
+      fullPath: '/purchases/new'
+      preLoaderRoute: typeof AppPurchasesNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/suppliers_/$supplierId': {
       id: '/_app/suppliers_/$supplierId'
       path: '/suppliers/$supplierId'
@@ -466,6 +498,13 @@ declare module '@tanstack/react-router' {
       path: '/invoices/$invoiceId/edit'
       fullPath: '/invoices/$invoiceId/edit'
       preLoaderRoute: typeof AppInvoicesInvoiceIdEditRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/purchases_/$purchaseId_/edit': {
+      id: '/_app/purchases_/$purchaseId_/edit'
+      path: '/purchases/$purchaseId/edit'
+      fullPath: '/purchases/$purchaseId/edit'
+      preLoaderRoute: typeof AppPurchasesPurchaseIdEditRouteImport
       parentRoute: typeof AppRoute
     }
   }
@@ -490,8 +529,10 @@ interface AppRouteChildren {
   AppOrdersNewRoute: typeof AppOrdersNewRoute
   AppProductsProductIdRoute: typeof AppProductsProductIdRoute
   AppPurchasesPurchaseIdRoute: typeof AppPurchasesPurchaseIdRoute
+  AppPurchasesNewRoute: typeof AppPurchasesNewRoute
   AppSuppliersSupplierIdRoute: typeof AppSuppliersSupplierIdRoute
   AppInvoicesInvoiceIdEditRoute: typeof AppInvoicesInvoiceIdEditRoute
+  AppPurchasesPurchaseIdEditRoute: typeof AppPurchasesPurchaseIdEditRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -513,8 +554,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppOrdersNewRoute: AppOrdersNewRoute,
   AppProductsProductIdRoute: AppProductsProductIdRoute,
   AppPurchasesPurchaseIdRoute: AppPurchasesPurchaseIdRoute,
+  AppPurchasesNewRoute: AppPurchasesNewRoute,
   AppSuppliersSupplierIdRoute: AppSuppliersSupplierIdRoute,
   AppInvoicesInvoiceIdEditRoute: AppInvoicesInvoiceIdEditRoute,
+  AppPurchasesPurchaseIdEditRoute: AppPurchasesPurchaseIdEditRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

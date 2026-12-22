@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { PurchaseOrderStatus } from "#/api/generated/models";
+import {
+	type ChangePurchaseRequest,
+	type CreatePurchaseRequest,
+	Currency,
+	type PreviewPurchaseRequest,
+	PurchaseOrderStatus,
+} from "#/api/generated/models";
 import { pageSchema } from "#/api/page";
 
 /** The client puts it in the path of the API, so nothing like "../" may pass. */
@@ -27,3 +33,34 @@ export const purchaseFiltersSchema = z.object({
 });
 
 export type PurchaseFilters = z.infer<typeof purchaseFiltersSchema>;
+
+/** A new purchase may start with the supplier from whose page it was opened. */
+export const newPurchaseSearchSchema = z.object({
+	supplierId: z.guid().optional().catch(undefined),
+});
+
+const contentSchema = z.object({
+	supplierId: z.guid(),
+	lines: z.array(
+		z.object({
+			productId: z.guid(),
+			quantity: z.int(),
+			unitCost: z.object({ amount: z.string(), currency: z.enum(Currency) }),
+		}),
+	),
+}) satisfies z.ZodType<CreatePurchaseRequest>;
+
+export const purchasePreviewSchema = contentSchema.pick({
+	lines: true,
+}) satisfies z.ZodType<PreviewPurchaseRequest>;
+
+export const createPurchaseSchema = z.object({
+	/** It goes to a header of the API. */
+	key: z.guid(),
+	purchase: contentSchema,
+});
+
+export const changePurchaseSchema = z.object({
+	id: purchaseIdSchema,
+	change: contentSchema.extend({ version: z.int() }) satisfies z.ZodType<ChangePurchaseRequest>,
+});

@@ -35,3 +35,7 @@ export async function changeSupplierPhone({ id }: { id: string }, phone: string)
 	const change: ChangeSupplierPhoneRequest = { phone, version };
 	await send(admin, "PUT", `/api/suppliers/${id}/phone`, change);
 }
+
+export async function deactivateSupplier({ id }: { id: string }, version = 1) {
+	await send(await signIn(ADMIN), "POST", `/api/suppliers/${id}/deactivate`, { version });
+}
