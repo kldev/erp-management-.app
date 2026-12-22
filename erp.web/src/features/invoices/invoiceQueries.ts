@@ -12,6 +12,7 @@ import {
 	deleteInvoiceFn,
 	getInvoiceFn,
 	listInvoicesFn,
+	listLatestInvoicesFn,
 	moveInvoiceFn,
 	previewInvoiceFn,
 } from "#/features/invoices/invoices.functions";
@@ -28,6 +29,14 @@ export function invoicesQuery(filters: InvoiceFilters) {
 		// The rows stay in place until the next ones come.
 		placeholderData: keepPreviousData,
 		// The browser does not ask again for what has just come with the page.
+		staleTime: 5_000,
+	});
+}
+
+export function latestInvoicesQuery(customerId: string) {
+	return queryOptions({
+		queryKey: [...INVOICES_KEY, "latest", customerId],
+		queryFn: () => listLatestInvoicesFn({ data: customerId }),
 		staleTime: 5_000,
 	});
 }

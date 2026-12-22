@@ -12,6 +12,7 @@ import { ChangeableDetails } from "#/features/customers/ChangeableDetails";
 import { CustomerDetails } from "#/features/customers/CustomerDetails";
 import { CustomerStatus } from "#/features/customers/CustomerStatus";
 import { customerQuery, useIsChangingCustomer } from "#/features/customers/customerQueries";
+import { CustomerInvoices } from "#/features/invoices/CustomerInvoices";
 import { CustomerOrders } from "#/features/orders/CustomerOrders";
 
 /** On a wide screen longer fields would only be harder to read. */
@@ -21,6 +22,7 @@ export function CustomerPage({ id }: { id: string }) {
 	const customer = useQuery(customerQuery(id));
 	const canManage = useCan("customers.manage");
 	const canSeeOrders = useCan("orders.read");
+	const canSeeInvoices = useCan("invoices.read");
 	if (customer.error instanceof ApiError && customer.error.status === 404) {
 		return <NotFoundPage />;
 	}
@@ -47,6 +49,7 @@ export function CustomerPage({ id }: { id: string }) {
 							</div>
 						)}
 						{canSeeOrders && <CustomerOrders customer={current} />}
+						{canSeeInvoices && <CustomerInvoices customer={current} />}
 					</div>
 				)}
 			</DataState>
