@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import erp.shared.adapter.web.RefusalCodes;
+import erp.testing.ApiSupport;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -12,7 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-class OpenApiIT extends AccountsSupport {
+class OpenApiIT extends ApiSupport {
 
     private static final Path FILE = Path.of("openapi.json");
 

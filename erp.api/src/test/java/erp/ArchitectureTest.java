@@ -11,12 +11,14 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 class ArchitectureTest {
 
-    private static final Pattern TEST_CLASS = Pattern.compile(".*(Test|IT)(\\$.*)?\\.class");
+    private static final Pattern TESTS = Pattern.compile(".*/test-classes/(?!erp/probe/).*");
+    private static final Pattern PROBE_TEST = Pattern.compile(".*Test(\\$.*)?\\.class");
 
-    /** The application together with the probe module, but without tests. */
+    /** The application together with the probe module, but without tests and their helpers. */
     private static final JavaClasses ERP =
             new ClassFileImporter()
-                    .withImportOption(location -> !location.matches(TEST_CLASS))
+                    .withImportOption(
+                            location -> !location.matches(TESTS) && !location.matches(PROBE_TEST))
                     .importPackages("erp");
 
     @ParameterizedTest

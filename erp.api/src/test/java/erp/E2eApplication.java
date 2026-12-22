@@ -1,5 +1,8 @@
 package erp;
 
+import erp.catalog.CatalogRows;
+import erp.sales.CustomerRows;
+import erp.testing.DatabaseSupport;
 import java.util.HashMap;
 import java.util.UUID;
 import org.springframework.boot.SpringApplication;

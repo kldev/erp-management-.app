@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import erp.shared.adapter.web.PublicEndpoint;
 import erp.shared.adapter.web.RequirePermission;
+import erp.testing.ApiSupport;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -13,7 +14,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /** Goes through all the endpoints of the application, so a new one is covered from the start. */
-class EndpointAccessIT extends AccountsSupport {
+class EndpointAccessIT extends ApiSupport {
 
     record Endpoint(String method, String path, boolean open, boolean needsPermission) {}
 
