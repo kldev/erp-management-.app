@@ -5,12 +5,12 @@ import static erp.shared.adapter.web.ApiDescription.nullableReference;
 import static erp.shared.adapter.web.ApiDescription.property;
 import static erp.shared.adapter.web.ApiDescription.reference;
 
-import erp.sales.domain.CustomerKind;
 import erp.sales.domain.OrderErrors;
 import erp.sales.domain.OrderStatus;
 import erp.sales.domain.SalesErrors;
 import erp.shared.adapter.web.RefusalCodes;
 import erp.shared.domain.CountryCode;
+import erp.shared.domain.CustomerKind;
 import java.util.Arrays;
 import java.util.List;
 import org.springdoc.core.customizers.OpenApiCustomizer;

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import erp.shared.domain.Address;
 import erp.shared.domain.CountryCode;
 import erp.shared.domain.Currency;
+import erp.shared.domain.CustomerKind;
 import erp.shared.domain.Money;
 import erp.shared.domain.Refusal;
 import erp.shared.domain.Result;
