@@ -1,4 +1,4 @@
-package erp.tax;
+package erp.testing;
 
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -9,17 +9,19 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
+import java.util.function.UnaryOperator;
 
-/** A real HTTP server that gives the prepared answer, so also the timeouts are real. */
-public final class BankServer implements AutoCloseable {
+/** A real HTTP server that stands for a service of somebody else, so also the timeouts are real. */
+public final class OutsideServer implements AutoCloseable {
 
-    private record Answer(int status, String body, Duration delay) {}
+    private record Answer(int status, UnaryOperator<String> body, Duration delay) {}
 
     private final HttpServer server;
     private final List<String> requests = new CopyOnWriteArrayList<>();
-    private volatile Answer answer = new Answer(500, "", Duration.ZERO);
+    private final List<String> bodies = new CopyOnWriteArrayList<>();
+    private volatile Answer answer = new Answer(500, _ -> "", Duration.ZERO);
 
-    public BankServer() {
+    public OutsideServer() {
         try {
             server =
                     HttpServer.create(
@@ -33,9 +35,14 @@ public final class BankServer implements AutoCloseable {
                 exchange -> {
                     try (exchange) {
                         requests.add(exchange.getRequestURI().toString());
+                        var question =
+                                new String(
+                                        exchange.getRequestBody().readAllBytes(),
+                                        StandardCharsets.UTF_8);
+                        bodies.add(question);
                         var now = answer;
                         Thread.sleep(now.delay());
-                        var body = now.body().getBytes(StandardCharsets.UTF_8);
+                        var body = now.body().apply(question).getBytes(StandardCharsets.UTF_8);
                         exchange.getResponseHeaders().set("Content-Type", "application/json");
                         exchange.sendResponseHeaders(
                                 now.status(), body.length == 0 ? -1 : body.length);
@@ -52,15 +59,25 @@ public final class BankServer implements AutoCloseable {
     }
 
     public void answer(int status, String body) {
-        answer = new Answer(status, body, Duration.ZERO);
+        answer = new Answer(status, _ -> body, Duration.ZERO);
     }
 
     public void answerAfter(Duration delay, String body) {
+        answer = new Answer(200, _ -> body, delay);
+    }
+
+    /** The answer depends on the body of the request. */
+    public void answerTo(Duration delay, UnaryOperator<String> body) {
         answer = new Answer(200, body, delay);
     }
 
+    /** Addresses, with a body or without. */
     public List<String> requests() {
         return requests;
+    }
+
+    public List<String> bodies() {
+        return bodies;
     }
 
     @Override

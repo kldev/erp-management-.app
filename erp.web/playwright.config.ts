@@ -31,6 +31,7 @@ export default defineConfig({
 				API_PORT: new URL(API_URL).port,
 				ERP_PUBLIC_ORIGIN: WEB_URL,
 				ERP_NBP_URL: `${FAKES_URL}/nbp`,
+				ERP_VIES_URL: `${FAKES_URL}/vies`,
 				ERP_ADMIN_EMAIL: ADMIN.email,
 				ERP_ADMIN_PASSWORD: ADMIN.password,
 			},

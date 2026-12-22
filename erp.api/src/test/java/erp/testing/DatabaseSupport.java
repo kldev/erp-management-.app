@@ -69,8 +69,9 @@ public abstract class DatabaseSupport {
                 Map.entry("ERP_ADMIN_PASSWORD", ""),
                 Map.entry("ERP_PUBLIC_ORIGIN", "http://localhost:3000"),
                 Map.entry("ERP_PASSWORD_MIN_LENGTH", "6"),
-                // Nobody listens there, so no test asks the real bank.
+                // Nobody listens there, so no test asks the real services.
                 Map.entry("ERP_NBP_URL", "http://127.0.0.1:1"),
+                Map.entry("ERP_VIES_URL", "http://127.0.0.1:1"),
                 Map.entry("erp.password-strength", "4"),
                 Map.entry("springdoc.api-docs.enabled", "true"),
                 Map.entry("spring.flyway.locations", "classpath:db/migration,classpath:db/probe"));
@@ -92,7 +93,7 @@ public abstract class DatabaseSupport {
                                 + " app.stock_movements, app.stock_items, app.products,"
                                 + " app.categories")
                 .update();
-        ADMIN.sql("truncate app.exchange_rates").update();
+        ADMIN.sql("truncate app.exchange_rates, app.vat_number_checks").update();
         ADMIN.sql("truncate app.account_roles, app.sessions").update();
         // The system account comes from a migration, so every database has it.
         ADMIN.sql("delete from app.accounts where kind = 'person'").update();

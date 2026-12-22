@@ -23,6 +23,7 @@ public final class E2eApplication {
                     "API_PORT",
                     "ERP_PUBLIC_ORIGIN",
                     "ERP_NBP_URL",
+                    "ERP_VIES_URL",
                     "ERP_ADMIN_EMAIL",
                     "ERP_ADMIN_PASSWORD"
                 }) {
