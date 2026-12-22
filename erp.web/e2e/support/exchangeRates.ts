@@ -1,26 +1,9 @@
-import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
+import { refuse } from "./refusals";
 
-/**
- * Only this page learns that there is no rate, because all tests share the real one. The answer is
- * a real refusal, of something unknown, with the code changed. Gives a way to bring the rate back.
- * Only requests with the given text need the rate.
- */
-export async function withoutExchangeRate(page: Page, { id }: { id: string }, text = '"EUR"') {
-	const address = "**/_serverFn/**";
-	await page.route(address, async (route) => {
-		const body = route.request().postData();
-		if (!body?.includes(text)) {
-			return route.continue();
-		}
-		const response = await route.fetch({ postData: body.replaceAll(id, randomUUID()) });
-		const refusal = await response.text();
-		await route.fulfill({
-			response,
-			body: refusal.replace(/general\.(invalid_data|not_found)/g, "tax.exchange_rate_missing"),
-		});
-	});
-	return () => page.unroute(address);
+/** Only this page learns that there is no rate. Only requests with the given text need it. */
+export function withoutExchangeRate(page: Page, { id }: { id: string }, text = '"EUR"') {
+	return refuse(page, { id, text, code: "tax.exchange_rate_missing" });
 }
 
 const digits = (text: string) => BigInt(text.replace(".", ""));

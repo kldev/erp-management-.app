@@ -12,6 +12,8 @@ import { StaleNotice } from "#/components/StaleNotice";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { ChangeDueDateDialog } from "#/features/invoices/ChangeDueDateDialog";
 import {
+	isNotChecked,
+	isWaitingForVies,
 	useChangeDueDate,
 	useDeleteInvoice,
 	useMoveInvoice,
@@ -39,9 +41,13 @@ type Text = {
 	ordinary: boolean;
 };
 
+/** What the invoice has, or a draft would have after sending. */
+const grossOf = ({ expectedTotals, totals }: InvoiceResponse) => (expectedTotals ?? totals).gross;
+
 /** None of them can be undone, so each asks first. */
-function textOf(action: Action, { number, order, buyer, totals }: InvoiceResponse): Text {
-	const total = <MoneyText value={totals.gross} />;
+function textOf(action: Action, invoice: InvoiceResponse): Text {
+	const { number, order, buyer } = invoice;
+	const total = <MoneyText value={grossOf(invoice)} />;
 	switch (action) {
 		case "send":
 			return {
@@ -109,16 +115,17 @@ type Props = {
 };
 
 export function InvoiceActions({ invoice, loading, onRead }: Props) {
-	const { id, status, version, totals } = invoice;
+	const { id, status, version } = invoice;
 	const navigate = useNavigate();
 	const move = useMoveInvoice(id);
 	const remove = useDeleteInvoice(id, invoice.buyer.name, () => navigate({ to: "/invoices" }));
 	const dueDate = useChangeDueDate(id);
 	const [asked, setAsked] = useState<Action>();
-	const [expected, setExpected] = useState(totals.gross);
+	const [expected, setExpected] = useState(grossOf(invoice));
 	const state = useRef<HTMLDivElement>(null);
 	const error = move.error ?? remove.error;
 	const outdated = isOutdated(error);
+	const waiting = isWaitingForVies(invoice);
 	const pending = move.isPending || remove.isPending || dueDate.isPending;
 	const reset = () => {
 		move.reset();
@@ -133,7 +140,7 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 		if (action === "delete") {
 			remove.mutate(version);
 		} else {
-			setExpected(totals.gross);
+			setExpected(grossOf(invoice));
 			move.mutate({ move: action, version }, { onSuccess: focusState });
 		}
 	};
@@ -151,7 +158,8 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 					}}
 				/>
 			)}
-			{error != null && !outdated && <ErrorAlert error={error} />}
+			{/* The page already says what it waits for. */}
+			{error != null && !outdated && !isNotChecked(error) && <ErrorAlert error={error} />}
 			{move.data?.sent && <SentNotice sent={move.data.sent} expected={expected} />}
 			<p role="status" className="font-medium text-delivered empty:hidden">
 				{dueDate.data &&
@@ -166,6 +174,17 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 					The due date has passed. Change it before sending.
 				</p>
 			)}
+			{waiting && (
+				<div className="grid gap-2 text-muted-foreground">
+					<p>
+						VIES is being asked about the EU VAT number of the customer. The invoice can be sent
+						after the answer, and this page shows it by itself.
+					</p>
+					<p>
+						When VIES does not answer, sales can confirm the number on the page of the customer.
+					</p>
+				</div>
+			)}
 			{ACTIONS[status].length > 0 && (
 				<div className="flex flex-wrap gap-2">
 					{ACTIONS[status].map((action) => {
@@ -179,7 +198,7 @@ export function InvoiceActions({ invoice, loading, onRead }: Props) {
 							<div key={action}>
 								<Button
 									variant={ordinary ? "default" : "outline"}
-									disabled={pending || outdated}
+									disabled={pending || outdated || (action === "send" && waiting)}
 									aria-busy={running}
 									focusableWhenDisabled
 									onClick={() => setAsked(action)}

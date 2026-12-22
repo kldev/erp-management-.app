@@ -6,6 +6,7 @@ import { addInvoice, addOrderInvoice, moveInvoice, OVERDUE } from "../support/in
 import { addOrder } from "../support/orders";
 import { SignInScreen } from "../support/SignInScreen";
 import { ADMIN } from "../support/settings";
+import { addDraftToBerlin, confirmVatNumber, withoutVies } from "../support/vatNumbers";
 
 onEachDevice((width) => {
 	test("the invoices are accessible", async ({ page }) => {
@@ -123,5 +124,19 @@ onEachDevice((width) => {
 			await expect(page.getByRole("heading", { name: "VAT summary" })).toBeVisible();
 			await check(page, `invoice ${id}`);
 		}
+	});
+
+	test("a draft that waits for VIES is accessible", async ({ page }) => {
+		const draft = await addDraftToBerlin();
+		await confirmVatNumber(draft.customer);
+		const bringBack = await withoutVies(page);
+		await page.goto(`/invoices/${draft.id}`);
+		await new SignInScreen(page).signIn(ADMIN);
+		await expect(page.getByText("VIES is being asked")).toBeVisible();
+		await check(page, "draft without an answer of VIES");
+		await bringBack();
+		const rate = page.getByText("0%, intra-EU supply").filter({ visible: true });
+		await expect(rate).toBeVisible({ timeout: 10_000 });
+		await check(page, "draft with 0% VAT");
 	});
 });

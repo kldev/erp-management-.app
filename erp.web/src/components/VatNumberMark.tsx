@@ -10,8 +10,14 @@ const LOOKS = {
 	not_needed: null,
 } as const;
 
-/** What is known today about a VAT number of another EU country, and from whom. */
-export function VatNumberMark({ value }: { value: CustomerVatNumberResponse }) {
+type Props = {
+	value: CustomerVatNumberResponse;
+	/** The result of a sent invoice is from its issue date and does not end with the day. */
+	sent?: boolean;
+};
+
+/** What is known about a VAT number of another EU country, and from whom. */
+export function VatNumberMark({ value, sent }: Props) {
 	const look = LOOKS[value.status];
 	if (!look) {
 		return null;
@@ -20,7 +26,7 @@ export function VatNumberMark({ value }: { value: CustomerVatNumberResponse }) {
 		<>
 			<span className={`inline-flex items-center gap-1.5 font-semibold ${look.color}`}>
 				<look.icon className="size-4" aria-hidden />
-				{VAT_NUMBER_STATUS_NAMES[value.status]}
+				{sent && value.status === "valid" ? "Valid" : VAT_NUMBER_STATUS_NAMES[value.status]}
 			</span>
 			{value.checkedAt && (
 				<p className="text-sm text-muted-foreground">
