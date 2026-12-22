@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import {
 	cancelInvoice,
 	changeInvoice,
@@ -35,6 +36,11 @@ export const listInvoicesFn = createServerFn({ method: "GET" })
 			...pageParams(page),
 		}),
 	);
+
+/** A few newest ones, for the page of the customer. */
+export const listLatestInvoicesFn = createServerFn({ method: "GET" })
+	.validator(z.guid())
+	.handler(({ data: customerId }) => listInvoices({ customerId, size: 5 }));
 
 export const getInvoiceFn = createServerFn({ method: "GET" })
 	.validator(invoiceIdSchema)

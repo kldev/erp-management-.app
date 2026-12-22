@@ -366,12 +366,20 @@ for (const [device, width] of [
 				name: `Biuro ${"long-".repeat(30)}`,
 				email: `${"a".repeat(200)}@example.com`,
 			});
+			await addOrderInvoice(await addOrder({ customer }), "paid");
 			await addOrder({ customer, status: "cancelled" });
+			const unitPrice = { amount: "99999.99", currency: "PLN" } as const;
+			const lines = [{ name: "Assembly", vatCategory: "zero", quantity: 1000, unitPrice } as const];
+			await addInvoice({ customer, lines });
 			await page.goto(`/customers/${customer.id}`);
 			await new SignInScreen(page).signIn(ADMIN);
 			const deactivate = page.getByRole("button", { name: "Deactivate customer" });
 			await expect(deactivate).toBeVisible();
 			await check(page, "customer");
+			for (const middle of width > 768 ? [768, 1024, 1280, width] : []) {
+				await page.setViewportSize({ width: middle, height: 760 });
+				await check(page, `customer at ${middle}`);
+			}
 
 			await changeCustomer(customer, { name: "Another name" });
 			await deactivate.click();

@@ -49,8 +49,8 @@ export function CustomerStatus({ customer, busy, onStale }: Props) {
 			</Button>
 			<p className="text-muted-foreground">
 				{customer.active
-					? "An inactive customer cannot be chosen in a new order. The open ones go on."
-					: "This customer cannot be chosen in a new order."}
+					? "An inactive customer cannot be chosen in a new order or invoice. The open ones go on."
+					: "This customer cannot be chosen in a new order or invoice."}
 			</p>
 		</Section>
 	);
