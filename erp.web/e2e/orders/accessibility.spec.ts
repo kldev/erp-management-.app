@@ -77,6 +77,10 @@ onEachDevice((width) => {
 			await check(page, `new order at ${middle}`);
 		}
 
+		await page.getByRole("combobox", { name: "Currency" }).selectOption("EUR");
+		await expect(page.getByText("NBP table")).toBeVisible();
+		await check(page, "new order in EUR");
+
 		await page.getByRole("textbox", { name: /^Discount/ }).fill("x");
 		await expect(page.getByText("A discount is from 0")).toBeVisible();
 		await check(page, "wrong line");
@@ -96,7 +100,7 @@ onEachDevice((width) => {
 			stock: 1000,
 		});
 		const lines = [{ productId: product.id, quantity: 1000, discount: "12.55" }];
-		const order = await addOrder({ customer, lines });
+		const order = await addOrder({ customer, lines, currency: "EUR" });
 		await page.goto(`/orders/${order.id}`);
 		await new SignInScreen(page).signIn(ADMIN);
 		const ship = page.getByRole("button", { name: "Mark as shipped" });

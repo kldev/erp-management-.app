@@ -7,8 +7,8 @@ import { SEARCH_LENGTH } from "#/features/catalog/schemas";
 
 type Props = FieldTexts & {
 	name: string;
-	/** Selling needs the price, and buying the cost. */
-	amount?: "price" | "cost";
+	/** Selling needs the price, and buying the cost. Nothing when neither would be of use. */
+	amount?: "price" | "cost" | null;
 	onChoose: (product: ProductResponse) => void;
 };
 
@@ -24,12 +24,12 @@ export function ProductChoice({ amount = "price", onChoose, ...texts }: Props) {
 			query={productChoiceQuery}
 			nameOf={({ name }) => name}
 		>
-			{({ sku, name, stock, [amount]: money }) => (
+			{({ sku, name, stock, ...product }) => (
 				<div className="grid">
 					<span className="font-semibold wrap-anywhere">{name}</span>
 					<span className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
 						<span className="wrap-anywhere">{sku}</span>
-						<MoneyText value={money} />
+						{amount && <MoneyText value={product[amount]} />}
 						<span>{groupThousands(String(stock))} in stock</span>
 					</span>
 				</div>

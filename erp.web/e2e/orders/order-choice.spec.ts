@@ -9,7 +9,7 @@ const ownName = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
 
 const choice = (page: Page, label: string) => ({
 	field: page.getByRole("combobox", { name: label }),
-	options: page.getByRole("option"),
+	options: page.getByRole("listbox").getByRole("option"),
 	status: page.getByRole("status"),
 	chosen: page.getByRole("button", { name: /^Remove/ }),
 });

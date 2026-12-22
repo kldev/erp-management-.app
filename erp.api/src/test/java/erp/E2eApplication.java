@@ -20,7 +20,11 @@ public final class E2eApplication {
         // Set by the test runner, which also signs in as this administrator.
         for (var name :
                 new String[] {
-                    "API_PORT", "ERP_PUBLIC_ORIGIN", "ERP_ADMIN_EMAIL", "ERP_ADMIN_PASSWORD"
+                    "API_PORT",
+                    "ERP_PUBLIC_ORIGIN",
+                    "ERP_NBP_URL",
+                    "ERP_ADMIN_EMAIL",
+                    "ERP_ADMIN_PASSWORD"
                 }) {
             settings.put(name, System.getenv(name));
         }

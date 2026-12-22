@@ -5,6 +5,7 @@ import { AddressText } from "#/components/AddressText";
 import { DataState } from "#/components/DataState";
 import { DateTimeText } from "#/components/DateTimeText";
 import { DetailRow } from "#/components/DetailRow";
+import { ExchangeRateText } from "#/components/ExchangeRateText";
 import { NotFoundPage } from "#/components/NotFoundPage";
 import { OrderStatusMark } from "#/components/OrderStatusMark";
 import { Page } from "#/components/Page";
@@ -76,6 +77,11 @@ function OrderDetails({ order }: { order: OrderResponse }) {
 				<DetailRow name="Created">
 					<DateTimeText value={order.createdAt} /> by {order.createdByName}
 				</DetailRow>
+				{order.exchangeRate && (
+					<DetailRow name="Exchange rate">
+						<ExchangeRateText value={order.exchangeRate} />
+					</DetailRow>
+				)}
 				{moves.map(
 					([name, time]) =>
 						time && (
