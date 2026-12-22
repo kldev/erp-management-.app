@@ -42,7 +42,7 @@ export function InvoicePage({ id }: { id: string }) {
 								<InvoiceActions
 									invoice={current}
 									loading={invoice.isFetching}
-									onRead={() => invoice.refetch()}
+									onRead={async () => (await invoice.refetch()).data}
 								/>
 							)}
 						</div>

@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
 	cancelInvoice,
+	changeInvoiceDueDate,
+	createOrderInvoice,
 	deleteInvoice,
 	getInvoice,
 	listInvoices,
@@ -9,6 +11,8 @@ import {
 } from "#/api/generated/endpoints/invoices/invoices";
 import { pageParams } from "#/api/page";
 import {
+	createOrderInvoiceSchema,
+	dueDateChangeSchema,
 	invoiceDeleteSchema,
 	invoiceFiltersSchema,
 	invoiceIdSchema,
@@ -40,6 +44,14 @@ export const moveInvoiceFn = createServerFn({ method: "POST" })
 		await (move === "pay" ? payInvoice : cancelInvoice)(id, { version });
 		return { sent: null };
 	});
+
+export const createOrderInvoiceFn = createServerFn({ method: "POST" })
+	.validator(createOrderInvoiceSchema)
+	.handler(({ data }) => createOrderInvoice(data));
+
+export const changeDueDateFn = createServerFn({ method: "POST" })
+	.validator(dueDateChangeSchema)
+	.handler(({ data: { id, ...change } }) => changeInvoiceDueDate(id, change));
 
 export const deleteInvoiceFn = createServerFn({ method: "POST" })
 	.validator(invoiceDeleteSchema)

@@ -1,7 +1,7 @@
 import { CircleCheck, CircleX, LoaderCircle, Truck } from "lucide-react";
 import { useRef, useState } from "react";
 import { ApiError } from "#/api/ApiError";
-import type { OrderResponse, OrderStatus } from "#/api/generated/models";
+import type { InvoiceStatus, OrderResponse, OrderStatus } from "#/api/generated/models";
 import { isStale } from "#/api/placeErrors";
 import { ConfirmDialog } from "#/components/ConfirmDialog";
 import { ErrorAlert } from "#/components/ErrorAlert";
@@ -44,6 +44,15 @@ const TEXTS = {
 	},
 };
 
+/** Why an order with an invoice cannot be cancelled, and what has to happen first. */
+const INVOICED: Record<InvoiceStatus, string | undefined> = {
+	draft: "To cancel this order, delete the draft of its invoice first.",
+	sent: "To cancel this order, cancel its invoice first.",
+	paid: "This order cannot be cancelled, because its invoice is paid.",
+	// Only an active invoice belongs to an order.
+	cancelled: undefined,
+};
+
 type Props = {
 	order: OrderResponse;
 	loading: boolean;
@@ -56,6 +65,7 @@ export function OrderActions({ order, loading, onRead }: Props) {
 	const status = useRef<HTMLDivElement>(null);
 	const outdated = isOutdated(change.error);
 	// The pressed button may be gone, and the next one must not be pressed by habit.
+	const moves = MOVES[order.status].filter((move) => move !== "cancel" || !order.invoice);
 	const focusStatus = () => status.current?.focus();
 
 	return (
@@ -75,9 +85,9 @@ export function OrderActions({ order, loading, onRead }: Props) {
 			<div ref={status} role="status" tabIndex={-1} className="justify-self-start">
 				<OrderStatusMark status={order.status} />
 			</div>
-			{MOVES[order.status].length > 0 && (
+			{moves.length > 0 && (
 				<div className="flex flex-wrap gap-2">
-					{MOVES[order.status].map((move) => {
+					{moves.map((move) => {
 						const { name, icon, question, effect, keep } = TEXTS[move];
 						const running = change.isPending && change.variables.move === move;
 						const Icon = running ? LoaderCircle : icon;
@@ -112,6 +122,9 @@ export function OrderActions({ order, loading, onRead }: Props) {
 					})}
 				</div>
 			)}
+			{order.status === "pending" && order.invoice && (
+				<p className="text-muted-foreground">{INVOICED[order.invoice.status]}</p>
+			)}
 		</Section>
 	);
 }
@@ -121,6 +134,8 @@ function isOutdated(error: unknown) {
 	return (
 		isStale(error) ||
 		(error instanceof ApiError &&
-			(error.code === "order.not_pending" || error.code === "order.not_shipped"))
+			(error.code === "order.not_pending" ||
+				error.code === "order.not_shipped" ||
+				error.code === "order.has_active_invoice"))
 	);
 }

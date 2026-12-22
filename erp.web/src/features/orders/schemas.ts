@@ -27,6 +27,7 @@ export const orderFiltersSchema = z.object({
 	search: z.coerce.string<string>().max(SEARCH_LENGTH).optional().catch(undefined),
 	status: z.enum(OrderStatus).optional().catch(undefined),
 	customerId: z.guid().optional().catch(undefined),
+	invoiced: z.boolean().optional().catch(undefined),
 	page: pageSchema.catch(undefined),
 });
 

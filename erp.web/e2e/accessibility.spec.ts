@@ -209,6 +209,19 @@ for (const [device, width] of [
 				await page.setViewportSize({ width: middle, height: 760 });
 				await check(page, `draft at ${middle}`);
 			}
+			await page.getByRole("button", { name: "Change due date" }).click();
+			await page.getByRole("textbox", { name: "Due date" }).fill("");
+			await page.getByRole("button", { name: "Save" }).click();
+			await expect(page.getByText("This field is required.")).toBeVisible();
+			await check(page, "change of the due date", true);
+			await page.getByRole("button", { name: "Open calendar" }).click();
+			await expect(page.getByRole("grid")).toBeVisible();
+			await check(page, "calendar", true);
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("grid")).toHaveCount(0);
+			await page.getByRole("textbox", { name: "Due date" }).fill("2099-01-16");
+			await page.getByRole("button", { name: "Save" }).click();
+			await expect(page.getByText("The due date has been changed.")).toBeVisible();
 			const question = page.getByRole("alertdialog");
 			await send.click();
 			await expect(question).toBeVisible();
@@ -217,7 +230,7 @@ for (const [device, width] of [
 			await expect(page.getByText("Sent as INV-")).toBeVisible();
 			await check(page, "sent invoice");
 
-			await moveInvoice(invoice, "cancel", 2);
+			await moveInvoice(invoice, "cancel", 3);
 			await page.getByRole("button", { name: "Mark as paid" }).click();
 			await question.getByRole("button", { name: "Mark as paid" }).click();
 			await expect(page.getByRole("alert")).toContainText("in the meantime");

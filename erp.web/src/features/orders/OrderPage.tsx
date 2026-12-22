@@ -13,6 +13,7 @@ import { useCan } from "#/features/auth/authQueries";
 import { CustomerName } from "#/features/customers/CustomerName";
 import { CreatedNotice } from "#/features/orders/CreatedNotice";
 import { OrderActions } from "#/features/orders/OrderActions";
+import { OrderInvoice } from "#/features/orders/OrderInvoice";
 import { OrderLines } from "#/features/orders/OrderLines";
 import { orderQuery } from "#/features/orders/orderQueries";
 
@@ -34,15 +35,20 @@ export function OrderPage({ id }: { id: string }) {
 			<DataState query={order}>
 				{(current) => (
 					<div className="grid max-w-268 gap-8">
-						<div className={canManage ? COLUMNS : undefined}>
+						<div className={canManage || current.status !== "cancelled" ? COLUMNS : undefined}>
 							<OrderDetails order={current} />
-							{canManage && (
-								<OrderActions
-									order={current}
-									loading={order.isFetching}
-									onRead={() => order.refetch()}
-								/>
-							)}
+							<div className="grid min-w-0 gap-8">
+								{canManage && (
+									<OrderActions
+										order={current}
+										loading={order.isFetching}
+										onRead={() => order.refetch()}
+									/>
+								)}
+								{current.status !== "cancelled" && (
+									<OrderInvoice order={current} onRead={() => order.refetch()} />
+								)}
+							</div>
 						</div>
 						<OrderLines lines={current.lines} netTotal={current.netTotal} />
 					</div>

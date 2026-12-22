@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { addPerson } from "./accounts";
 import { addCustomer } from "./customers";
+import { addOrderInvoice } from "./invoices";
 import { addOrder } from "./orders";
 import { SignInScreen } from "./SignInScreen";
 
@@ -54,6 +55,31 @@ test("shows the newest orders first and keeps the filters in the address", async
 	await page.getByRole("button", { name: "Clear filters" }).click();
 	await expect(page).toHaveURL("/orders");
 	await expect(rows(page).first()).toBeVisible();
+});
+
+test("shows what still needs an invoice", async ({ page }) => {
+	const customer = await addCustomer({ name: ownName("Biuro") });
+	const waiting = await addOrder({ customer });
+	const invoiced = await addOrder({ customer });
+	await addOrderInvoice(invoiced);
+	const again = await addOrder({ customer });
+	await addOrderInvoice(again, "cancelled");
+	await addOrder({ customer, status: "cancelled" });
+	await open(page, `/orders?customerId=${customer.id}`, "finance");
+	await expect(rows(page)).toHaveCount(4);
+
+	const filter = page.getByLabel("Invoice");
+	await filter.selectOption("Not invoiced");
+	await expect(rows(page).getByRole("link")).toHaveText([again.number, waiting.number]);
+	await expect(page).toHaveURL(/invoiced=false/);
+	await page.reload();
+	await expect(filter).toHaveValue("no");
+	await expect(rows(page)).toHaveCount(2);
+
+	await filter.selectOption("Invoiced");
+	await expect(rows(page).getByRole("link")).toHaveText([invoiced.number]);
+	await filter.selectOption("All");
+	await expect(rows(page)).toHaveCount(4);
 });
 
 test("finds an order by its number and opens it", async ({ page }) => {

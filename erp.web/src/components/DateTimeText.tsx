@@ -1,3 +1,5 @@
+import { MONTHS } from "#/components/days";
+
 /** Always the time of the company, so the server and every browser show the same. */
 const WARSAW = new Intl.DateTimeFormat("en-GB", {
 	timeZone: "Europe/Warsaw",
@@ -8,9 +10,6 @@ const WARSAW = new Intl.DateTimeFormat("en-GB", {
 	minute: "2-digit",
 	hourCycle: "h23",
 });
-
-/** Written here, because browsers do not agree on them, e.g. "Sep" and "Sept". */
-export const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
 /** A moment as people read it, e.g. 21 Dec 2026, 15:04. */
 export function DateTimeText({ value }: { value: string }) {

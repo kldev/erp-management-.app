@@ -4,6 +4,7 @@ import type { Role } from "../src/api/generated/models";
 import { addPerson } from "./accounts";
 import { addCategory, addProduct, changeProduct } from "./catalog";
 import { addCustomer } from "./customers";
+import { addOrderInvoice, dayFromToday, dayText } from "./invoices";
 import { addOrder, moveOrder } from "./orders";
 import { SignInScreen } from "./SignInScreen";
 
@@ -152,7 +153,7 @@ test("somebody cancels the order while its page is open", async ({ page }) => {
 	await expect(ship).toHaveCount(0);
 });
 
-test("finance sees the same data and cannot change it", async ({ page }) => {
+test("finance sees the same data and can only invoice it", async ({ page }) => {
 	const customer = await addCustomer({ name: "Biuro Plus" });
 	const { id, number } = await addOrder({ customer });
 	const { heading, value, lines } = card(page);
@@ -166,7 +167,85 @@ test("finance sees the same data and cannot change it", async ({ page }) => {
 	await expect(lines).toHaveCount(1);
 	// Finance does not see the catalog.
 	await expect(lines.getByRole("link")).toHaveCount(0);
-	await expect(main.getByRole("button")).toHaveCount(0);
+	await expect(main.getByRole("button")).toHaveText(["Create invoice"]);
+});
+
+test("finance makes an invoice from an order", async ({ page }) => {
+	const order = await addOrder({ customer: await addCustomer({ name: "Biuro Plus" }) });
+	const create = page.getByRole("button", { name: "Create invoice" });
+	const window = page.getByRole("dialog");
+	const due = window.getByRole("textbox", { name: "Due date" });
+	const save = window.getByRole("button", { name: "Create draft" });
+	await open(page, `/orders/${order.id}`, "finance");
+	await expect(page.getByText("Not invoiced yet")).toBeVisible();
+
+	await create.click();
+	await expect(due).toHaveValue(dayText(dayFromToday(14)));
+	await expect(due).toBeFocused();
+	await due.fill("31.02.2099");
+	await save.click();
+	await expect(window).toContainText("Enter a full date, e.g. 23 Oct 2026.");
+	await expect(due).toBeFocused();
+	await due.fill("31.12.1999");
+	await save.click();
+	await expect(window).toContainText("This value is out of the allowed range.");
+	await expect(due).toHaveValue("31 Dec 1999");
+	await due.fill("16/1/99");
+	await save.click();
+
+	await expect(page).toHaveURL(/\/invoices\/[0-9a-f-]{36}$/);
+	const { heading, value } = card(page);
+	await expect(heading).toHaveText("Draft invoice");
+	await expect(value("Due")).toHaveText("16 Jan 2099");
+	await value("Order").getByRole("link", { name: order.number }).click();
+
+	const invoice = page.getByRole("region", { name: "Invoice" });
+	await expect(invoice.getByText("Draft")).toHaveCount(1);
+	await expect(create).toHaveCount(0);
+	await invoice.getByRole("link").click();
+	await expect(heading).toHaveText("Draft invoice");
+});
+
+test("somebody else makes the invoice first", async ({ page }) => {
+	const order = await addOrder({ customer: await addCustomer({ name: "Biuro" }) });
+	await open(page, `/orders/${order.id}`, "finance");
+	await page.getByRole("button", { name: "Create invoice" }).click();
+	const { number } = await addOrderInvoice(order, "sent");
+	await page.getByRole("button", { name: "Create draft" }).click();
+
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(page.getByRole("alert")).toHaveText("This order already has an invoice.");
+	await expect(page.getByRole("link", { name: number })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Create invoice" })).toHaveCount(0);
+});
+
+test("an order with an invoice says what to do before cancelling it", async ({ page }) => {
+	const customer = await addCustomer({ name: "Biuro" });
+	const order = await addOrder({ customer });
+	const { ship, cancel, question, status } = card(page);
+	await open(page, `/orders/${order.id}`);
+	await expect(page.getByRole("button", { name: "Create invoice" })).toHaveCount(0);
+	const { number } = await addOrderInvoice(order, "sent");
+
+	await cancel.click();
+	await question.getByRole("button", { name: "Cancel order" }).click();
+	await page.getByRole("button", { name: "Load current data" }).click();
+	await expect(status).toBeFocused();
+	await expect(cancel).toHaveCount(0);
+	await expect(ship).toBeEnabled();
+	await expect(page.getByText("To cancel this order, cancel its invoice first.")).toBeVisible();
+	await expect(page.getByRole("link", { name: number })).toBeVisible();
+
+	for (const [state, text] of [
+		["draft", "delete the draft of its invoice first"],
+		["paid", "cannot be cancelled, because its invoice is paid"],
+	] as const) {
+		const other = await addOrder({ customer });
+		await addOrderInvoice(other, state);
+		await page.goto(`/orders/${other.id}`);
+		await expect(page.getByText(text)).toBeVisible();
+		await expect(cancel).toHaveCount(0);
+	}
 });
 
 test("the warehouse has no access to an order", async ({ page }) => {

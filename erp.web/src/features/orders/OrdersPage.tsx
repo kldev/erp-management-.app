@@ -20,7 +20,15 @@ type Props = {
 	onFilter: (change: OrderFilters, options?: { replace: boolean }) => void;
 };
 
-const NO_FILTERS = { search: undefined, status: undefined, customerId: undefined };
+const NO_FILTERS = {
+	search: undefined,
+	status: undefined,
+	customerId: undefined,
+	invoiced: undefined,
+};
+
+/** A cancelled order needs no invoice, so it is not among those without one. */
+const INVOICED_NAMES = { no: "Not invoiced", yes: "Invoiced" };
 
 export function OrdersPage({ filters, onFilter }: Props) {
 	const orders = useQuery(ordersQuery(filters));
@@ -52,6 +60,12 @@ export function OrdersPage({ filters, onFilter }: Props) {
 					value={filters.status}
 					names={ORDER_STATUS_NAMES}
 					onChange={(status) => onFilter({ status })}
+				/>
+				<FilterSelect
+					label="Invoice"
+					value={filters.invoiced === undefined ? undefined : filters.invoiced ? "yes" : "no"}
+					names={INVOICED_NAMES}
+					onChange={(choice) => onFilter({ invoiced: choice && choice === "yes" })}
 				/>
 			</search>
 			{filters.customerId && (
