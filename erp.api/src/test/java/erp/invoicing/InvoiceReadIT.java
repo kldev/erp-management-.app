@@ -28,7 +28,7 @@ class InvoiceReadIT extends InvoicesSupport {
                         "buyer":{"kind":"company","name":"Biuro Plus",\
                         "taxNumber":{"country":"PL","number":"1234563218"},\
                         "address":{"street":"Długa 1","postalCode":"30-001","city":"Kraków",\
-                        "country":"PL"}},"issueDate":null,"dueDate":"%s",\
+                        "country":"PL"}},"deliveryCountry":"PL","vatNumberCheck":null,"issueDate":null,"dueDate":"%s",\
                         "lines":[{"sku":"LMP-001","name":"Lampa biurkowa",\
                         "vatCategory":"standard","quantity":30,\
                         "unitPrice":{"amount":"129.99","currency":"PLN"},"discount":"10.00",\
@@ -42,7 +42,7 @@ class InvoiceReadIT extends InvoicesSupport {
                         "net":{"amount":"3509.73","currency":"PLN"},\
                         "vat":{"amount":"807.24","currency":"PLN"},\
                         "gross":{"amount":"4316.97","currency":"PLN"},"vatInPln":null}]},\
-                        "exchangeRate":null,\
+                        "expectedTotals":null,"exchangeRate":null,\
                         "createdByName":"ewa","paidAt":null,"cancelledAt":null,"version":1}\
                         """
                                 .formatted(

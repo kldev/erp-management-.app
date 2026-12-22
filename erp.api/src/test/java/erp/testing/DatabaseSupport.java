@@ -26,8 +26,11 @@ import org.testcontainers.utility.MountableFile;
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        // Tests say themselves whether there is an exchange rate.
-        properties = "erp.exchange-rates.first-check-after=1d")
+        // Tests say themselves whether there is an exchange rate or a result of VIES.
+        properties = {
+            "erp.exchange-rates.first-check-after=1d",
+            "erp.vat-numbers.first-check-after=1d"
+        })
 public abstract class DatabaseSupport {
 
     public static final UUID EWA = new UUID(0, 1);

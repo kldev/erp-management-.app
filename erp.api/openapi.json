@@ -4820,6 +4820,10 @@
             "format" : "uuid",
             "description" : "Customer"
           },
+          "deliveryCountry" : {
+            "$ref" : "#/components/schemas/CountryCode",
+            "description" : "Country where the goods go"
+          },
           "dueDate" : {
             "type" : "string",
             "format" : "date",
@@ -4832,6 +4836,14 @@
               "type" : "null"
             } ],
             "description" : "Rate of the VAT in PLN, from the issue date. Null in PLN and before sending"
+          },
+          "expectedTotals" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InvoiceTotalsResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Sums that the draft would be sent with now. Null when they are the same, and when it cannot be sent before the VAT number is checked"
           },
           "id" : {
             "type" : "string",
@@ -4880,13 +4892,21 @@
             "$ref" : "#/components/schemas/InvoiceTotalsResponse",
             "description" : "Sums of the lines"
           },
+          "vatNumberCheck" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InvoiceVatNumberResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Check of the buyer's EU VAT number. Null when the VAT does not depend on it"
+          },
           "version" : {
             "type" : "integer",
             "format" : "int64",
             "description" : "Send it back with a change"
           }
         },
-        "required" : [ "buyer", "cancelledAt", "createdAt", "createdByName", "customerId", "dueDate", "exchangeRate", "id", "issueDate", "lines", "number", "order", "overdue", "paidAt", "status", "totals", "version" ]
+        "required" : [ "buyer", "cancelledAt", "createdAt", "createdByName", "customerId", "deliveryCountry", "dueDate", "exchangeRate", "expectedTotals", "id", "issueDate", "lines", "number", "order", "overdue", "paidAt", "status", "totals", "vatNumberCheck", "version" ]
       },
       "InvoiceStatus" : {
         "type" : "string",
@@ -4979,6 +4999,37 @@
           }
         },
         "required" : [ "gross", "net", "rates", "vat", "vatInPln" ]
+      },
+      "InvoiceVatNumberResponse" : {
+        "type" : "object",
+        "properties" : {
+          "checkedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "Null without a result"
+          },
+          "confirmedBy" : {
+            "type" : [ "string", "null" ],
+            "description" : "Person who confirmed the number without VIES, otherwise null"
+          },
+          "note" : {
+            "type" : [ "string", "null" ],
+            "description" : "How that person checked it, otherwise null"
+          },
+          "source" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/VatNumberSource"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Who gave the result, null without one"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/VatNumberStatus",
+            "description" : "What is known on the issue date, and for a draft today"
+          }
+        },
+        "required" : [ "checkedAt", "confirmedBy", "note", "source", "status" ]
       },
       "MeResponse" : {
         "type" : "object",

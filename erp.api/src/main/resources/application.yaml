@@ -38,6 +38,8 @@ erp:
   # Who says whether an EU VAT number is valid. Without a result of today there is no invoice with 0%.
   vies-url: ${ERP_VIES_URL:https://ec.europa.eu/taxation_customs/vies/rest-api}
   vat-numbers:
+    first-check-after: 5s
+    check-every: 10s
     ask-again-after: 1m
   # Enough for local work. Use 12 in production.
   password-min-length: ${ERP_PASSWORD_MIN_LENGTH:6}

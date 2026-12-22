@@ -2,10 +2,12 @@ package erp.invoicing.adapter.db;
 
 import erp.invoicing.application.Invoices;
 import erp.shared.adapter.db.TextSearch;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +19,12 @@ interface InvoiceListView
     Optional<InvoiceListRow> findById(UUID id);
 
     boolean existsByOrderIdAndStatusNot(UUID orderId, String status);
+
+    /** The constants let the database use the index made for this question. */
+    @Query(
+            "select invoice from InvoiceListRow invoice where invoice.status = 'draft'"
+                    + " and invoice.deliveryCountry <> 'PL' order by invoice.createdAt")
+    List<InvoiceListRow> findDraftsAbroad();
 
     static Specification<InvoiceListRow> matching(Invoices.Filter filter) {
         return Specification.allOf(
