@@ -2472,6 +2472,214 @@
         "tags" : [ "catalog" ]
       }
     },
+    "/api/purchases" : {
+      "get" : {
+        "description" : "A page from the newest one and the information whether there is another one, without the total. Requires `purchases.read`.",
+        "operationId" : "listPurchases",
+        "parameters" : [ {
+          "description" : "Part of the number or of the name of the supplier",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only purchases in this status",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only purchases from this supplier",
+          "in" : "query",
+          "name" : "supplierId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Page, counted from 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 10000,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "Purchases on a page",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChunkPurchaseSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "List purchases",
+        "tags" : [ "purchases" ]
+      },
+      "post" : {
+        "description" : "The person who creates it becomes its author. The same request sent again with the same key gives the same answer and creates nothing. Requires `purchases.manage`.",
+        "operationId" : "createPurchase",
+        "parameters" : [ {
+          "description" : "Created by the caller, one for each new purchase. Keep it when repeating the request",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreatePurchaseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedPurchaseResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Create a draft of a purchase",
+        "tags" : [ "purchases" ]
+      }
+    },
+    "/api/purchases/preview" : {
+      "post" : {
+        "description" : "Requires `purchases.manage`.",
+        "operationId" : "previewPurchase",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PreviewPurchaseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreviewPurchaseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Count a purchase without saving it",
+        "tags" : [ "purchases" ]
+      }
+    },
+    "/api/purchases/{id}" : {
+      "get" : {
+        "description" : "Requires `purchases.read`.",
+        "operationId" : "getPurchase",
+        "parameters" : [ {
+          "description" : "Purchase to read",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Get a purchase",
+        "tags" : [ "purchases" ]
+      }
+    },
     "/api/stock/{productId}/adjustments" : {
       "post" : {
         "description" : "Sent twice, it changes the stock twice. Requires `stock.adjust`.",
@@ -3591,6 +3799,23 @@
         },
         "required" : [ "hasMore", "items" ]
       },
+      "ChunkPurchaseSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean",
+            "description" : "There is a next page"
+          },
+          "items" : {
+            "type" : "array",
+            "description" : "Objects on this page",
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseSummaryResponse"
+            }
+          }
+        },
+        "required" : [ "hasMore", "items" ]
+      },
       "ChunkStockMovementResponse" : {
         "type" : "object",
         "properties" : {
@@ -3818,6 +4043,24 @@
         },
         "required" : [ "categoryId", "cost", "description", "lowStockThreshold", "name", "price", "sku", "vatCategory" ]
       },
+      "CreatePurchaseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "description" : "From 1 to 100 lines",
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseLineRequest"
+            }
+          },
+          "supplierId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Active supplier"
+          }
+        },
+        "required" : [ "lines", "supplierId" ]
+      },
       "CreateSupplierRequest" : {
         "type" : "object",
         "properties" : {
@@ -3871,6 +4114,22 @@
           }
         },
         "required" : [ "id", "netTotal", "number", "version" ]
+      },
+      "CreatedPurchaseResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the purchase"
+          },
+          "number" : {
+            "type" : "string",
+            "description" : "Number for people",
+            "example" : "PO-2026-00001"
+          }
+        },
+        "required" : [ "id", "number" ]
       },
       "CreatedResponse" : {
         "type" : "object",
@@ -4618,6 +4877,59 @@
         },
         "required" : [ "lines", "netTotal" ]
       },
+      "PreviewPurchaseLineResponse" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean",
+            "description" : "Only an active product can be bought"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net amount of the line"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Product"
+          }
+        },
+        "required" : [ "active", "net", "productId" ]
+      },
+      "PreviewPurchaseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "description" : "From 1 to 100 lines",
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseLineRequest"
+            }
+          }
+        },
+        "required" : [ "lines" ]
+      },
+      "PreviewPurchaseResponse" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "description" : "Lines in the same order as in the request",
+            "items" : {
+              "$ref" : "#/components/schemas/PreviewPurchaseLineResponse"
+            }
+          },
+          "needsAnotherApprover" : {
+            "type" : "boolean",
+            "description" : "The amount is so large that its author may not approve it"
+          },
+          "netTotal" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Sum of the lines"
+          }
+        },
+        "required" : [ "lines", "needsAnotherApprover", "netTotal" ]
+      },
       "Problem" : {
         "type" : "object",
         "description" : "The code is missing when status is 5xx",
@@ -4731,6 +5043,224 @@
           }
         },
         "required" : [ "active", "categoryActive", "categoryId", "categoryName", "cost", "description", "id", "lowStock", "lowStockThreshold", "name", "price", "sku", "stock", "vatCategory", "version" ]
+      },
+      "PurchaseAuthorResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the person"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name of the person"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "PurchaseLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Product, at most once in a purchase"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Whole pieces",
+            "maximum" : 1000000,
+            "minimum" : 1
+          },
+          "unitCost" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net price of one piece from the supplier, from 0 to 9999999.99. The cost in the catalog is only a hint"
+          }
+        },
+        "required" : [ "productId", "quantity", "unitCost" ]
+      },
+      "PurchaseLineResponse" : {
+        "type" : "object",
+        "properties" : {
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net amount of the line"
+          },
+          "productActive" : {
+            "type" : "boolean",
+            "description" : "A draft with a product inactive now cannot be submitted"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Product"
+          },
+          "productName" : {
+            "type" : "string",
+            "description" : "Name of the product when the line was saved"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Whole pieces"
+          },
+          "sku" : {
+            "type" : "string",
+            "description" : "Code of the product when the line was saved"
+          },
+          "unitCost" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net price of one piece from the supplier"
+          },
+          "vatCategory" : {
+            "$ref" : "#/components/schemas/VatCategory",
+            "description" : "Kind of the VAT rate when the line was saved"
+          }
+        },
+        "required" : [ "net", "productActive", "productId", "productName", "quantity", "sku", "unitCost", "vatCategory" ]
+      },
+      "PurchaseMoveResponse" : {
+        "type" : "object",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it happened"
+          },
+          "personName" : {
+            "type" : "string",
+            "description" : "Name of the person"
+          }
+        },
+        "required" : [ "at", "personName" ]
+      },
+      "PurchaseOrderStatus" : {
+        "type" : "string",
+        "enum" : [ "draft", "submitted", "approved", "received", "cancelled" ]
+      },
+      "PurchaseResponse" : {
+        "type" : "object",
+        "properties" : {
+          "approval" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PurchaseMoveResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Null when it was not approved"
+          },
+          "author" : {
+            "$ref" : "#/components/schemas/PurchaseAuthorResponse",
+            "description" : "Who changed the content last"
+          },
+          "cancelledAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "Null when it was not cancelled"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the purchase was created"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier"
+          },
+          "lines" : {
+            "type" : "array",
+            "description" : "Lines in the order in which they were given",
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseLineResponse"
+            }
+          },
+          "needsAnotherApprover" : {
+            "type" : "boolean",
+            "description" : "The amount is so large that its author may not approve it"
+          },
+          "netTotal" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Sum of the lines"
+          },
+          "number" : {
+            "type" : "string",
+            "description" : "Number for people",
+            "example" : "PO-2026-00001"
+          },
+          "receipt" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PurchaseMoveResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Null when the goods have not come"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/PurchaseOrderStatus",
+            "description" : "Where the purchase is on its way"
+          },
+          "submittedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "Null when it was not submitted"
+          },
+          "supplierId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Supplier"
+          },
+          "supplierName" : {
+            "type" : "string",
+            "description" : "Current name of the supplier"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Send it back with a change"
+          }
+        },
+        "required" : [ "approval", "author", "cancelledAt", "createdAt", "id", "lines", "needsAnotherApprover", "netTotal", "number", "receipt", "status", "submittedAt", "supplierId", "supplierName", "version" ]
+      },
+      "PurchaseSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the purchase was created"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier"
+          },
+          "netTotal" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Sum of the lines"
+          },
+          "number" : {
+            "type" : "string",
+            "description" : "Number for people",
+            "example" : "PO-2026-00001"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/PurchaseOrderStatus",
+            "description" : "Where the purchase is on its way"
+          },
+          "supplierId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Supplier"
+          },
+          "supplierName" : {
+            "type" : "string",
+            "description" : "Current name of the supplier"
+          }
+        },
+        "required" : [ "createdAt", "id", "netTotal", "number", "status", "supplierId", "supplierName" ]
       },
       "RefusalCode" : {
         "type" : "string",

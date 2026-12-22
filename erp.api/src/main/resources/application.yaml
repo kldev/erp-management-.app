@@ -28,6 +28,8 @@ erp:
     street: ${ERP_WAREHOUSE_STREET:Składowa 1}
     postal-code: ${ERP_WAREHOUSE_POSTAL_CODE:30-002}
     city: ${ERP_WAREHOUSE_CITY:Kraków}
+  # Net total in PLN from which a purchase has to be approved by somebody else than its author.
+  author-approval-limit: ${ERP_AUTHOR_APPROVAL_LIMIT:10000.00}
   # Enough for local work. Use 12 in production.
   password-min-length: ${ERP_PASSWORD_MIN_LENGTH:6}
   # Cost of BCrypt: one more doubles the time.

@@ -51,6 +51,7 @@ services:
       API_ADDRESS: 0.0.0.0
       ERP_ADMIN_EMAIL: ${ERP_ADMIN_EMAIL:-admin@local.io}
       ERP_ADMIN_PASSWORD: ${ERP_ADMIN_PASSWORD:-erp512}
+      ERP_AUTHOR_APPROVAL_LIMIT: ${ERP_AUTHOR_APPROVAL_LIMIT:-10000.00}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-erp}
