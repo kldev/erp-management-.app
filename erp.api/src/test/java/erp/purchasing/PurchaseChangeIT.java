@@ -107,6 +107,7 @@ class PurchaseChangeIT extends PurchasesSupport {
                 call(key, "PUT", path, "{}"),
                 "version general.required",
                 "supplierId general.required",
+                "currency general.required",
                 "lines purchase_order.no_lines");
         var unknown = UUID.randomUUID();
         assertInvalid(

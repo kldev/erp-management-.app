@@ -41,6 +41,7 @@ export const newPurchaseSearchSchema = z.object({
 
 const contentSchema = z.object({
 	supplierId: z.guid(),
+	currency: z.enum(Currency),
 	lines: z.array(
 		z.object({
 			productId: z.guid(),
@@ -51,6 +52,7 @@ const contentSchema = z.object({
 }) satisfies z.ZodType<CreatePurchaseRequest>;
 
 export const purchasePreviewSchema = contentSchema.pick({
+	currency: true,
 	lines: true,
 }) satisfies z.ZodType<PreviewPurchaseRequest>;
 

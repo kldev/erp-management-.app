@@ -32,7 +32,7 @@ class TradeIT extends ApiSupport {
                         buyer,
                         "/api/purchases",
                         """
-                        {"supplierId":"%s","lines":[{"productId":"%s","quantity":100,
+                        {"supplierId":"%s","currency":"PLN","lines":[{"productId":"%s","quantity":100,
                         "unitCost":{"amount":"80.00","currency":"PLN"}}]}
                         """
                                 .formatted(supplier, lamp));

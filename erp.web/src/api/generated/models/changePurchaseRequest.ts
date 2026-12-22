@@ -4,9 +4,12 @@
  * ERP
  * OpenAPI spec version: 1
  */
+import type { Currency } from './currency.ts';
 import type { PurchaseLineRequest } from './purchaseLineRequest.ts';
 
 export interface ChangePurchaseRequest {
+  /** Currency of the whole purchase, also of all costs */
+  currency: Currency;
   /** From 1 to 100 lines, instead of all the current ones */
   lines: PurchaseLineRequest[];
   /** Active supplier */

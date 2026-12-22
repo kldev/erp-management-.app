@@ -1,5 +1,8 @@
 package erp.purchasing.domain;
 
+import erp.shared.domain.Currency;
+import erp.shared.domain.ExchangeRate;
+import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Money;
 import erp.shared.domain.Refusal;
 import erp.shared.domain.Result;
@@ -11,7 +14,8 @@ import java.util.UUID;
 
 /**
  * Only a draft changes its content, and there is no way back to a draft. The author is the person
- * who changed the content last. The database gives the number.
+ * who changed the content last. The database gives the number. Submitting in EUR fixes the exchange
+ * rate, otherwise it is null.
  */
 public record PurchaseOrder(
         UUID id,
@@ -19,6 +23,7 @@ public record PurchaseOrder(
         UUID supplierId,
         PurchaseOrderStatus status,
         UUID authorId,
+        ExchangeRate exchangeRate,
         List<PurchaseOrderLine> lines,
         long version)
         implements Versioned {
@@ -56,24 +61,39 @@ public record PurchaseOrder(
         return withContent(id, number, person, draft, supplier, products, version);
     }
 
-    /** The author stays, whoever submits it. */
-    public Result<PurchaseOrder> submit(Supplier supplier, Map<UUID, PurchasedProduct> products) {
+    /**
+     * The author stays, whoever submits it. A missing rate is the last thing to refuse, because
+     * nobody can do anything about it but wait.
+     */
+    public Result<PurchaseOrder> submit(
+            Supplier supplier, Map<UUID, PurchasedProduct> products, Optional<ExchangeRate> rate) {
         return switch (status) {
             case SUBMITTED -> Result.ok(this);
             case DRAFT ->
                     inactive(content(), supplier, products)
+                            .or(() -> missing(rate))
                             .<Result<PurchaseOrder>>map(Result::refused)
-                            .orElseGet(() -> Result.ok(with(PurchaseOrderStatus.SUBMITTED)));
+                            .orElseGet(() ->
+                                    Result.ok(
+                                            with(
+                                                    PurchaseOrderStatus.SUBMITTED,
+                                                    rate.orElse(null))));
             case APPROVED, RECEIVED, CANCELLED -> Result.refused(PurchaseOrderErrors.NOT_DRAFT);
         };
     }
 
-    /** The role does not matter, so an administrator has no exception. */
+    /**
+     * The role does not matter, so an administrator has no exception. The amount is counted at the
+     * rate of the submission, so a later one changes nothing.
+     */
     public Result<PurchaseOrder> approve(UUID approver, Money authorLimit) {
         return switch (status) {
             case APPROVED -> Result.ok(this);
             case SUBMITTED ->
-                    approver.equals(authorId) && needsAnotherPerson(netTotal(), authorLimit)
+                    approver.equals(authorId)
+                                    && needsAnotherPerson(
+                                            inPln(netTotal(), exchangeRate).orElseThrow(),
+                                            authorLimit)
                             ? Result.refused(PurchaseOrderErrors.AUTHOR_CANNOT_APPROVE)
                             : Result.ok(with(PurchaseOrderStatus.APPROVED));
             case DRAFT, RECEIVED, CANCELLED -> Result.refused(PurchaseOrderErrors.NOT_SUBMITTED);
@@ -108,9 +128,30 @@ public record PurchaseOrder(
         return PurchaseOrderLine.total(lines);
     }
 
-    /** From this total on, the author may not approve. A screen asks the same before saving. */
+    public Currency currency() {
+        return netTotal().currency();
+    }
+
+    /** Empty when an amount in EUR has no rate, which is null then. */
+    public static Optional<Money> inPln(Money amount, ExchangeRate rate) {
+        if (amount.currency() == Currency.PLN) {
+            return Optional.of(amount);
+        }
+        return Optional.ofNullable(rate).map(known -> known.toPln(amount));
+    }
+
+    /**
+     * From this total on, the author may not approve. Both are in PLN. A screen asks the same
+     * before saving.
+     */
     public static boolean needsAnotherPerson(Money netTotal, Money authorLimit) {
         return netTotal.isAtLeast(authorLimit);
+    }
+
+    private Optional<Refusal> missing(Optional<ExchangeRate> rate) {
+        return currency() == Currency.PLN || rate.isPresent()
+                ? Optional.empty()
+                : Optional.of(GeneralErrors.EXCHANGE_RATE_MISSING);
     }
 
     private PurchaseOrderDraft content() {
@@ -136,6 +177,7 @@ public record PurchaseOrder(
                                         draft.supplierId(),
                                         PurchaseOrderStatus.DRAFT,
                                         author,
+                                        null,
                                         PurchaseOrderLine.of(draft.lines(), products),
                                         version)));
     }
@@ -152,6 +194,10 @@ public record PurchaseOrder(
     }
 
     private PurchaseOrder with(PurchaseOrderStatus newStatus) {
-        return new PurchaseOrder(id, number, supplierId, newStatus, authorId, lines, version);
+        return with(newStatus, exchangeRate);
+    }
+
+    private PurchaseOrder with(PurchaseOrderStatus newStatus, ExchangeRate rate) {
+        return new PurchaseOrder(id, number, supplierId, newStatus, authorId, rate, lines, version);
     }
 }

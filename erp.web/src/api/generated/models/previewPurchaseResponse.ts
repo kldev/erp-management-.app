@@ -10,8 +10,11 @@ import type { PreviewPurchaseLineResponse } from './previewPurchaseLineResponse.
 export interface PreviewPurchaseResponse {
   /** Lines in the same order as in the request */
   lines: PreviewPurchaseLineResponse[];
-  /** The amount is so large that its author may not approve it */
-  needsAnotherApprover: boolean;
+  /**
+     * The amount is so large that its author may not approve it. Null when there is no exchange rate for today
+     * @nullable
+     */
+  needsAnotherApprover: boolean | null;
   /** Sum of the lines */
   netTotal: MoneyBody;
 }

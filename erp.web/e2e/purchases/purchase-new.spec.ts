@@ -285,6 +285,7 @@ test("somebody else changes and then submits the draft", async ({ page }) => {
 	const unitCost = { amount: "70.00", currency: "PLN" } as const;
 	const content = (quantity: number) => ({
 		supplierId: supplier.id,
+		currency: "PLN" as const,
 		lines: [{ productId: lamp.id, quantity, unitCost }],
 	});
 	const purchase = await addPurchase({ supplier, lines: content(1).lines });

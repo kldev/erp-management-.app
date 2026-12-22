@@ -7,6 +7,7 @@ import erp.purchasing.domain.PurchaseOrderStatus;
 import erp.shared.application.Actor;
 import erp.shared.application.Chunk;
 import erp.shared.domain.Currency;
+import erp.shared.domain.ExchangeRate;
 import erp.shared.domain.Money;
 import erp.shared.domain.VatCategory;
 import java.math.BigDecimal;
@@ -129,9 +130,10 @@ class DbPurchaseOrders implements PurchaseOrders {
     @Override
     public long saveContent(PurchaseOrder purchase, long expectedVersion) {
         return newVersion(
-                "call app.purchase_order_change(?, ?, ?, ?::jsonb, ?)",
+                "call app.purchase_order_change(?, ?, ?, ?, ?::jsonb, ?)",
                 purchase.id(),
                 purchase.supplierId(),
+                purchase.currency().name(),
                 purchase.netTotal().amount(),
                 toJson(purchase.lines()),
                 expectedVersion);
@@ -139,7 +141,14 @@ class DbPurchaseOrders implements PurchaseOrders {
 
     @Override
     public long saveSubmitted(PurchaseOrder purchase, long expectedVersion) {
-        return newVersion("call app.purchase_order_submit(?, ?)", purchase.id(), expectedVersion);
+        var rate = Optional.ofNullable(purchase.exchangeRate());
+        return newVersion(
+                "call app.purchase_order_submit(?, ?, ?, ?, ?)",
+                purchase.id(),
+                rate.map(ExchangeRate::rate).orElse(null),
+                rate.map(ExchangeRate::table).orElse(null),
+                rate.map(ExchangeRate::publishedOn).orElse(null),
+                expectedVersion);
     }
 
     @Override
@@ -206,8 +215,19 @@ class DbPurchaseOrders implements PurchaseOrders {
                 row.supplierId,
                 PurchaseOrderStatus.of(row.status).orElseThrow(),
                 row.authorId,
+                toRate(row),
                 lines,
                 row.version);
+    }
+
+    private static ExchangeRate toRate(PurchaseOrderListRow row) {
+        return row.exchangeRate == null
+                ? null
+                : new ExchangeRate(
+                        Currency.valueOf(row.currency),
+                        row.exchangeRate,
+                        row.exchangeRateTable,
+                        row.exchangeRateDate);
     }
 
     private static PurchaseOrderLine toDomain(PurchaseOrderLineRow row, Currency currency) {

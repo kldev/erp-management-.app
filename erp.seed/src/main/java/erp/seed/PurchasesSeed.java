@@ -210,7 +210,8 @@ class PurchasesSeed implements SeedStep {
     }
 
     private static void submit(Procedures procedures, Purchase purchase) throws SQLException {
-        procedures.call("call app.purchase_order_submit(?, ?)", purchase.id(), 1L);
+        procedures.call(
+                "call app.purchase_order_submit(?, null, null, null, ?)", purchase.id(), 1L);
     }
 
     private static void approve(Procedures procedures, Purchase purchase) throws SQLException {

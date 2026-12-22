@@ -138,7 +138,8 @@ class SeedIT {
                 update app.suppliers set name = 'Ciemność', tax_number = '1234563218', active = false
                 where name = 'Światło';
                 call app.purchase_order_cancel('00000000-0000-7000-8000-000000000904', 3);
-                call app.purchase_order_submit('00000000-0000-7000-8000-000000000906', 1)
+                call app.purchase_order_submit('00000000-0000-7000-8000-000000000906',
+                    null, null, null, 1)
                 """);
         var before = everything();
         var changes = query("select id from audit.change_log");

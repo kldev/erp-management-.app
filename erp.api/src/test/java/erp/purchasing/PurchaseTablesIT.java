@@ -333,7 +333,7 @@ class PurchaseTablesIT extends DatabaseSupport {
 
     private static long change(
             JdbcClient person, UUID purchase, long version, UUID supplier, String... lines) {
-        return person.sql("call app.purchase_order_change(?, ?, ?, ?::jsonb, ?)")
+        return person.sql("call app.purchase_order_change(?, ?, 'PLN', ?, ?::jsonb, ?)")
                 .params(purchase, supplier, total(lines), List.of(lines).toString(), version)
                 .query(Long.class)
                 .single();
@@ -348,7 +348,8 @@ class PurchaseTablesIT extends DatabaseSupport {
     }
 
     private static long move(JdbcClient person, String procedure, UUID purchase, long version) {
-        return person.sql("call app.purchase_order_" + procedure + "(?, ?)")
+        var rate = procedure.equals("submit") ? "null, null, null, " : "";
+        return person.sql("call app.purchase_order_" + procedure + "(?, " + rate + "?)")
                 .params(purchase, version)
                 .query(Long.class)
                 .single();

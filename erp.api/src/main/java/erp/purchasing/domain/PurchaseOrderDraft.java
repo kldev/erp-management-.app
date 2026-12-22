@@ -1,6 +1,7 @@
 package erp.purchasing.domain;
 
 import erp.shared.domain.Checks;
+import erp.shared.domain.Currency;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -8,11 +9,15 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 
-/** Checked content of a purchase, before anybody looked whether the supplier and products exist. */
+/**
+ * Checked content of a purchase, before anybody looked whether the supplier and products exist. The
+ * currency is the one of the costs, the same in all lines.
+ */
 public record PurchaseOrderDraft(UUID supplierId, List<PurchaseOrderLineDraft> lines) {
 
     /** As it came in a request. */
-    public record Input(UUID supplierId, List<PurchaseOrderLineDraft.Input> lines) {}
+    public record Input(
+            UUID supplierId, String currency, List<PurchaseOrderLineDraft.Input> lines) {}
 
     public PurchaseOrderDraft {
         lines = List.copyOf(lines);
@@ -21,8 +26,9 @@ public record PurchaseOrderDraft(UUID supplierId, List<PurchaseOrderLineDraft> l
     /** The result is valid only when no check failed. */
     public static PurchaseOrderDraft check(Checks checks, Input input) {
         checks.required("supplierId", input.supplierId());
+        var currency = Currency.check(checks, "currency", input.currency());
         return new PurchaseOrderDraft(
-                input.supplierId(), PurchaseOrderLineDraft.check(checks, input.lines()));
+                input.supplierId(), PurchaseOrderLineDraft.check(checks, currency, input.lines()));
     }
 
     /**

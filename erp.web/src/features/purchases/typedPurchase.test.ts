@@ -28,6 +28,7 @@ const purchase = (change: Partial<TypedPurchase> = {}): TypedPurchase => ({
 test("sends numbers as the API takes them", () => {
 	expect(checkPurchase(purchase()).purchase).toEqual({
 		supplierId: "s1",
+		currency: "PLN",
 		lines: [{ productId: "p1", quantity: 100, unitCost: { amount: "79.5", currency: "PLN" } }],
 	});
 });
@@ -102,6 +103,7 @@ test("a draft opened and saved without a change is the same draft", () => {
 	const draft = { lines } as PurchaseResponse;
 	expect(checkPurchase(toTyped(draft, supplier)).purchase).toEqual({
 		supplierId: "s1",
+		currency: "PLN",
 		lines: [{ productId: "p1", quantity: 3, unitCost }],
 	});
 });

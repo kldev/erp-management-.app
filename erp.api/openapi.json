@@ -3942,6 +3942,10 @@
       "ChangePurchaseRequest" : {
         "type" : "object",
         "properties" : {
+          "currency" : {
+            "$ref" : "#/components/schemas/Currency",
+            "description" : "Currency of the whole purchase, also of all costs"
+          },
           "lines" : {
             "type" : "array",
             "description" : "From 1 to 100 lines, instead of all the current ones",
@@ -3960,7 +3964,7 @@
             "description" : "Version the person saw. An older one is refused"
           }
         },
-        "required" : [ "lines", "supplierId", "version" ]
+        "required" : [ "currency", "lines", "supplierId", "version" ]
       },
       "ChangeSupplierAddressRequest" : {
         "type" : "object",
@@ -4369,6 +4373,10 @@
       "CreatePurchaseRequest" : {
         "type" : "object",
         "properties" : {
+          "currency" : {
+            "$ref" : "#/components/schemas/Currency",
+            "description" : "Currency of the whole purchase, also of all costs"
+          },
           "lines" : {
             "type" : "array",
             "description" : "From 1 to 100 lines",
@@ -4382,7 +4390,7 @@
             "description" : "Active supplier"
           }
         },
-        "required" : [ "lines", "supplierId" ]
+        "required" : [ "currency", "lines", "supplierId" ]
       },
       "CreateSupplierRequest" : {
         "type" : "object",
@@ -5291,6 +5299,10 @@
       "PreviewPurchaseRequest" : {
         "type" : "object",
         "properties" : {
+          "currency" : {
+            "$ref" : "#/components/schemas/Currency",
+            "description" : "Currency of the whole purchase, also of all costs"
+          },
           "lines" : {
             "type" : "array",
             "description" : "From 1 to 100 lines",
@@ -5299,7 +5311,7 @@
             }
           }
         },
-        "required" : [ "lines" ]
+        "required" : [ "currency", "lines" ]
       },
       "PreviewPurchaseResponse" : {
         "type" : "object",
@@ -5312,8 +5324,8 @@
             }
           },
           "needsAnotherApprover" : {
-            "type" : "boolean",
-            "description" : "The amount is so large that its author may not approve it"
+            "type" : [ "boolean", "null" ],
+            "description" : "The amount is so large that its author may not approve it. Null when there is no exchange rate for today"
           },
           "netTotal" : {
             "$ref" : "#/components/schemas/MoneyBody",
@@ -5557,6 +5569,14 @@
             "format" : "date-time",
             "description" : "When the purchase was created"
           },
+          "exchangeRate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ExchangeRateBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Rate from the day of the submission. Null in PLN and before it"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid",
@@ -5570,12 +5590,20 @@
             }
           },
           "needsAnotherApprover" : {
-            "type" : "boolean",
-            "description" : "The amount is so large that its author may not approve it"
+            "type" : [ "boolean", "null" ],
+            "description" : "The amount is so large that its author may not approve it. Before the submission at the rate for today, and null when there is none"
           },
           "netTotal" : {
             "$ref" : "#/components/schemas/MoneyBody",
             "description" : "Sum of the lines"
+          },
+          "netTotalInPln" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MoneyBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Sum of the lines in PLN. Null in PLN and before the submission"
           },
           "number" : {
             "type" : "string",
@@ -5614,7 +5642,7 @@
             "description" : "Send it back with a change"
           }
         },
-        "required" : [ "approval", "author", "cancelledAt", "createdAt", "id", "lines", "needsAnotherApprover", "netTotal", "number", "receipt", "status", "submittedAt", "supplierId", "supplierName", "version" ]
+        "required" : [ "approval", "author", "cancelledAt", "createdAt", "exchangeRate", "id", "lines", "needsAnotherApprover", "netTotal", "netTotalInPln", "number", "receipt", "status", "submittedAt", "supplierId", "supplierName", "version" ]
       },
       "PurchaseSummaryResponse" : {
         "type" : "object",

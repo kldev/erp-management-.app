@@ -30,6 +30,7 @@ export async function addPurchase({ supplier, lines, status = "draft", author }:
 	const admin = await signIn(ADMIN);
 	const purchase: CreatePurchaseRequest = {
 		supplierId: supplier.id,
+		currency: "PLN",
 		lines: lines ?? [
 			{
 				productId: (await addLamp()).id,

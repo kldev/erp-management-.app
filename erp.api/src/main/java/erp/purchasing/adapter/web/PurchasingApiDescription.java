@@ -10,6 +10,7 @@ import erp.purchasing.domain.PurchaseOrderStatus;
 import erp.purchasing.domain.SupplierErrors;
 import erp.shared.adapter.web.RefusalCodes;
 import java.util.Arrays;
+import java.util.List;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -42,6 +43,16 @@ class PurchasingApiDescription {
             property(
                     api, "PurchaseResponse", "approval", nullableReference("PurchaseMoveResponse"));
             property(api, "PurchaseResponse", "receipt", nullableReference("PurchaseMoveResponse"));
+            property(
+                    api, "PurchaseResponse", "exchangeRate", nullableReference("ExchangeRateBody"));
+            property(api, "PurchaseResponse", "netTotalInPln", nullableReference("MoneyBody"));
+            for (var schema :
+                    List.of(
+                            "CreatePurchaseRequest",
+                            "ChangePurchaseRequest",
+                            "PreviewPurchaseRequest")) {
+                property(api, schema, "currency", reference("Currency"));
+            }
             property(api, "PurchaseLineResponse", "vatCategory", reference("VatCategory"));
         };
     }

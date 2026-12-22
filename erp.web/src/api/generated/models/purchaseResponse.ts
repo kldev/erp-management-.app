@@ -4,6 +4,7 @@
  * ERP
  * OpenAPI spec version: 1
  */
+import type { ExchangeRateBody } from './exchangeRateBody.ts';
 import type { MoneyBody } from './moneyBody.ts';
 import type { PurchaseAuthorResponse } from './purchaseAuthorResponse.ts';
 import type { PurchaseLineResponse } from './purchaseLineResponse.ts';
@@ -22,14 +23,21 @@ export interface PurchaseResponse {
   cancelledAt: string | null;
   /** When the purchase was created */
   createdAt: string;
+  /** Rate from the day of the submission. Null in PLN and before it */
+  exchangeRate: ExchangeRateBody | null;
   /** Identifier */
   id: string;
   /** Lines in the order in which they were given */
   lines: PurchaseLineResponse[];
-  /** The amount is so large that its author may not approve it */
-  needsAnotherApprover: boolean;
+  /**
+     * The amount is so large that its author may not approve it. Before the submission at the rate for today, and null when there is none
+     * @nullable
+     */
+  needsAnotherApprover: boolean | null;
   /** Sum of the lines */
   netTotal: MoneyBody;
+  /** Sum of the lines in PLN. Null in PLN and before the submission */
+  netTotalInPln: MoneyBody | null;
   /** Number for people */
   number: string;
   /** Null when the goods have not come */
