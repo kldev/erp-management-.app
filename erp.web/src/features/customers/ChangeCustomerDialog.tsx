@@ -10,13 +10,13 @@ import { ErrorAlert } from "#/components/ErrorAlert";
 import { DialogBody, DialogButtons, FormDialog } from "#/components/FormDialog";
 import { StaleNotice } from "#/components/StaleNotice";
 import { Button } from "#/components/ui/button";
+import { useOpened } from "#/components/useOpened";
 import {
 	type CustomerFieldsProps,
 	placeCustomerErrors,
 	useCustomerForm,
 } from "#/features/customers/CustomerForm";
 import type { CustomerValues } from "#/features/customers/schemas";
-import { useOpenedCustomer } from "#/features/customers/useOpenedCustomer";
 import { CUSTOMER_PART_NAMES, type CustomerPart } from "#/texts/customers";
 
 type Props = {
@@ -71,7 +71,7 @@ type FormProps = Omit<Props, "part" | "busy" | "onOpen"> & { onClose: () => void
 /** The form knows the whole customer, as in the window of a new one, but shows and sends one part. */
 function ChangeCustomerForm({ customer, Fields, change, onRead, ...props }: FormProps) {
 	const element = useRef<HTMLFormElement>(null);
-	const { opened, stale, loading, load, onStale } = useOpenedCustomer(customer, onRead);
+	const { opened, stale, loading, load, onStale } = useOpened(customer, onRead);
 	const refused = placeCustomerErrors(change.error);
 
 	const form = useCustomerForm(element, toValues(opened), async (typed) => {
