@@ -171,6 +171,7 @@ services:
       PUBLIC_ORIGIN: http://localhost:${WEB_PORT:-3200}
       PEOPLE_PASSWORD: ${ERP_SEED_PASSWORD:-erp512}
       PEOPLE: ${PEOPLE:-}
+      CROWD: ${CROWD:-}
       PAUSE: ${PAUSE:-}
       WARM_UP: ${WARM_UP:-}
       DURATION: ${DURATION:-}

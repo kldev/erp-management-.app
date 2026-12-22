@@ -9,12 +9,15 @@ usage() {
 Usage: ./run.sh [SCENARIO]
 
   workday       100 people of every role on an ordinary day (default)
+  same-goods    100 sellers want the same five products, more than there are
+  too-many      1000 requests a second more join an ordinary day, and then they go away
   --check       Only check that the data is right
   -h, --help    Show this help
 
 Needs the demo with the large database: ../showcase/start.sh --perf
 Every measurement adds orders and invoices. To start again from the same data, remove the demo and fill it again.
-Settings, as environment variables: PEOPLE, PAUSE, WARM_UP and DURATION, all but the first one in seconds.
+Settings, as environment variables: PEOPLE, CROWD (requests a second), and in seconds PAUSE,
+WARM_UP and DURATION.
 USAGE
 }
 
@@ -35,11 +38,20 @@ usage_of() {
              END { printf "%.3f %.2f %.0f\n", cpu, clock, (memory - cache) / 1048576 }'
 }
 
+# When each container has started, so another answer after a measurement means a restart.
+started() {
+    local service
+    for service in api postgres web fakes; do
+        docker inspect -f '{{.Name}} {{.State.StartedAt}}' "$(compose ps -q "$service")"
+    done
+}
+
 measure() {
     local scenario="$1" warm_up="${WARM_UP:-10}" duration="${DURATION:-60}" name=erp-showcase-load
-    local services=(api postgres web fakes) before=() used="" i code
+    local services=(api postgres web fakes) before=() used="" i code running
 
     docker rm -f "$name" >/dev/null 2>&1 || true
+    running="$(started)"
     compose --progress quiet run -d --name "$name" load run --quiet "/scripts/$scenario.js" >/dev/null
     trap "docker rm -f $name >/dev/null 2>&1 || true" EXIT
 
@@ -67,6 +79,10 @@ measure() {
     docker logs "$name" 2>&1 | grep -v "People are signed in"
     printf '\n%s\n' "$used"
     check_data
+    if [ "$(started)" != "$running" ]; then
+        echo "A container has restarted during the measurement." >&2
+        exit 1
+    fi
     # Not zero, when a limit of the scenario was exceeded.
     [ "$code" = 0 ] || exit "$code"
 }
@@ -85,7 +101,7 @@ require_large_demo() {
 }
 
 case "${1:-workday}" in
-    workday) require_large_demo; measure "${1:-workday}" ;;
+    workday | same-goods | too-many) require_large_demo; measure "${1:-workday}" ;;
     --check) require_large_demo; check_data ;;
     -h|--help) usage ;;
     *) echo "Unknown scenario: $1" >&2; usage >&2; exit 1 ;;

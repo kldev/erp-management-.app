@@ -17,12 +17,18 @@ const times = {
     report: new Trend("report", true),
     page: new Trend("page", true),
 };
+/** How long it took to say that there is no room. */
+const unavailable = new Trend("unavailable", true);
+/** Not even a refusal: no answer, or an error of the program. */
+const broken = new Counter("broken");
 const answers = new Counter("answers");
 const errors = new Rate("errors");
 const refusals = new Counter("refusals");
 
 // Somebody else was faster. The person would see a message, and nothing is broken.
 const EXPECTED = ["stock.not_enough", "general.stale_version"];
+
+export const WORKDAY_LIMITS = { read: "p(95)<500", write: "p(95)<800", report: "p(95)<1500" };
 
 export const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -33,7 +39,7 @@ export const think = (seconds) => sleep(seconds * (0.5 + Math.random()));
  * Signs in all the people before the measurement, because checking a password is slow on purpose.
  * There are fewer accounts than people at once, so some accounts work on two computers.
  */
-export function signInPeople(count) {
+export function signInPeople(count, roles = ["sales", "warehouse", "purchasing", "finance"]) {
     const people = [];
     // The first account is the administrator, who is not a part of an ordinary day.
     for (let number = 0; people.length < count; number++) {
@@ -49,8 +55,8 @@ export function signInPeople(count) {
         const session = signedIn.cookies["erp.session"][0].value;
         // Otherwise k6 would send this cookie next to the one of the person.
         http.cookieJar().clear(API);
-        const { roles } = http.get(`${API}/api/auth/me`, asPerson({ session })).json();
-        const role = ["sales", "warehouse", "purchasing", "finance"].find((r) => roles.includes(r));
+        const own = http.get(`${API}/api/auth/me`, asPerson({ session })).json("roles");
+        const role = roles.find((one) => own.includes(one));
         if (role) {
             people.push({ session, role });
         }
@@ -58,8 +64,17 @@ export function signInPeople(count) {
     return people;
 }
 
+/** Active products with enough pieces for a few measurements in a row. */
+export function productsOf(person) {
+    return collect(person, "/api/products?active=true", 10).filter(({ stock }) => stock >= 50);
+}
+
+export function customersOf(person) {
+    return collect(person, "/api/customers?active=true", 5).map(({ id }) => id);
+}
+
 /** Items from many pages of a list, so that people do not all ask for the same ones. */
-export function collect(person, path, pages) {
+function collect(person, path, pages) {
     const items = [];
     for (let page = 0; page < pages; page++) {
         const answer = http.get(`${API}${path}&size=100&page=${page * 5}`, asPerson(person));
@@ -71,11 +86,15 @@ export function collect(person, path, pages) {
     return items;
 }
 
-/** The last step of a setup. The script that runs k6 waits for this line. */
-export function startTheClock() {
-    const from = Date.now() + WARM_UP * 1000;
+/** The last step of a setup: phases that follow the warm-up, with their length in seconds. The script that runs k6 waits for this line. */
+export function startTheClock(phases) {
+    let from = Date.now() + WARM_UP * 1000;
     console.log("People are signed in");
-    return { from, until: from + DURATION * 1000 };
+    return Object.entries(phases).map(([phase, seconds]) => {
+        const start = from;
+        from += seconds * 1000;
+        return { phase, from: start, until: from };
+    });
 }
 
 function asPerson(person, name, headers = {}) {
@@ -90,18 +109,25 @@ function asPerson(person, name, headers = {}) {
 /** Counts only answers from the measured time, without the warm-up. */
 function count(kind, name, answer, clock) {
     const ok = answer.status >= 200 && answer.status < 300;
-    const code = ok || !answer.body ? null : codeOf(answer);
+    // The front end answers 500 with a "try again" page, when the API has had no time for it.
+    const pageRefused = kind === "page" && answer.status === 500;
+    const code = ok ? null : pageRefused ? "page 500" : codeOf(answer) || String(answer.status);
     const now = Date.now();
-    if (now >= clock.from && now < clock.until) {
-        answers.add(1);
-        errors.add(!ok && !EXPECTED.includes(code));
+    const current = clock.find(({ from, until }) => now >= from && now < until);
+    if (current) {
+        const phase = { phase: current.phase };
+        answers.add(1, phase);
+        errors.add(!ok && !EXPECTED.includes(code), phase);
         if (ok) {
-            times[kind].add(answer.timings.duration);
+            times[kind].add(answer.timings.duration, phase);
         } else {
-            refusals.add(1, { code: code || String(answer.status) });
-            if (!EXPECTED.includes(code)) {
-                console.warn(`${name}: ${answer.status} ${code || answer.error}`);
-            }
+            refusals.add(1, { code });
+        }
+        if (answer.status === 503) {
+            unavailable.add(answer.timings.duration, phase);
+        } else if (!ok && !pageRefused && !EXPECTED.includes(code)) {
+            broken.add(1, phase);
+            console.warn(`${name}: ${code} ${answer.error}`);
         }
     }
     return ok ? answer : null;
@@ -141,27 +167,43 @@ export function uuid() {
 
 export const TREND_STATS = ["med", "p(95)", "max", "count"];
 
-/** The result as a small table, instead of the long one of k6. */
-export function summary(data) {
-    const cell = (value, width) => String(value).padStart(width);
-    const lines = ["", "           answers     p50 ms     p95 ms     max ms"];
-    for (const kind of Object.keys(times)) {
-        const values = data.metrics[kind]?.values;
-        if (values?.count) {
-            const numbers = [values.med, values["p(95)"], values.max].map((n) => cell(n.toFixed(0), 11));
-            lines.push(kind.padEnd(8) + cell(values.count, 10) + numbers.join(""));
+/** The result as small tables, instead of the long one of k6. With phases it has one for each of them. */
+export function summary(data, phases = [null]) {
+    const lines = [];
+    for (const phase of phases) {
+        const metric = (name) => data.metrics[phase ? `${name}{phase:${phase}}` : name]?.values;
+        const rows = [...Object.keys(times), "unavailable"]
+            .map((name) => [name, metric(name)])
+            .filter(([, values]) => values?.count);
+        if (rows.length > 0) {
+            lines.push("", (phase ?? "").padEnd(12) + "   answers     p50 ms     p95 ms     max ms");
+        }
+        for (const [name, values] of rows) {
+            const numbers = [values.count, values.med, values["p(95)"], values.max];
+            lines.push(name.padEnd(11) + numbers.map((n) => n.toFixed(0).padStart(11)).join(""));
         }
     }
-    const total = data.metrics.answers?.values.count ?? 0;
-    const failed = data.metrics.errors?.values;
-    lines.push("");
-    lines.push(`${(total / DURATION).toFixed(1)} answers a second for ${DURATION} s`);
-    lines.push(`errors   ${failed?.passes ?? 0} (${((failed?.rate ?? 0) * 100).toFixed(2)}%)`);
-    lines.push(`refusals ${data.metrics.refusals?.values.count ?? 0}`);
-    for (const [name, metric] of Object.entries(data.metrics)) {
-        for (const [limit, result] of Object.entries(metric.thresholds ?? {})) {
-            lines.push(`${result.ok ? "ok    " : "FAILED"} ${name} ${limit}`);
+    const { answers: all, errors: failed, refusals: refused } = data.metrics;
+    lines.push("", `${((all?.values.count ?? 0) / DURATION).toFixed(1)} answers a second for ${DURATION} s`);
+    lines.push(`errors   ${failed?.values.passes ?? 0} (${((failed?.values.rate ?? 0) * 100).toFixed(2)}%)`);
+    lines.push(`refusals ${refused?.values.count ?? 0}`);
+    for (const [name, { thresholds, values }] of Object.entries(data.metrics)) {
+        for (const [limit, { ok }] of Object.entries(thresholds ?? {})) {
+            if (limit !== SHOWN) {
+                const count = values.count === undefined ? "" : ` (${values.count})`;
+                lines.push(`${ok ? "ok    " : "FAILED"} ${name} ${limit}${count}`);
+            }
         }
     }
     return { stdout: lines.join("\n") + "\n" };
+}
+
+// k6 counts a phase separately only when some limit asks about it, so this one is always kept.
+const SHOWN = "max>=0";
+
+export function shownIn(phases) {
+    const names = [...Object.keys(times), "unavailable"];
+    return Object.fromEntries(
+        phases.flatMap((phase) => names.map((name) => [`${name}{phase:${phase}}`, [SHOWN]])),
+    );
 }
