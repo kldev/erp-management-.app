@@ -1,0 +1,56 @@
+package erp.seed;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.HashMap;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+/** The procedures save what they get, so wrong sample data would stay in the database. */
+class OrdersSeedTest {
+
+    @Test
+    void amountsAreCountedAsInTheApi() {
+        for (var order : OrdersSeed.ORDERS) {
+            for (var line : order.lines()) {
+                var paid = new BigDecimal(100).subtract(line.discount()).movePointLeft(2);
+                assertThat(line.net())
+                        .as("%s of %s", line.product().sku(), order.customer().name())
+                        .isEqualTo(
+                                line.product()
+                                        .price()
+                                        .multiply(BigDecimal.valueOf(line.quantity()))
+                                        .multiply(paid)
+                                        .setScale(2, RoundingMode.HALF_UP));
+            }
+        }
+    }
+
+    @Test
+    void ordersFollowTheRulesOfTheApi() {
+        assertThat(OrdersSeed.ORDERS)
+                .allSatisfy(order -> {
+                    assertThat(order.customer().active()).isTrue();
+                    assertThat(order.address().country()).isEqualTo("PL");
+                    assertThat(order.lines())
+                            .extracting(line -> line.product().id())
+                            .doesNotHaveDuplicates();
+                    assertThat(order.lines()).allMatch(line -> line.product().active());
+                });
+    }
+
+    @Test
+    void theOpeningStockIsEnoughForAllOrdersAtOnce() {
+        var left = new HashMap<UUID, Integer>();
+        StockSeed.ITEMS.forEach(item -> left.put(item.productId(), item.pieces()));
+        for (var order : OrdersSeed.ORDERS) {
+            for (var line : order.lines()) {
+                assertThat(left.merge(line.product().id(), -line.quantity(), Integer::sum))
+                        .as(line.product().sku())
+                        .isNotNegative();
+            }
+        }
+    }
+}

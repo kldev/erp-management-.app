@@ -26,10 +26,14 @@ class Procedures {
     Object call(String sql, Object... parameters) throws SQLException {
         try (var statement = connection.prepareStatement(sql)) {
             for (int i = 0; i < parameters.length; i++) {
-                if (parameters[i] instanceof String[] texts) {
-                    statement.setArray(i + 1, connection.createArrayOf("text", texts));
-                } else {
-                    statement.setObject(i + 1, parameters[i]);
+                switch (parameters[i]) {
+                    case String[] texts ->
+                            statement.setArray(i + 1, connection.createArrayOf("text", texts));
+                    case UUID[] ids ->
+                            statement.setArray(i + 1, connection.createArrayOf("uuid", ids));
+                    case Integer[] numbers ->
+                            statement.setArray(i + 1, connection.createArrayOf("integer", numbers));
+                    case null, default -> statement.setObject(i + 1, parameters[i]);
                 }
             }
             if (!statement.execute()) {

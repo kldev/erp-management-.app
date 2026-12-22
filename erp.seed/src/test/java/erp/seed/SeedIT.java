@@ -100,9 +100,17 @@ class SeedIT {
                                 """))
                 .containsExactly("System");
         assertThat(query("select from audit.change_log where operation = 'insert'"))
-                .hasSize(8 + 9 + 6 + 24 + 12);
-        assertThat(query("select distinct created_by_name, reason from app.stock_movement_list"))
-                .containsExactly("System|Opening stock");
+                .hasSize(8 + 9 + 6 + 24 + 12 + 8);
+        assertThat(
+                        query(
+                                """
+                                select distinct created_by_name, type, coalesce(reason, document_type)
+                                from app.stock_movement_list order by type
+                                """))
+                .containsExactly(
+                        "System|adjustment|Opening stock",
+                        "System|issue|order",
+                        "System|return|order");
     }
 
     @Test
@@ -117,7 +125,7 @@ class SeedIT {
                 update app.categories set active = true where name = 'Dywany';
                 update app.products set sku = 'LAMPA', price = 139.99 where sku = 'LMP-001';
                 update app.products set name = 'Fotel', active = false where sku = 'KRZ-002';
-                call app.stock_adjust(gen_random_uuid(), '00000000-0000-7000-8000-000000000302', -18, 'Sold');
+                call app.stock_adjust(gen_random_uuid(), '00000000-0000-7000-8000-000000000302', -14, 'Sold');
                 call app.stock_adjust(gen_random_uuid(), '00000000-0000-7000-8000-000000000301', 7, 'Found');
                 update app.customers set name = 'Biuro Minus', tax_number = '1234563218', city = 'Gdynia'
                 where name = 'Biuro Plus';
@@ -134,7 +142,9 @@ class SeedIT {
                         "Accounts: 0 added, 8 already there",
                         "Catalog: 0 added, 30 already there",
                         "Stock: 0 added, 20 already there",
-                        "Customers: 0 added, 12 already there");
+                        "Customers: 0 added, 12 already there",
+                        "Orders: 0 added, 8 already there")
+                .doesNotContain("skipped");
         assertThat(everything()).isEqualTo(before);
         assertThat(query("select id from audit.change_log")).isEqualTo(changes);
     }
@@ -240,6 +250,90 @@ class SeedIT {
                                 """))
                 .containsExactly(
                         "company|PL0001000114|zamowienia@biuroplus.example.com|+48 12 000 00 01|Długa 14|31-147|Kraków|PL|t");
+    }
+
+    @Test
+    void addsOrdersInEveryStatusAndMovesTheirGoods() throws Exception {
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out))
+                .contains("Orders: 8 added, 0 already there")
+                .doesNotContain("skipped");
+        assertThat(
+                        query(
+                                """
+                                select right(number, 5), customer_name, status, pickup, city, net_total
+                                from app.order_list order by number
+                                """))
+                .containsExactly(
+                        "00001|Biuro Plus|delivered|f|Kraków|3265.75",
+                        "00002|Szkoła Językowa Lingua|delivered|f|Warszawa|885.44",
+                        "00003|Hotel Pod Łabędziem|shipped|f|Sopot|2616.90",
+                        "00004|Bürobedarf Nord GmbH|shipped|t|Kraków|2876.80",
+                        "00005|Łukasz Żak|cancelled|f|Kraków|349.00",
+                        "00006|Pracownia Architektoniczna Żuraw|pending|f|Gdynia|1731.10",
+                        "00007|Magazyn Północ|pending|f|Poznań|2175.61",
+                        "00008|Biuro Plus|pending|f|Kraków|1267.00");
+        assertThat(
+                        query(
+                                """
+                                select id from app.orders
+                                where net_total <> (select sum(net) from app.order_lines where order_id = id)
+                                """))
+                .isEmpty();
+        // Every movement adds up to the stock, and goods of the cancelled order are back.
+        assertThat(
+                        query(
+                                """
+                                select product_id from app.stock_items
+                                where quantity <> (select sum(change) from app.stock_movements movement
+                                                   where movement.product_id = stock_items.product_id)
+                                """))
+                .isEmpty();
+        assertThat(query("select stock from app.product_list where sku = 'LMP-002'"))
+                .containsExactly("14");
+        assertThat(
+                        query(
+                                "select from app.stock_movement_list"
+                                        + " where product_id = '00000000-0000-7000-8000-000000000301'"))
+                .isEmpty();
+    }
+
+    @Test
+    void skipsOrdersWithoutTheirCustomerOrGoods() throws Exception {
+        execute(
+                """
+                call app.customer_create(gen_random_uuid(), 'company', 'Mine', 'PL', '0001000114', '', '',
+                    'Długa 1', '30-001', 'Kraków', 'PL');
+                call app.category_create('00000000-0000-7000-8000-000000000201', 'Lampy');
+                call app.product_create('00000000-0000-7000-8000-000000000302', 'LMP-002', 'Lampa', '',
+                    '00000000-0000-7000-8000-000000000201', 1, 'PLN', 1, 'PLN', 'zero', 0);
+                call app.stock_adjust(gen_random_uuid(), '00000000-0000-7000-8000-000000000302', 3, 'Count')
+                """);
+
+        assertThat(run(settings())).isZero();
+
+        assertThat(text(out))
+                .contains(
+                        "Orders: 5 added, 0 already there",
+                        "- skipped: Order of Biuro Plus: no such active customer",
+                        "- skipped: Order of Pracownia Architektoniczna Żuraw: not enough LMP-002");
+        assertThat(query("select stock from app.product_list where sku = 'LMP-002'"))
+                .containsExactly("3");
+        // No gap after the skipped ones.
+        assertThat(query("select last_number from app.document_numbers")).containsExactly("5");
+    }
+
+    @Test
+    void aFailureLeavesNoHalfOfAnOrder() throws Exception {
+        // Fails after the first order has been saved and its goods have left.
+        execute("drop procedure app.order_deliver");
+
+        assertThat(run(settings())).isEqualTo(1);
+
+        assertThat(query("select from app.orders")).isEmpty();
+        assertThat(query("select from app.document_numbers")).isEmpty();
+        assertThat(query("select from app.stock_movements where type <> 'adjustment'")).isEmpty();
     }
 
     @Test
@@ -407,6 +501,9 @@ class SeedIT {
                 union all select stock_items::text from app.stock_items
                 union all select stock_movements::text from app.stock_movements
                 union all select customers::text from app.customers
+                union all select orders::text from app.orders
+                union all select order_lines::text from app.order_lines
+                union all select document_numbers::text from app.document_numbers
                 order by 1
                 """);
     }

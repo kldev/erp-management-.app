@@ -42,7 +42,8 @@ public final class SeedApplication {
                 new AccountsSeed(settings.password()),
                 new CatalogSeed(),
                 new StockSeed(),
-                new CustomersSeed());
+                new CustomersSeed(),
+                new OrdersSeed());
     }
 
     private static void print(String name, SeedStep.Summary summary, PrintStream out) {
@@ -50,5 +51,6 @@ public final class SeedApplication {
                 "%s: %d added, %d already there%n",
                 name, summary.added().size(), summary.existing().size());
         summary.added().forEach(item -> out.println("  + " + item));
+        summary.skipped().forEach(item -> out.println("  - skipped: " + item));
     }
 }
