@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { Currency } from "#/api/generated/models";
+import { toAmount } from "#/components/MoneyField";
 import { refusalText } from "#/texts/refusals";
 
 /** Reading what was typed in a form whose lines are counted by the API while the person types. */
@@ -16,6 +18,25 @@ export const typedQuantity = requiredText
 			.min(1, refusalText("general.out_of_range"))
 			.max(MAX_QUANTITY, refusalText("general.out_of_range")),
 	);
+
+const MAX_PRICE = 9_999_999.99;
+
+/** A net price of one piece. */
+export const typedPrice = requiredText
+	.transform(toAmount)
+	.pipe(
+		z
+			.string()
+			.regex(/^-?\d+(\.\d{1,2})?$/, {
+				error: refusalText("general.invalid_format"),
+				abort: true,
+			})
+			.refine(
+				(amount) => Number(amount) >= 0 && Number(amount) <= MAX_PRICE,
+				refusalText("general.out_of_range"),
+			),
+	)
+	.transform((amount) => ({ amount, currency: Currency.PLN }));
 
 /** The first text of each field, by the names used in the API, e.g. lines[0].quantity. */
 export function errorsByField(error: z.core.$ZodError): Record<string, string> {

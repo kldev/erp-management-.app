@@ -1,10 +1,11 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
 	BadgeCheck,
 	CircleX,
 	LoaderCircle,
 	type LucideIcon,
 	PackageCheck,
+	Pencil,
 	Send,
 	Trash2,
 } from "lucide-react";
@@ -16,7 +17,7 @@ import { groupThousands } from "#/components/MoneyText";
 import { PurchaseStatusMark } from "#/components/PurchaseStatusMark";
 import { Section } from "#/components/Section";
 import { StaleNotice } from "#/components/StaleNotice";
-import { Button } from "#/components/ui/button";
+import { Button, buttonVariants } from "#/components/ui/button";
 import { useMe } from "#/features/auth/authQueries";
 import { isOutdated } from "#/features/purchases/isOutdated";
 import { useDeletePurchase, useMovePurchase } from "#/features/purchases/purchaseQueries";
@@ -202,6 +203,16 @@ export function PurchaseActions({ purchase, loading, onRead }: Props) {
 							</div>
 						);
 					})}
+					{status === "draft" && (
+						<Link
+							to="/purchases/$purchaseId/edit"
+							params={{ purchaseId: id }}
+							className={buttonVariants({ variant: "outline" })}
+						>
+							<Pencil aria-hidden />
+							Edit
+						</Link>
+					)}
 				</div>
 			)}
 		</Section>

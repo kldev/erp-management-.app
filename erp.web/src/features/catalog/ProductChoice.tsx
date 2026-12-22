@@ -5,10 +5,15 @@ import { SearchChoice } from "#/components/SearchChoice";
 import { productChoiceQuery } from "#/features/catalog/catalogQueries";
 import { SEARCH_LENGTH } from "#/features/catalog/schemas";
 
-type Props = FieldTexts & { name: string; onChoose: (product: ProductResponse) => void };
+type Props = FieldTexts & {
+	name: string;
+	/** Selling needs the price, and buying the cost. */
+	amount?: "price" | "cost";
+	onChoose: (product: ProductResponse) => void;
+};
 
 /** Each choice is added to a document, so the field is ready for the next one. */
-export function ProductChoice({ onChoose, ...texts }: Props) {
+export function ProductChoice({ amount = "price", onChoose, ...texts }: Props) {
 	return (
 		<SearchChoice<ProductResponse>
 			{...texts}
@@ -19,12 +24,12 @@ export function ProductChoice({ onChoose, ...texts }: Props) {
 			query={productChoiceQuery}
 			nameOf={({ name }) => name}
 		>
-			{({ sku, name, price, stock }) => (
+			{({ sku, name, stock, [amount]: money }) => (
 				<div className="grid">
 					<span className="font-semibold wrap-anywhere">{name}</span>
 					<span className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
 						<span className="wrap-anywhere">{sku}</span>
-						<MoneyText value={price} />
+						<MoneyText value={money} />
 						<span>{groupThousands(String(stock))} in stock</span>
 					</span>
 				</div>

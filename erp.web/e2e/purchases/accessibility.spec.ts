@@ -5,7 +5,7 @@ import { addCategory, addProduct, deactivateProduct } from "../support/catalog";
 import { addPurchase, movePurchase } from "../support/purchases";
 import { SignInScreen } from "../support/SignInScreen";
 import { ADMIN } from "../support/settings";
-import { addSupplier } from "../support/suppliers";
+import { addSupplier, deactivateSupplier } from "../support/suppliers";
 
 onEachDevice((width) => {
 	test("the purchases are accessible", async ({ page }) => {
@@ -73,5 +73,46 @@ onEachDevice((width) => {
 		await page.goto(`/purchases/${own.id}`);
 		await expect(page.getByText("someone else has to approve")).toBeVisible();
 		await check(page, "large purchase of its author");
+	});
+	test("the pages of a new purchase and of a draft are accessible", async ({ page }) => {
+		const supplier = await addSupplier({ name: `Hurt ${randomUUID()} ${"long-".repeat(25)}` });
+		const category = await addCategory({ name: `Lamps ${randomUUID()}` });
+		const product = await addProduct({
+			name: `Lamp ${"long-".repeat(30)}`,
+			sku: randomUUID() + "-X".repeat(2),
+			category,
+		});
+		await page.goto(`/purchases/new?supplierId=${supplier.id}`);
+		await new SignInScreen(page).signIn(ADMIN);
+		await expect(page.getByRole("button", { name: /^Remove Hurt/ })).toBeVisible();
+		await check(page, "new purchase");
+		await page.getByRole("combobox", { name: "Add product" }).fill(product.sku);
+		await page.getByRole("option").click();
+		await page.getByRole("textbox", { name: "Net unit price" }).fill("9999999,99");
+		await page.getByRole("textbox", { name: "Quantity" }).fill("1000000");
+		await expect(page.getByText("Someone else has to approve")).toBeVisible();
+		await check(page, "large purchase");
+		for (const middle of width > 768 ? [768, 1024, 1280, width] : []) {
+			await page.setViewportSize({ width: middle, height: 760 });
+			await check(page, `large purchase at ${middle}`);
+		}
+		await page.getByRole("textbox", { name: "Net unit price" }).fill("1.234");
+		await page.getByRole("textbox", { name: "Quantity" }).fill("0");
+		await page.getByRole("button", { name: "Create draft" }).click();
+		await expect(page.getByText("Quantity: This value is out")).toBeVisible();
+		await check(page, "wrong purchase");
+		await page.getByRole("link", { name: "Purchases" }).first().click();
+		await expect(page.getByRole("alertdialog")).toBeVisible();
+		await check(page, "question before leaving", true);
+
+		const unitCost = { amount: "80.00", currency: "PLN" } as const;
+		const lines = [{ productId: product.id, quantity: 1, unitCost }];
+		const { id } = await addPurchase({ supplier, lines });
+		await deactivateProduct(product);
+		await deactivateSupplier(supplier);
+		await page.getByRole("button", { name: "Discard" }).click();
+		await page.goto(`/purchases/${id}/edit`);
+		await expect(page.getByText("This supplier is inactive.")).toBeVisible();
+		await check(page, "draft with inactive parts");
 	});
 });

@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { DataState } from "#/components/DataState";
 import { DeletedNotice } from "#/components/DeletedNotice";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
 import { SearchField } from "#/components/SearchField";
 import { StatusTabs } from "#/components/StatusTabs";
-import { Button } from "#/components/ui/button";
+import { Button, buttonVariants } from "#/components/ui/button";
+import { useCan } from "#/features/auth/authQueries";
 import { PurchaseRows } from "#/features/purchases/PurchaseRows";
 import { DELETED_PURCHASE_KEY, purchasesQuery } from "#/features/purchases/purchaseQueries";
 import { type PurchaseFilters, SEARCH_LENGTH } from "#/features/purchases/schemas";
@@ -27,9 +29,21 @@ const NO_FILTERS = {
 
 export function PurchasesPage({ filters, onFilter }: Props) {
 	const purchases = useQuery(purchasesQuery(filters));
+	const canManage = useCan("purchases.manage");
 	const filtered = Object.values(filters).some((value) => value !== undefined);
 	return (
-		<Page title="Purchases" narrow>
+		<Page
+			title="Purchases"
+			narrow
+			actions={
+				canManage && (
+					<Link to="/purchases/new" className={buttonVariants()}>
+						<Plus aria-hidden />
+						New purchase
+					</Link>
+				)
+			}
+		>
 			<DeletedNotice nameKey={DELETED_PURCHASE_KEY}>
 				{(number) => <>The draft {number} has been deleted.</>}
 			</DeletedNotice>

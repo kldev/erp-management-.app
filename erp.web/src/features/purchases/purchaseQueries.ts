@@ -1,11 +1,19 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import type {
+	ChangePurchaseRequest,
+	CreatePurchaseRequest,
+	PurchaseLineRequest,
+} from "#/api/generated/models";
 import { PRODUCTS_KEY } from "#/features/catalog/catalogQueries";
 import { MOVEMENTS_KEY } from "#/features/inventory/inventoryQueries";
 import {
+	changePurchaseFn,
+	createPurchaseFn,
 	deletePurchaseFn,
 	getPurchaseFn,
 	listPurchasesFn,
 	movePurchaseFn,
+	previewPurchaseFn,
 } from "#/features/purchases/purchases.functions";
 import type { PurchaseFilters, PurchaseMove } from "#/features/purchases/schemas";
 
@@ -27,6 +35,39 @@ export function purchaseQuery(id: string) {
 		queryKey: [...PURCHASES_KEY, "one", id],
 		queryFn: () => getPurchaseFn({ data: id }),
 		staleTime: 5_000,
+	});
+}
+
+/** Not among the purchases: nothing saved there changes it. */
+export function purchasePreviewQuery(lines: PurchaseLineRequest[]) {
+	return queryOptions({
+		queryKey: ["purchase-preview", lines],
+		queryFn: () => previewPurchaseFn({ data: { lines } }),
+		enabled: lines.length > 0,
+		// The amounts stay in place until the next ones come.
+		placeholderData: keepPreviousData,
+		staleTime: 5_000,
+	});
+}
+
+export function useCreatePurchase() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (data: { key: string; purchase: CreatePurchaseRequest }) =>
+			createPurchaseFn({ data }),
+		onSuccess: () => {
+			// Not awaited: the person goes to the page of the purchase at once.
+			queryClient.invalidateQueries({ queryKey: PURCHASES_KEY });
+		},
+	});
+}
+
+export function useChangePurchase(id: string) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (change: ChangePurchaseRequest) => changePurchaseFn({ data: { id, change } }),
+		// Awaited, so the page of the purchase does not start with the old data.
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: PURCHASES_KEY }),
 	});
 }
 

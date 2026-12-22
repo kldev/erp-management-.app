@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ApiError } from "#/api/ApiError";
 import type { CustomerResponse, OrderLineRequest, ProductResponse } from "#/api/generated/models";
 import { placeErrors } from "#/api/placeErrors";
+import { newRequestKey } from "#/api/requestKey";
 import { ErrorAlert } from "#/components/ErrorAlert";
 import { LeaveQuestion } from "#/components/LeaveQuestion";
 import { MoneyText } from "#/components/MoneyText";
@@ -25,7 +26,6 @@ import {
 	isTyped,
 	MAX_LINES,
 	type NewOrder,
-	newRequestKey,
 	TOO_MANY_LINES,
 	type TypedLine,
 } from "#/features/orders/newOrder";

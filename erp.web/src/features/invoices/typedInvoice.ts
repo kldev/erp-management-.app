@@ -1,7 +1,6 @@
 import { z } from "zod";
 import {
 	type CreateInvoiceRequest,
-	Currency,
 	type CustomerResponse,
 	type InvoiceLineRequest,
 	type InvoiceResponse,
@@ -9,8 +8,7 @@ import {
 } from "#/api/generated/models";
 import { daySchema } from "#/components/daySchema";
 import { dayText } from "#/components/days";
-import { toAmount } from "#/components/MoneyField";
-import { errorsByField, requiredText, typedQuantity } from "#/components/typed";
+import { errorsByField, requiredText, typedPrice, typedQuantity } from "#/components/typed";
 import { suggestedDueDate } from "#/features/invoices/dueDate";
 import { refusalText } from "#/texts/refusals";
 
@@ -34,28 +32,13 @@ export type TypedInvoice = {
 export const MAX_LINES = 100;
 export const TOO_MANY_LINES = `An invoice has at most ${MAX_LINES} lines.`;
 const MAX_NAME = 200;
-const MAX_PRICE = 9_999_999.99;
 
 /** Checked here too, because only complete lines can be counted by the API. */
 const lineSchema = z.object({
 	name: requiredText.max(MAX_NAME, refusalText("general.too_long")),
 	vatCategory: z.enum(VatCategory),
 	quantity: typedQuantity,
-	unitPrice: requiredText
-		.transform(toAmount)
-		.pipe(
-			z
-				.string()
-				.regex(/^-?\d+(\.\d{1,2})?$/, {
-					error: refusalText("general.invalid_format"),
-					abort: true,
-				})
-				.refine(
-					(amount) => Number(amount) >= 0 && Number(amount) <= MAX_PRICE,
-					refusalText("general.out_of_range"),
-				),
-		)
-		.transform((amount) => ({ amount, currency: Currency.PLN })),
+	unitPrice: typedPrice,
 }) satisfies z.ZodType<InvoiceLineRequest>;
 
 const invoiceSchema = z.object({
