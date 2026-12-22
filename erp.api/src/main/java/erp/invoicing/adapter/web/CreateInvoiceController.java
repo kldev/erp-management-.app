@@ -27,11 +27,14 @@ class CreateInvoiceController {
 
     record CreateInvoiceRequest(
             @Schema(description = "Active customer") UUID customerId,
+            @Schema(description = "Currency of the whole invoice, also of all prices")
+                    String currency,
             @Schema(description = "Last day to pay") LocalDate dueDate,
             @Schema(description = "From 1 to 100 lines") List<InvoiceLineRequest> lines) {
 
         InvoiceDraft.Input toInput() {
-            return new InvoiceDraft.Input(customerId, dueDate, InvoiceLineRequest.toInput(lines));
+            return new InvoiceDraft.Input(
+                    customerId, currency, dueDate, InvoiceLineRequest.toInput(lines));
         }
     }
 

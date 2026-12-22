@@ -16,4 +16,6 @@ export interface InvoiceTotalsResponse {
   rates: VatSumResponse[];
   /** Sum of the VAT */
   vat: MoneyBody;
+  /** Sum of the VAT in PLN. Null in PLN and before sending */
+  vatInPln: MoneyBody | null;
 }

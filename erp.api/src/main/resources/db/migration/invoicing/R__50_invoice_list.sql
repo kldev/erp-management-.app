@@ -28,7 +28,11 @@ select invoice.id,
        invoice.version,
        invoice.created_at,
        invoice.created_by,
-       author.name as created_by_name
+       author.name as created_by_name,
+       -- A view in use accepts new columns only at the end.
+       invoice.exchange_rate,
+       invoice.exchange_rate_table,
+       invoice.exchange_rate_date
 from app.invoices invoice
 join app.customers customer on customer.id = invoice.customer_id
 join app.account_name author on author.id = invoice.created_by

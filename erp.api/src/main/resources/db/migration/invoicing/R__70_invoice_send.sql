@@ -2,6 +2,7 @@ create or replace procedure app.invoice_send(
     p_id uuid, p_issue_date date,
     p_buyer_kind text, p_buyer_name text, p_buyer_tax_country text, p_buyer_tax_number text,
     p_buyer_street text, p_buyer_postal_code text, p_buyer_city text, p_buyer_country text,
+    p_exchange_rate numeric, p_exchange_rate_table text, p_exchange_rate_date date,
     p_net_total numeric, p_vat_total numeric, p_gross_total numeric, p_lines jsonb,
     inout p_version bigint, inout p_number text)
     language plpgsql
@@ -37,6 +38,9 @@ begin
            buyer_postal_code = p_buyer_postal_code,
            buyer_city = p_buyer_city,
            buyer_country = p_buyer_country,
+           exchange_rate = p_exchange_rate,
+           exchange_rate_table = p_exchange_rate_table,
+           exchange_rate_date = p_exchange_rate_date,
            net_total = p_net_total,
            vat_total = p_vat_total,
            gross_total = p_gross_total,

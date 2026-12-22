@@ -37,6 +37,18 @@ class InvoicingApiDescription {
                 property(api, schema, "status", reference("InvoiceStatus"));
                 property(api, schema, "order", nullableReference("InvoiceOrderResponse"));
             }
+            for (var schema :
+                    List.of(
+                            "CreateInvoiceRequest",
+                            "ChangeInvoiceRequest",
+                            "PreviewInvoiceRequest")) {
+                property(api, schema, "currency", reference("Currency"));
+            }
+            for (var schema :
+                    List.of("InvoiceLineResponse", "VatSumResponse", "InvoiceTotalsResponse")) {
+                property(api, schema, "vatInPln", nullableReference("MoneyBody"));
+            }
+            property(api, "InvoiceResponse", "exchangeRate", nullableReference("ExchangeRateBody"));
             property(api, "BuyerResponse", "kind", reference("CustomerKind"));
             property(api, "BuyerResponse", "taxNumber", nullableReference("TaxNumberBody"));
             property(api, "InvoiceLineResponse", "vatCategory", reference("VatCategory"));

@@ -31,6 +31,7 @@ const invoice = (change: Partial<TypedInvoice> = {}): TypedInvoice => ({
 test("sends dates and numbers as the API takes them", () => {
 	expect(checkInvoice(invoice()).invoice).toEqual({
 		customerId: "c1",
+		currency: "PLN",
 		dueDate: "2027-01-05",
 		lines: [
 			{
@@ -124,6 +125,7 @@ test("a draft opened and saved without a change is the same draft", () => {
 	const draft = { dueDate: "2027-01-05", lines } as InvoiceResponse;
 	expect(checkInvoice(toTyped(draft, customer)).invoice).toEqual({
 		customerId: "c1",
+		currency: "PLN",
 		dueDate: "2027-01-05",
 		lines,
 	});

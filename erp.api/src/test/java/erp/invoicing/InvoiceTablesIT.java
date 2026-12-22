@@ -313,7 +313,7 @@ class InvoiceTablesIT extends DatabaseSupport {
     private long change(UUID invoice, long version, String... lines) {
         return APP.sql(
                         """
-                        call app.invoice_change(?, ?, ?, 3509.73, 807.24, 4316.97, ?::jsonb, ?)
+                        call app.invoice_change(?, ?, ?, 'PLN', 3509.73, 807.24, 4316.97, ?::jsonb, ?)
                         """)
                 .params(invoice, customer, DUE, List.of(lines).toString(), version)
                 .query(Long.class)
@@ -325,7 +325,8 @@ class InvoiceTablesIT extends DatabaseSupport {
         return APP.sql(
                         """
                         call app.invoice_send(?, ?, 'person', 'Anna Nowak', null, null,
-                            'Krótka 2', '30-002', 'Kraków', 'PL', 3509.73, 807.24, 4316.97,
+                            'Krótka 2', '30-002', 'Kraków', 'PL', null, null, null,
+                            3509.73, 807.24, 4316.97,
                             ?::jsonb, ?, null)
                         """)
                 .params(invoice, day, "[" + LINE + "]", version)

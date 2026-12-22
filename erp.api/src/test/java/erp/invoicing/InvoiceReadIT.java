@@ -34,14 +34,15 @@ class InvoiceReadIT extends InvoicesSupport {
                         "unitPrice":{"amount":"129.99","currency":"PLN"},"discount":"10.00",\
                         "net":{"amount":"3509.73","currency":"PLN"},"vatRate":"23.00",\
                         "vat":{"amount":"807.24","currency":"PLN"},\
-                        "gross":{"amount":"4316.97","currency":"PLN"}}],\
+                        "gross":{"amount":"4316.97","currency":"PLN"},"vatInPln":null}],\
                         "totals":{"net":{"amount":"3509.73","currency":"PLN"},\
                         "vat":{"amount":"807.24","currency":"PLN"},\
-                        "gross":{"amount":"4316.97","currency":"PLN"},\
+                        "gross":{"amount":"4316.97","currency":"PLN"},"vatInPln":null,\
                         "rates":[{"vatRate":"23.00","vatCountry":"PL","taxBasis":"domestic",\
                         "net":{"amount":"3509.73","currency":"PLN"},\
                         "vat":{"amount":"807.24","currency":"PLN"},\
-                        "gross":{"amount":"4316.97","currency":"PLN"}}]},\
+                        "gross":{"amount":"4316.97","currency":"PLN"},"vatInPln":null}]},\
+                        "exchangeRate":null,\
                         "createdByName":"ewa","paidAt":null,"cancelledAt":null,"version":1}\
                         """
                                 .formatted(

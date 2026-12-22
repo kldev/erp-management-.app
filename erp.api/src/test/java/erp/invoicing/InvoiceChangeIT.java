@@ -121,6 +121,7 @@ class InvoiceChangeIT extends InvoicesSupport {
                 call(finance, "PUT", path, "{}"),
                 "version general.required",
                 "customerId general.required",
+                "currency general.required",
                 "dueDate general.required",
                 "lines invoice.no_lines");
         assertInvalid(

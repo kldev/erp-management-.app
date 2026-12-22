@@ -5,6 +5,7 @@ import erp.invoicing.domain.Buyer;
 import erp.invoicing.domain.InvoiceLine;
 import erp.invoicing.domain.InvoiceStatus;
 import erp.shared.adapter.web.AddressBody;
+import erp.shared.adapter.web.ExchangeRateBody;
 import erp.shared.adapter.web.MoneyBody;
 import erp.shared.adapter.web.Problems;
 import erp.shared.adapter.web.RequirePermission;
@@ -109,7 +110,11 @@ class InvoiceReadController {
             @Schema(description = "Percent with two decimal places", example = "23.00")
                     String vatRate,
             @Schema(description = "VAT, rounded on this line") MoneyBody vat,
-            @Schema(description = "Gross amount of the line") MoneyBody gross) {
+            @Schema(description = "Gross amount of the line") MoneyBody gross,
+            @Schema(
+                            description =
+                                    "VAT in PLN, rounded on this line. Null in PLN and before sending")
+                    MoneyBody vatInPln) {
 
         static InvoiceLineResponse of(InvoiceLine line) {
             var item = line.item();
@@ -123,7 +128,8 @@ class InvoiceReadController {
                     MoneyBody.of(item.net()),
                     line.tax().rate().toPlainString(),
                     MoneyBody.of(line.vat()),
-                    MoneyBody.of(line.gross()));
+                    MoneyBody.of(line.gross()),
+                    MoneyBody.ofNullable(line.vatInPln()));
         }
     }
 
@@ -149,6 +155,10 @@ class InvoiceReadController {
             @Schema(description = "Lines in the order in which they were given")
                     List<InvoiceLineResponse> lines,
             @Schema(description = "Sums of the lines") InvoiceTotalsResponse totals,
+            @Schema(
+                            description =
+                                    "Rate of the VAT in PLN, from the issue date. Null in PLN and before sending")
+                    ExchangeRateBody exchangeRate,
             @Schema(description = "When the invoice was created") Instant createdAt,
             @Schema(description = "Name of the person who created it") String createdByName,
             @Schema(description = "Null when it was not paid", nullable = true) Instant paidAt,
@@ -170,6 +180,7 @@ class InvoiceReadController {
                     invoice.dueDate(),
                     invoice.lines().stream().map(InvoiceLineResponse::of).toList(),
                     InvoiceTotalsResponse.of(invoice.totals()),
+                    ExchangeRateBody.of(invoice.exchangeRate()),
                     shown.createdAt(),
                     shown.createdByName(),
                     shown.paidAt(),

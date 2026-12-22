@@ -19,6 +19,8 @@ export interface VatSumResponse {
   vat: MoneyBody;
   /** Country whose VAT it is */
   vatCountry: CountryCode;
+  /** VAT of these lines in PLN. Null in PLN and before sending */
+  vatInPln: MoneyBody | null;
   /** Percent with two decimal places */
   vatRate: string;
 }

@@ -31,12 +31,15 @@ class ChangeInvoiceController {
             @Schema(description = Changes.VERSION) Long version,
             @Schema(description = "Active customer, or the one already on the invoice")
                     UUID customerId,
+            @Schema(description = "Currency of the whole invoice, also of all prices")
+                    String currency,
             @Schema(description = "Last day to pay") LocalDate dueDate,
             @Schema(description = "From 1 to 100 lines, instead of all the current ones")
                     List<InvoiceLineRequest> lines) {
 
         InvoiceDraft.Input toInput() {
-            return new InvoiceDraft.Input(customerId, dueDate, InvoiceLineRequest.toInput(lines));
+            return new InvoiceDraft.Input(
+                    customerId, currency, dueDate, InvoiceLineRequest.toInput(lines));
         }
     }
 

@@ -1,5 +1,5 @@
 create or replace procedure app.invoice_change(
-    p_id uuid, p_customer_id uuid, p_due_date date,
+    p_id uuid, p_customer_id uuid, p_due_date date, p_currency text,
     p_net_total numeric, p_vat_total numeric, p_gross_total numeric, p_lines jsonb,
     inout p_version bigint)
     language plpgsql
@@ -12,6 +12,7 @@ begin
     update app.invoices
        set customer_id = p_customer_id,
            due_date = p_due_date,
+           currency = p_currency,
            net_total = p_net_total,
            vat_total = p_vat_total,
            gross_total = p_gross_total,

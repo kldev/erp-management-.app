@@ -32,6 +32,7 @@ class InvoiceLineRow {
     String taxBasis;
     BigDecimal vat;
     BigDecimal gross;
+    BigDecimal vatPln;
 
     protected InvoiceLineRow() {}
 }

@@ -15,6 +15,10 @@ public record MoneyBody(
         return new MoneyBody(money.amount().toPlainString(), money.currency().name());
     }
 
+    public static MoneyBody ofNullable(Money money) {
+        return money == null ? null : of(money);
+    }
+
     /** The whole object may be missing in a request. */
     public static Money.Input toInput(MoneyBody body) {
         return body == null ? null : new Money.Input(body.amount(), body.currency());
