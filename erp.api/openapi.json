@@ -1259,6 +1259,92 @@
       }
     },
     "/api/invoices" : {
+      "get" : {
+        "description" : "A page from the newest one and the information whether there is another one, without the total. Requires `invoices.read`.",
+        "operationId" : "listInvoices",
+        "parameters" : [ {
+          "description" : "Part of the number of the invoice or its order, or of the name of the buyer",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only invoices in this status",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only invoices that are overdue, or only the others",
+          "in" : "query",
+          "name" : "overdue",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Only invoices of this customer",
+          "in" : "query",
+          "name" : "customerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Page, counted from 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "maximum" : 10000,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "Invoices on a page",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChunkInvoiceSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "List invoices",
+        "tags" : [ "invoices" ]
+      },
       "post" : {
         "description" : "For example for a service. It never changes the stock, so goods are sold with an order. Requires `invoices.manage`.",
         "operationId" : "createInvoice",
@@ -1375,6 +1461,184 @@
           }
         },
         "summary" : "Count an invoice without saving it",
+        "tags" : [ "invoices" ]
+      }
+    },
+    "/api/invoices/{id}" : {
+      "delete" : {
+        "description" : "It has no number yet, so it leaves no gap. A sent invoice is cancelled. Requires `invoices.manage`.",
+        "operationId" : "deleteInvoice",
+        "parameters" : [ {
+          "description" : "Draft to delete",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Version the person saw. An older one is refused",
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Delete a draft",
+        "tags" : [ "invoices" ]
+      },
+      "get" : {
+        "description" : "Requires `invoices.read`.",
+        "operationId" : "getInvoice",
+        "parameters" : [ {
+          "description" : "Invoice to read",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Get an invoice",
+        "tags" : [ "invoices" ]
+      },
+      "put" : {
+        "description" : "A draft made from an order may change only its due date. Requires `invoices.manage`.",
+        "operationId" : "changeInvoice",
+        "parameters" : [ {
+          "description" : "Draft to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeInvoiceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Change a draft without an order",
+        "tags" : [ "invoices" ]
+      }
+    },
+    "/api/invoices/{id}/due-date" : {
+      "put" : {
+        "description" : "A date from the past is saved, but the invoice cannot be sent with it. Requires `invoices.manage`.",
+        "operationId" : "changeInvoiceDueDate",
+        "parameters" : [ {
+          "description" : "Draft to change",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeInvoiceDueDateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Change the due date of a draft",
         "tags" : [ "invoices" ]
       }
     },
@@ -2272,6 +2536,32 @@
         },
         "required" : [ "change", "reason" ]
       },
+      "BuyerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "$ref" : "#/components/schemas/AddressBody",
+            "description" : "Address for the invoice"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/CustomerKind",
+            "description" : "A company or a private person"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Name of the company, or the first and last name"
+          },
+          "taxNumber" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TaxNumberBody"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Null for a person"
+          }
+        },
+        "required" : [ "address", "kind", "name", "taxNumber" ]
+      },
       "CategoryResponse" : {
         "type" : "object",
         "properties" : {
@@ -2434,6 +2724,50 @@
         },
         "required" : [ "address", "email", "kind", "name", "phone", "taxNumber", "version" ]
       },
+      "ChangeInvoiceDueDateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Last day to pay"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "dueDate", "version" ]
+      },
+      "ChangeInvoiceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Active customer, or the one already on the invoice"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Last day to pay"
+          },
+          "lines" : {
+            "type" : "array",
+            "description" : "From 1 to 100 lines, instead of all the current ones",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceLineRequest"
+            }
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "customerId", "dueDate", "lines", "version" ]
+      },
       "ChangePasswordRequest" : {
         "type" : "object",
         "properties" : {
@@ -2527,6 +2861,23 @@
             "description" : "Objects on this page",
             "items" : {
               "$ref" : "#/components/schemas/CustomerResponse"
+            }
+          }
+        },
+        "required" : [ "hasMore", "items" ]
+      },
+      "ChunkInvoiceSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean",
+            "description" : "There is a next page"
+          },
+          "items" : {
+            "type" : "array",
+            "description" : "Objects on this page",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceSummaryResponse"
             }
           }
         },
@@ -2902,6 +3253,216 @@
           }
         },
         "required" : [ "name", "quantity", "unitPrice", "vatCategory" ]
+      },
+      "InvoiceLineResponse" : {
+        "type" : "object",
+        "properties" : {
+          "discount" : {
+            "type" : "string",
+            "description" : "Percent with two decimal places",
+            "example" : "10.00"
+          },
+          "gross" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Gross amount of the line"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "What is sold"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net amount of the line after the discount"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Whole pieces"
+          },
+          "sku" : {
+            "type" : [ "string", "null" ],
+            "description" : "Code of the product. Null for a line without an order"
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net price of one piece before the discount"
+          },
+          "vat" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "VAT, rounded on this line"
+          },
+          "vatCategory" : {
+            "$ref" : "#/components/schemas/VatCategory",
+            "description" : "Kind of the VAT rate"
+          },
+          "vatRate" : {
+            "type" : "string",
+            "description" : "Percent with two decimal places",
+            "example" : "23.00"
+          }
+        },
+        "required" : [ "discount", "gross", "name", "net", "quantity", "sku", "unitPrice", "vat", "vatCategory", "vatRate" ]
+      },
+      "InvoiceOrderResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier of the order"
+          },
+          "number" : {
+            "type" : "string",
+            "description" : "Number for people",
+            "example" : "SO-2026-00001"
+          }
+        },
+        "required" : [ "id", "number" ]
+      },
+      "InvoiceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "buyer" : {
+            "$ref" : "#/components/schemas/BuyerResponse",
+            "description" : "Data from the day of sending. For a draft the current data of the customer"
+          },
+          "cancelledAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "Null when it was not cancelled"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the invoice was created"
+          },
+          "createdByName" : {
+            "type" : "string",
+            "description" : "Name of the person who created it"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Customer"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Last day to pay"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier"
+          },
+          "issueDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "Null for an invoice that was never sent"
+          },
+          "lines" : {
+            "type" : "array",
+            "description" : "Lines in the order in which they were given",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceLineResponse"
+            }
+          },
+          "number" : {
+            "type" : [ "string", "null" ],
+            "description" : "Null for an invoice that was never sent",
+            "example" : "INV-2026-00001"
+          },
+          "order" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InvoiceOrderResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Null for an invoice without an order"
+          },
+          "overdue" : {
+            "type" : "boolean",
+            "description" : "Sent, not paid, and the due date has passed"
+          },
+          "paidAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "Null when it was not paid"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/InvoiceStatus",
+            "description" : "Where the invoice is on its way"
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/InvoiceTotalsResponse",
+            "description" : "Sums of the lines"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Send it back with a change"
+          }
+        },
+        "required" : [ "buyer", "cancelledAt", "createdAt", "createdByName", "customerId", "dueDate", "id", "issueDate", "lines", "number", "order", "overdue", "paidAt", "status", "totals", "version" ]
+      },
+      "InvoiceStatus" : {
+        "type" : "string",
+        "enum" : [ "draft", "sent", "paid", "cancelled" ]
+      },
+      "InvoiceSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "buyerName" : {
+            "type" : "string",
+            "description" : "Name on the invoice. For a draft the current one"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Customer"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Last day to pay"
+          },
+          "grossTotal" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Amount to pay"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier"
+          },
+          "issueDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "Null for an invoice that was never sent"
+          },
+          "number" : {
+            "type" : [ "string", "null" ],
+            "description" : "Null for an invoice that was never sent",
+            "example" : "INV-2026-00001"
+          },
+          "order" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InvoiceOrderResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "Null for an invoice without an order"
+          },
+          "overdue" : {
+            "type" : "boolean",
+            "description" : "Sent, not paid, and the due date has passed"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/InvoiceStatus",
+            "description" : "Where the invoice is on its way"
+          }
+        },
+        "required" : [ "buyerName", "customerId", "dueDate", "grossTotal", "id", "issueDate", "number", "order", "overdue", "status" ]
       },
       "InvoiceTotalsResponse" : {
         "type" : "object",
