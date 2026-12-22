@@ -7,9 +7,11 @@ import {
 	changeCustomerDetails,
 	changeCustomerEmail,
 	changeCustomerPhone,
+	confirmCustomerVatNumber,
 	createCustomer,
 	deactivateCustomer,
 	getCustomer,
+	getCustomerVatNumber,
 	listCustomers,
 } from "#/api/generated/endpoints/customers/customers";
 import { pageParams } from "#/api/page";
@@ -21,6 +23,7 @@ import {
 	customerIdSchema,
 	customerPhoneChangeSchema,
 	customerSchema,
+	vatNumberConfirmationSchema,
 } from "#/features/customers/schemas";
 
 export const listCustomersFn = createServerFn({ method: "GET" })
@@ -64,3 +67,11 @@ export const changeCustomerActiveFn = createServerFn({ method: "POST" })
 		const { active, version } = body;
 		return active ? activateCustomer(id, { version }) : deactivateCustomer(id, { version });
 	});
+
+export const getCustomerVatNumberFn = createServerFn({ method: "GET" })
+	.validator(customerIdSchema)
+	.handler(({ data: id }) => getCustomerVatNumber(id));
+
+export const confirmVatNumberFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: customerIdSchema, body: vatNumberConfirmationSchema }))
+	.handler(({ data: { id, body } }) => confirmCustomerVatNumber(id, body));

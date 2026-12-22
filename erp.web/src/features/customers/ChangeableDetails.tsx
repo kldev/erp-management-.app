@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CustomerResponse } from "#/api/generated/models";
 import { ChangeCustomerDialog } from "#/features/customers/ChangeCustomerDialog";
+import { ConfirmVatNumberDialog } from "#/features/customers/ConfirmVatNumberDialog";
 import { CustomerDetails } from "#/features/customers/CustomerDetails";
 import {
 	CustomerAddressFields,
@@ -45,6 +46,9 @@ export function ChangeableDetails({ customer, busy, onRead }: Props) {
 	return (
 		<CustomerDetails
 			customer={customer}
+			confirmVatNumber={(result) => (
+				<ConfirmVatNumberDialog customer={customer} busy={busy} onRead={onRead} result={result} />
+			)}
 			actions={{
 				details: (
 					<ChangeCustomerDialog

@@ -5,17 +5,20 @@ import { DetailPart } from "#/components/DetailPart";
 import { DetailRow } from "#/components/DetailRow";
 import { Section } from "#/components/Section";
 import { TaxNumberText } from "#/components/TaxNumberText";
+import { type ConfirmAction, CustomerVatNumber } from "#/features/customers/CustomerVatNumber";
 import { CUSTOMER_KIND_NAMES, type CustomerPart } from "#/texts/customers";
 
 type Props = {
 	customer: CustomerResponse;
 	/** The button of each part, for people who may change it. */
 	actions?: Record<CustomerPart, ReactNode>;
+	/** The button that confirms the VAT number, for the same people. */
+	confirmVatNumber?: ConfirmAction;
 	children?: ReactNode;
 };
 
 /** The same for everybody, as plain text. */
-export function CustomerDetails({ customer, actions, children }: Props) {
+export function CustomerDetails({ customer, actions, confirmVatNumber, children }: Props) {
 	return (
 		<Section title="Details">
 			<div className="divide-y border-b">
@@ -26,6 +29,7 @@ export function CustomerDetails({ customer, actions, children }: Props) {
 						<TaxNumberText value={customer.taxNumber} />
 					</DetailRow>
 				</DetailPart>
+				<CustomerVatNumber customer={customer} action={confirmVatNumber} />
 				<DetailPart action={actions?.address}>
 					<DetailRow name="Address">
 						<AddressText value={customer.address} />

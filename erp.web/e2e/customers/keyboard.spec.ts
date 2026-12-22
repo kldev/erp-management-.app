@@ -51,6 +51,13 @@ test("adds a customer and changes it without a mouse", async ({ page }) => {
 	await expect(button("Change address")).toBeFocused();
 	await expect(page.getByText(/Hamburg/)).toBeVisible();
 
+	await tabTo(page, button("Confirm without VIES"));
+	await keyboard.press("Enter");
+	await expect(field("How it was checked")).toBeFocused();
+	await keyboard.type("Certificate");
+	await keyboard.press("Enter");
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(page.locator(":focus")).toContainText("Valid today");
 	await tabTo(page, button("Change e-mail"));
 	await keyboard.press("Enter");
 	await expect(field("E-mail")).toBeFocused();

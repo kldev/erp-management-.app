@@ -56,6 +56,15 @@ onEachDevice((width) => {
 			await check(page, `customer at ${middle}`);
 		}
 
+		await page.getByRole("button", { name: "Confirm without VIES" }).click();
+		await page.getByRole("button", { name: "Confirm number" }).click();
+		await expect(page.getByText("This field is required.")).toBeVisible();
+		await check(page, "confirmation of a VAT number", true);
+		await page.getByLabel("How it was checked").fill("long-".repeat(40));
+		await page.getByRole("button", { name: "Confirm number" }).click();
+		await expect(page.getByText("Valid today")).toBeVisible();
+		await check(page, "customer with a confirmed number");
+
 		await changeCustomer(customer, { name: "Another name" });
 		await deactivate.click();
 		await expect(page.getByRole("alert")).toContainText("in the meantime");

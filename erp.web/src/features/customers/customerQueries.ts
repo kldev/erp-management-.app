@@ -5,13 +5,16 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
+import { ApiError } from "#/api/ApiError";
 import type { ActiveChange } from "#/api/activeChange";
 import type {
 	ChangeCustomerAddressRequest,
 	ChangeCustomerDetailsRequest,
 	ChangeCustomerEmailRequest,
 	ChangeCustomerPhoneRequest,
+	ConfirmVatNumberRequest,
 	CreateCustomerRequest,
+	CustomerResponse,
 } from "#/api/generated/models";
 import {
 	changeCustomerActiveFn,
@@ -19,8 +22,10 @@ import {
 	changeCustomerDetailsFn,
 	changeCustomerEmailFn,
 	changeCustomerPhoneFn,
+	confirmVatNumberFn,
 	createCustomerFn,
 	getCustomerFn,
+	getCustomerVatNumberFn,
 	listCustomersFn,
 } from "#/features/customers/customers.functions";
 import type { CustomerFilters } from "#/features/customers/schemas";
@@ -50,6 +55,15 @@ export function customerQuery(id: string) {
 	return queryOptions({
 		queryKey: [...CUSTOMERS_KEY, "one", id],
 		queryFn: () => getCustomerFn({ data: id }),
+		staleTime: 5_000,
+	});
+}
+
+/** The result belongs to the number, so another number never shows it. */
+export function customerVatNumberQuery({ id, taxNumber }: CustomerResponse) {
+	return queryOptions({
+		queryKey: [...CUSTOMERS_KEY, "vat-number", id, taxNumber],
+		queryFn: () => getCustomerVatNumberFn({ data: id }),
 		staleTime: 5_000,
 	});
 }
@@ -91,6 +105,25 @@ export function useChangeCustomerActive(id: string) {
 		(body: ActiveChange) => changeCustomerActiveFn({ data: { id, body } }),
 		changeKey(id),
 	);
+}
+
+/** VIES was faster and found the number not valid. */
+export function isRefusedByVies(error: unknown) {
+	return error instanceof ApiError && error.code === "tax.vat_number_invalid";
+}
+
+export function useConfirmVatNumber(id: string) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationKey: changeKey(id),
+		mutationFn: (body: ConfirmVatNumberRequest) => confirmVatNumberFn({ data: { id, body } }),
+		onSettled: (_, error) => {
+			// Then the page shows the answer of VIES.
+			if (!error || isRefusedByVies(error)) {
+				return queryClient.invalidateQueries({ queryKey: CUSTOMERS_KEY });
+			}
+		},
+	});
 }
 
 /** Two changes at once would go with the same version, and the second one would look like somebody else's. */
