@@ -3,6 +3,7 @@ import { DateTimeText } from "#/components/DateTimeText";
 import { MoneyText } from "#/components/MoneyText";
 import { PurchaseStatusMark } from "#/components/PurchaseStatusMark";
 import { Table } from "#/components/Table";
+import { PurchaseLink } from "#/features/purchases/PurchaseLink";
 
 type Props = {
 	purchases: PurchaseSummaryResponse[];
@@ -35,7 +36,9 @@ function PurchaseTable({ purchases }: Props) {
 		>
 			{purchases.map(({ id, number, createdAt, supplierName, status, netTotal }) => (
 				<tr key={id}>
-					<td className="font-semibold whitespace-nowrap">{number}</td>
+					<td>
+						<PurchaseLink id={id} number={number} />
+					</td>
 					<td className={FROM_LARGE}>
 						<DateTimeText value={createdAt} />
 					</td>
@@ -60,7 +63,7 @@ function PurchaseCards({ purchases }: Props) {
 			{purchases.map(({ id, number, createdAt, supplierName, status, netTotal }) => (
 				<li key={id} className="grid gap-0.5 border-b py-2.5">
 					<div className="flex items-start justify-between gap-3">
-						<span className="font-semibold whitespace-nowrap">{number}</span>
+						<PurchaseLink id={id} number={number} />
 						<PurchaseStatusMark status={status} />
 					</div>
 					<span className="wrap-anywhere">{supplierName}</span>

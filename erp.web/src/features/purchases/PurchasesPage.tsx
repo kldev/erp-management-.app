@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { DataState } from "#/components/DataState";
+import { DeletedNotice } from "#/components/DeletedNotice";
 import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
 import { SearchField } from "#/components/SearchField";
 import { StatusTabs } from "#/components/StatusTabs";
 import { Button } from "#/components/ui/button";
 import { PurchaseRows } from "#/features/purchases/PurchaseRows";
-import { purchasesQuery } from "#/features/purchases/purchaseQueries";
+import { DELETED_PURCHASE_KEY, purchasesQuery } from "#/features/purchases/purchaseQueries";
 import { type PurchaseFilters, SEARCH_LENGTH } from "#/features/purchases/schemas";
 import { SupplierFilter } from "#/features/suppliers/SupplierFilter";
 import { PURCHASE_STATUS_NAMES } from "#/texts/purchases";
@@ -29,6 +30,9 @@ export function PurchasesPage({ filters, onFilter }: Props) {
 	const filtered = Object.values(filters).some((value) => value !== undefined);
 	return (
 		<Page title="Purchases" narrow>
+			<DeletedNotice nameKey={DELETED_PURCHASE_KEY}>
+				{(number) => <>The draft {number} has been deleted.</>}
+			</DeletedNotice>
 			<search className="flex flex-wrap items-center gap-x-4 gap-y-3">
 				<SearchField
 					label="Number or supplier"
