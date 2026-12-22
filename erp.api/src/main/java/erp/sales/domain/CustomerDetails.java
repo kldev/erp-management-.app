@@ -4,8 +4,8 @@ import erp.shared.domain.Address;
 import erp.shared.domain.Checks;
 import erp.shared.domain.CustomerKind;
 import erp.shared.domain.Email;
+import erp.shared.domain.Phone;
 import erp.shared.domain.TaxNumber;
-import java.util.regex.Pattern;
 
 /** Checked data of a customer. The tax number is null for a person and only for a person. */
 public record CustomerDetails(
@@ -15,9 +15,6 @@ public record CustomerDetails(
         String email,
         String phone,
         Address address) {
-
-    public static final int MAX_PHONE = 30;
-    private static final Pattern PHONE = Pattern.compile("[0-9 +()-]+");
 
     /** As it came in a request. */
     public record Input(
@@ -43,12 +40,12 @@ public record CustomerDetails(
 
     /** An empty text removes the e-mail. */
     public static String checkEmail(Checks checks, String email) {
-        return isBlank(email) ? "" : Email.check(checks, "email", email);
+        return Email.checkOptional(checks, "email", email);
     }
 
     /** An empty text removes the phone. */
     public static String checkPhone(Checks checks, String phone) {
-        return isBlank(phone) ? "" : checks.code("phone", phone, MAX_PHONE, PHONE);
+        return Phone.checkOptional(checks, "phone", phone);
     }
 
     public static Address checkAddress(Checks checks, Address.Input address) {
@@ -70,9 +67,5 @@ public record CustomerDetails(
 
     CustomerDetails withAddress(Address newAddress) {
         return new CustomerDetails(kind, name, taxNumber, email, phone, newAddress);
-    }
-
-    private static boolean isBlank(String text) {
-        return text == null || text.isBlank();
     }
 }

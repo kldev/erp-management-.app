@@ -14,4 +14,9 @@ public final class Email {
     public static String check(Checks checks, String field, String value) {
         return checks.code(field, value, MAX_LENGTH, SHAPE);
     }
+
+    /** Nothing given is an empty text. The result is valid only when no check failed. */
+    public static String checkOptional(Checks checks, String field, String value) {
+        return value == null || value.isBlank() ? "" : check(checks, field, value);
+    }
 }
