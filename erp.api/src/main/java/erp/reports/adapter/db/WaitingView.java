@@ -20,7 +20,7 @@ interface WaitingView extends Repository<CountedInvoiceRow, UUID> {
                     + " where row.invoiceId is null and row.status <> 'cancelled'")
     long ordersToInvoice();
 
-    @Query("select count(row) from CountedProductRow row where row.lowStock")
+    @Query("select count(row) from CountedProductRow row where row.low")
     long productsLowOnStock();
 
     @Query("select count(row) from CountedPurchaseRow row where row.status = 'submitted'")
