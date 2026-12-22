@@ -1258,6 +1258,126 @@
         "tags" : [ "customers" ]
       }
     },
+    "/api/invoices" : {
+      "post" : {
+        "description" : "For example for a service. It never changes the stock, so goods are sold with an order. Requires `invoices.manage`.",
+        "operationId" : "createInvoice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateInvoiceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Create a draft without an order",
+        "tags" : [ "invoices" ]
+      }
+    },
+    "/api/invoices/from-order" : {
+      "post" : {
+        "description" : "Takes all lines of the order with their prices and discounts. Requires `invoices.manage`.",
+        "operationId" : "createOrderInvoice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateOrderInvoiceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Create a draft for an order",
+        "tags" : [ "invoices" ]
+      }
+    },
+    "/api/invoices/preview" : {
+      "post" : {
+        "description" : "With the VAT rates of today. Sending counts the VAT once more. Requires `invoices.manage`.",
+        "operationId" : "previewInvoice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PreviewInvoiceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreviewInvoiceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Count an invoice without saving it",
+        "tags" : [ "invoices" ]
+      }
+    },
     "/api/orders" : {
       "get" : {
         "description" : "A page from the newest one and the information whether there is another one, without the total. Requires `orders.read`.",
@@ -2542,6 +2662,45 @@
         },
         "required" : [ "address", "email", "kind", "name", "phone", "taxNumber" ]
       },
+      "CreateInvoiceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Active customer"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Last day to pay"
+          },
+          "lines" : {
+            "type" : "array",
+            "description" : "From 1 to 100 lines",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceLineRequest"
+            }
+          }
+        },
+        "required" : [ "customerId", "dueDate", "lines" ]
+      },
+      "CreateOrderInvoiceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Last day to pay"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Order that is not cancelled and has no active invoice"
+          }
+        },
+        "required" : [ "dueDate", "orderId" ]
+      },
       "CreateOrderRequest" : {
         "type" : "object",
         "properties" : {
@@ -2717,6 +2876,57 @@
       "DocumentType" : {
         "type" : "string",
         "enum" : [ "order" ]
+      },
+      "InvoiceLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "What is sold, e.g. a service",
+            "maxLength" : 200
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Whole pieces",
+            "maximum" : 1000000,
+            "minimum" : 1
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net price of one piece, from 0 to 9999999.99"
+          },
+          "vatCategory" : {
+            "$ref" : "#/components/schemas/VatCategory",
+            "description" : "Kind of the VAT rate"
+          }
+        },
+        "required" : [ "name", "quantity", "unitPrice", "vatCategory" ]
+      },
+      "InvoiceTotalsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "gross" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Amount to pay"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Sum of the net amounts"
+          },
+          "rates" : {
+            "type" : "array",
+            "description" : "The same sums for each VAT rate, from the highest one",
+            "items" : {
+              "$ref" : "#/components/schemas/VatSumResponse"
+            }
+          },
+          "vat" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Sum of the VAT"
+          }
+        },
+        "required" : [ "gross", "net", "rates", "vat" ]
       },
       "MeResponse" : {
         "type" : "object",
@@ -2980,6 +3190,59 @@
         "type" : "string",
         "enum" : [ "accounts.manage", "catalog.read", "catalog.manage", "stock.adjust", "customers.read", "customers.manage", "orders.read", "orders.manage", "invoices.read", "invoices.manage", "suppliers.manage", "purchases.read", "purchases.manage", "purchases.approve", "purchases.receive" ]
       },
+      "PreviewInvoiceLineResponse" : {
+        "type" : "object",
+        "properties" : {
+          "gross" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Gross amount of the line"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net amount of the line"
+          },
+          "vat" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "VAT, rounded on this line"
+          },
+          "vatRate" : {
+            "type" : "string",
+            "description" : "Percent with two decimal places",
+            "example" : "23.00"
+          }
+        },
+        "required" : [ "gross", "net", "vat", "vatRate" ]
+      },
+      "PreviewInvoiceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "description" : "From 1 to 100 lines",
+            "items" : {
+              "$ref" : "#/components/schemas/InvoiceLineRequest"
+            }
+          }
+        },
+        "required" : [ "lines" ]
+      },
+      "PreviewInvoiceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "description" : "Lines in the same order as in the request",
+            "items" : {
+              "$ref" : "#/components/schemas/PreviewInvoiceLineResponse"
+            }
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/InvoiceTotalsResponse",
+            "description" : "Sums of the lines"
+          }
+        },
+        "required" : [ "lines", "totals" ]
+      },
       "PreviewLineResponse" : {
         "type" : "object",
         "properties" : {
@@ -3162,7 +3425,7 @@
       },
       "RefusalCode" : {
         "type" : "string",
-        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "order.customer_inactive", "order.duplicate_product", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "stock.not_enough", "stock.reason_required", "tax.country_not_supported", "tax.unknown_category" ]
+        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "invoice.already_paid", "invoice.customer_inactive", "invoice.due_date_passed", "invoice.lines_from_order", "invoice.no_lines", "invoice.not_draft", "invoice.not_sent", "invoice.order_already_invoiced", "invoice.order_cancelled", "order.customer_inactive", "order.duplicate_product", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "stock.not_enough", "stock.reason_required", "tax.country_not_supported", "tax.unknown_category" ]
       },
       "RenameCategoryRequest" : {
         "type" : "object",
@@ -3255,6 +3518,10 @@
         },
         "required" : [ "change", "createdAt", "createdByName", "document", "id", "quantityAfter", "reason", "type" ]
       },
+      "TaxBasis" : {
+        "type" : "string",
+        "enum" : [ "domestic" ]
+      },
       "TaxNumberBody" : {
         "type" : "object",
         "properties" : {
@@ -3288,6 +3555,37 @@
       "VatCategory" : {
         "type" : "string",
         "enum" : [ "standard", "reduced", "super_reduced", "zero" ]
+      },
+      "VatSumResponse" : {
+        "type" : "object",
+        "properties" : {
+          "gross" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Gross amount of these lines"
+          },
+          "net" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "Net amount of the lines with this rate"
+          },
+          "taxBasis" : {
+            "$ref" : "#/components/schemas/TaxBasis",
+            "description" : "Why this rate"
+          },
+          "vat" : {
+            "$ref" : "#/components/schemas/MoneyBody",
+            "description" : "VAT of these lines"
+          },
+          "vatCountry" : {
+            "$ref" : "#/components/schemas/CountryCode",
+            "description" : "Country whose VAT it is"
+          },
+          "vatRate" : {
+            "type" : "string",
+            "description" : "Percent with two decimal places",
+            "example" : "23.00"
+          }
+        },
+        "required" : [ "gross", "net", "taxBasis", "vat", "vatCountry", "vatRate" ]
       },
       "VersionRequest" : {
         "type" : "object",
