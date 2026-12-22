@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,7 +29,7 @@ class InvoicesSeed implements SeedStep {
 
     static final List<Invoice> INVOICES =
             List.of(
-                    // The oldest goes first, so numbers grow together with dates. It is overdue.
+                    // Overdue.
                     service(
                                     1,
                                     "Hotel Pod Łabędziem",
@@ -67,7 +68,130 @@ class InvoicesSeed implements SeedStep {
                     ofOrder(9, 10, Status.SENT, "0.00").withoutVat(),
                     // The stand-in for VIES knows no such number, so it will be sent with Polish
                     // VAT.
-                    ofOrder(10, 11, Status.DRAFT, "206.77"));
+                    ofOrder(10, 11, Status.DRAFT, "206.77"),
+                    // The five months before this one, so that the sales report has half a year to
+                    // show. Only services: the date of an order cannot be given.
+                    service(
+                                    11,
+                                    "Pracownia Architektoniczna Żuraw",
+                                    Status.PAID,
+                                    line(
+                                            "Projekt aranżacji biura",
+                                            "standard",
+                                            1,
+                                            "1800.00",
+                                            "1800.00",
+                                            "414.00"))
+                            .issuedMonthsAgo(5, 8),
+                    service(
+                                    12,
+                                    "Magazyn Północ",
+                                    Status.PAID,
+                                    line(
+                                            "Montaż regałów",
+                                            "standard",
+                                            16,
+                                            "85.00",
+                                            "1360.00",
+                                            "312.80"))
+                            .issuedMonthsAgo(5, 21),
+                    service(
+                                    13,
+                                    "Szkoła Językowa Lingua",
+                                    Status.PAID,
+                                    line(
+                                            "Wypożyczenie krzeseł",
+                                            "standard",
+                                            40,
+                                            "12.00",
+                                            "480.00",
+                                            "110.40"),
+                                    line(
+                                            "Montaż tablic",
+                                            "standard",
+                                            5,
+                                            "60.00",
+                                            "300.00",
+                                            "69.00"))
+                            .issuedMonthsAgo(4, 6),
+                    service(
+                                    14,
+                                    "Hotel Pod Łabędziem",
+                                    Status.PAID,
+                                    line(
+                                            "Renowacja foteli",
+                                            "standard",
+                                            8,
+                                            "210.00",
+                                            "1680.00",
+                                            "386.40"))
+                            .issuedMonthsAgo(4, 19),
+                    service(
+                                    15,
+                                    "Pracownia Architektoniczna Żuraw",
+                                    Status.PAID,
+                                    line(
+                                            "Montaż mebli",
+                                            "standard",
+                                            20,
+                                            "85.00",
+                                            "1700.00",
+                                            "391.00"))
+                            .issuedMonthsAgo(3, 10),
+                    service(
+                                    16,
+                                    "Magazyn Północ",
+                                    Status.SENT,
+                                    line(
+                                            "Przegląd regałów",
+                                            "standard",
+                                            1,
+                                            "950.00",
+                                            "950.00",
+                                            "218.50"))
+                            .issuedMonthsAgo(3, 24),
+                    service(
+                                    17,
+                                    "Łukasz Żak",
+                                    Status.PAID,
+                                    line("Montaż mebli", "standard", 3, "85.00", "255.00", "58.65"))
+                            .issuedMonthsAgo(2, 5),
+                    service(
+                                    18,
+                                    "Szkoła Językowa Lingua",
+                                    Status.PAID,
+                                    line(
+                                            "Projekt sali wykładowej",
+                                            "standard",
+                                            1,
+                                            "2400.00",
+                                            "2400.00",
+                                            "552.00"))
+                            .issuedMonthsAgo(2, 17),
+                    service(
+                                    19,
+                                    "Hotel Pod Łabędziem",
+                                    Status.PAID,
+                                    line(
+                                            "Renowacja foteli",
+                                            "standard",
+                                            6,
+                                            "210.00",
+                                            "1260.00",
+                                            "289.80"))
+                            .issuedMonthsAgo(1, 4),
+                    service(
+                                    20,
+                                    "Pracownia Architektoniczna Żuraw",
+                                    Status.SENT,
+                                    line(
+                                            "Konserwacja krzeseł",
+                                            "standard",
+                                            24,
+                                            "25.00",
+                                            "600.00",
+                                            "138.00"))
+                            .issuedMonthsAgo(1, 12));
 
     enum Status {
         DRAFT,
@@ -129,22 +253,42 @@ class InvoicesSeed implements SeedStep {
         }
     }
 
+    /** How long ago an invoice was issued: a day of an earlier month, or some days. */
+    record Age(int months, int dayOfMonth, int days) {
+
+        static final Age TODAY = new Age(0, 0, 0);
+
+        LocalDate before(LocalDate today) {
+            return months > 0
+                    ? today.minusMonths(months).withDayOfMonth(dayOfMonth)
+                    : today.minusDays(days);
+        }
+    }
+
     /** Without an order it is for services. */
     record Invoice(
             UUID id,
             OrdersSeed.Order order,
             CustomersSeed.Customer customer,
             Status status,
-            int daysAgo,
+            Age age,
             List<Line> lines) {
 
         Invoice issuedDaysAgo(int days) {
-            return new Invoice(id, order, customer, status, days, lines);
+            return new Invoice(id, order, customer, status, new Age(0, 0, days), lines);
+        }
+
+        Invoice issuedMonthsAgo(int months, int dayOfMonth) {
+            return new Invoice(id, order, customer, status, new Age(months, dayOfMonth, 0), lines);
+        }
+
+        LocalDate issuedOn(LocalDate today) {
+            return age.before(today);
         }
 
         Invoice withoutVat() {
             var exempt = lines.stream().map(Line::withoutVat).toList();
-            return new Invoice(id, order, customer, status, daysAgo, exempt);
+            return new Invoice(id, order, customer, status, age, exempt);
         }
 
         /** It may be sent only with a valid VAT number of the buyer. */
@@ -180,7 +324,7 @@ class InvoicesSeed implements SeedStep {
                             .mapToObj(i ->
                                     lines.get(i).with(sold.get(i).unitPrice(), sold.get(i).net()))
                             .toList();
-            return new Invoice(id, order, customer, status, daysAgo, converted);
+            return new Invoice(id, order, customer, status, age, converted);
         }
 
         private String linesAsJson(ExchangeRate rate) {
@@ -202,7 +346,7 @@ class InvoicesSeed implements SeedStep {
         var existing = new ArrayList<String>();
         var skipped = new ArrayList<String>();
         var rate = ExchangeRate.today(database);
-        for (var invoice : INVOICES) {
+        for (var invoice : fromTheOldest(today)) {
             var customer = invoice.customer().name();
             if (database.exists("select from app.invoice_list where id = ?", invoice.id())) {
                 existing.add(customer);
@@ -242,6 +386,13 @@ class InvoicesSeed implements SeedStep {
             added.add(numberOf(database, invoice) + " " + customer);
         }
         return new Summary(added, existing, skipped);
+    }
+
+    /** So that numbers grow together with dates. */
+    private static List<Invoice> fromTheOldest(LocalDate today) {
+        return INVOICES.stream()
+                .sorted(Comparator.comparing(invoice -> invoice.issuedOn(today)))
+                .toList();
     }
 
     /**
@@ -308,7 +459,7 @@ class InvoicesSeed implements SeedStep {
             LocalDate today,
             ExchangeRate rate)
             throws SQLException {
-        var issued = today.minusDays(invoice.daysAgo());
+        var issued = invoice.issuedOn(today);
         procedures.call(
                 "call app.invoice_create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)",
                 invoice.id(),
@@ -403,7 +554,7 @@ class InvoicesSeed implements SeedStep {
                 order,
                 order.customer(),
                 status,
-                0,
+                Age.TODAY,
                 List.copyOf(lines));
     }
 
@@ -413,7 +564,8 @@ class InvoicesSeed implements SeedStep {
                         .filter(other -> other.name().equals(customerName))
                         .findFirst()
                         .orElseThrow();
-        return new Invoice(CatalogSeed.id(700 + number), null, customer, status, 0, List.of(lines));
+        return new Invoice(
+                CatalogSeed.id(700 + number), null, customer, status, Age.TODAY, List.of(lines));
     }
 
     private static Line line(
