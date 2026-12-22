@@ -9,6 +9,7 @@ import {
 } from "#/api/generated/models";
 import { toAmount } from "#/components/MoneyField";
 import { errorsByField, requiredText, typedQuantity } from "#/components/typed";
+import { EU_COUNTRIES } from "#/texts/countries";
 import { refusalText } from "#/texts/refusals";
 
 export type DeliveryChoice = "customer" | "other" | "pickup";
@@ -16,7 +17,13 @@ export type DeliveryChoice = "customer" | "other" | "pickup";
 /** One product of the order, with the numbers as they were typed. */
 export type TypedLine = { product: ProductResponse; quantity: string; discount: string };
 
-export type TypedAddress = { street: string; postalCode: string; city: string };
+export type TypedAddress = {
+	street: string;
+	postalCode: string;
+	city: string;
+	/** Counts only for a company, because a person gets the goods in Poland. */
+	country: CountryCode;
+};
 
 /** What a person has entered so far. */
 export type NewOrder = {
@@ -66,14 +73,19 @@ const orderSchema = z
 		pickup: delivery === "pickup",
 	})) satisfies z.ZodType<CreateOrderRequest>;
 
-/** Goods go only to Poland, so the address of some customers cannot be used. */
-export function isAbroad(customer: CustomerResponse | null) {
-	return customer !== null && customer.address.country !== CountryCode.PL;
+/** Where the goods of this customer may go. Before the choice only what everybody may have. */
+export function deliveryCountries(customer: CustomerResponse | null): readonly CountryCode[] {
+	return customer?.kind === "company" ? EU_COUNTRIES : [CountryCode.PL];
+}
+
+/** The address of some customers cannot be used. */
+export function isTooFar(customer: CustomerResponse | null) {
+	return customer !== null && !deliveryCountries(customer).includes(customer.address.country);
 }
 
 /** Nothing when the choice does not fit the customer. The person has to choose again. */
 export function deliveryOf({ customer, delivery }: NewOrder): DeliveryChoice | undefined {
-	return delivery === "customer" && isAbroad(customer) ? undefined : delivery;
+	return delivery === "customer" && isTooFar(customer) ? undefined : delivery;
 }
 
 export type Checked =
@@ -86,7 +98,11 @@ export function checkNewOrder(values: NewOrder): Checked {
 	const { customer, currency, address, lines } = values;
 	const deliveryAddress = {
 		customer: customer?.address ?? null,
-		other: { ...address, country: CountryCode.PL },
+		other: {
+			...address,
+			// The country may have been chosen for another customer.
+			country: deliveryCountries(customer).length > 1 ? address.country : CountryCode.PL,
+		},
 		pickup: null,
 	};
 	const checked = orderSchema.safeParse({
@@ -114,6 +130,9 @@ export function fieldsOf(values: NewOrder): string[] {
 		...(values.delivery === "other"
 			? ["deliveryAddress.street", "deliveryAddress.postalCode", "deliveryAddress.city"]
 			: []),
+		...(values.delivery === "other" && deliveryCountries(values.customer).length > 1
+			? ["deliveryAddress.country"]
+			: []),
 		...values.lines.flatMap((_, i) => [`lines[${i}].quantity`, `lines[${i}].discount`]),
 		"lines",
 	];
@@ -124,7 +143,9 @@ export function isTyped(values: NewOrder, given: CustomerResponse | null) {
 	return (
 		(values.customer !== null && values.customer.id !== given?.id) ||
 		values.lines.length > 0 ||
-		Object.values(values.address).some((text) => text.trim() !== "")
+		[values.address.street, values.address.postalCode, values.address.city].some(
+			(text) => text.trim() !== "",
+		)
 	);
 }
 

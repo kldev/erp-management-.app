@@ -10,8 +10,9 @@ import {
 } from "#/features/orders/newOrder";
 
 const address = { street: "Długa 14", postalCode: "31-147", city: "Kraków", country: "PL" };
-const customer = { id: "c1", address } as CustomerResponse;
-const abroad = { id: "c2", address: { ...address, country: "DE" } } as CustomerResponse;
+const customer = { id: "c1", kind: "company", address } as CustomerResponse;
+const from = (kind: CustomerResponse["kind"], country: string) =>
+	({ id: "c2", kind, address: { ...address, country } }) as CustomerResponse;
 const line = (id: string, quantity = "1", discount = "") => ({
 	product: { id } as ProductResponse,
 	quantity,
@@ -22,7 +23,7 @@ const order = (change: Partial<NewOrder> = {}): NewOrder => ({
 	customer,
 	currency: "PLN",
 	delivery: "customer",
-	address: { street: "", postalCode: "", city: "" },
+	address: { street: "", postalCode: "", city: "", country: "PL" },
 	lines: [line("p1", " 30 ", "12,5")],
 	...change,
 });
@@ -41,21 +42,45 @@ test("sends the chosen currency", () => {
 	expect(checkNewOrder(order({ currency: "EUR" })).order?.currency).toBe("EUR");
 });
 
-test("another address is always in Poland, and a pickup has none", () => {
-	const typed = { street: " Krótka 2 ", postalCode: "00-001", city: "Warszawa" };
-	expect(
-		checkNewOrder(order({ delivery: "other", address: typed })).order?.deliveryAddress,
-	).toEqual({ ...typed, street: "Krótka 2", country: "PL" });
-	expect(
-		checkNewOrder(order({ customer: abroad, delivery: "pickup", address: typed })).order,
-	).toMatchObject({ pickup: true, deliveryAddress: null });
+test("another address of a company is in the EU, of a person in Poland, and a pickup has none", () => {
+	const typed = { street: " Hafenstraße 12 ", postalCode: "10115", city: "Berlin" };
+	const sent = (customer: CustomerResponse, delivery: NewOrder["delivery"]) =>
+		checkNewOrder(order({ customer, delivery, address: { ...typed, country: "DE" } })).order;
+
+	expect(sent(customer, "other")?.deliveryAddress).toEqual({
+		...typed,
+		street: "Hafenstraße 12",
+		country: "DE",
+	});
+	// The country was chosen when the customer was still a company.
+	expect(sent(from("person", "PL"), "other")?.deliveryAddress?.country).toBe("PL");
+	expect(sent(from("company", "DE"), "pickup")).toMatchObject({
+		pickup: true,
+		deliveryAddress: null,
+	});
 });
 
-test("the address of a customer from abroad cannot be used", () => {
-	expect(deliveryOf(order({ customer: abroad }))).toBeUndefined();
-	expect(checkNewOrder(order({ customer: abroad })).errors).toEqual({
-		delivery: "Choose where the goods go.",
-	});
+test.each([
+	["company", "DE", true],
+	["company", "CH", false],
+	["person", "PL", true],
+	["person", "DE", false],
+] as const)("the address of a %s from %s may be used: %s", (kind, country, usable) => {
+	const values = order({ customer: from(kind, country) });
+
+	expect(deliveryOf(values)).toBe(usable ? "customer" : undefined);
+	expect(checkNewOrder(values).errors).toEqual(
+		usable ? undefined : { delivery: "Choose where the goods go." },
+	);
+});
+
+test("only a company has a field with the country", () => {
+	const country = "deliveryAddress.country";
+	expect(fieldsOf(order({ delivery: "other" }))).toContain(country);
+	expect(fieldsOf(order({ delivery: "other", customer: from("person", "PL") }))).not.toContain(
+		country,
+	);
+	expect(fieldsOf(order())).not.toContain(country);
 });
 
 test("finds all errors at once, under the names of the API", () => {
@@ -112,6 +137,6 @@ test("a customer that came with the address is not something typed", () => {
 	expect(isTyped(order({ lines: [] }), customer)).toBe(false);
 	expect(isTyped(order({ lines: [] }), null)).toBe(true);
 	expect(isTyped(order(), customer)).toBe(true);
-	const address = { street: "", postalCode: "", city: "K" };
+	const address = { street: "", postalCode: "", city: "K", country: "PL" } as const;
 	expect(isTyped(order({ lines: [], address }), customer)).toBe(true);
 });

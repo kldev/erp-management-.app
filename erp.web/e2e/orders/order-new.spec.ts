@@ -217,30 +217,78 @@ test("shows which product is no longer sold", async ({ page }) => {
 	await expect(lines.nth(0)).not.toContainText("no longer sold");
 });
 
-test("goes to an address in Poland or waits for the customer", async ({ page }) => {
+const berlin = { street: "Hafenstraße 12", postalCode: "10115", city: "Berlin" };
+
+test("sends the goods of a company to its address in another EU country", async ({ page }) => {
 	const lamp = await addGoods();
-	const address = { street: "Unter den Linden 1", postalCode: "10117", city: "Berlin" };
-	const abroad = await addCustomer({
+	const customer = await addCustomer({
+		name: ownName("Bürobedarf Nord"),
+		address: { ...berlin, country: "DE" },
+	});
+	const { heading, delivery, total, create } = form(page);
+	await open(page, `/orders/new?customerId=${customer.id}`);
+	await expect(delivery("Address of the customer")).toBeChecked();
+	await expect(page.getByText("Germany")).toBeVisible();
+	await choose(page, "product", lamp.sku);
+	await expect(total).toHaveText("Net total129.99 PLN");
+	await create.click();
+
+	await expect(heading).toHaveText(/^SO-/);
+	await expect(page.getByText("Hafenstraße 12")).toContainText("Germany");
+});
+
+test("a company chooses another address from the countries of the EU", async ({ page }) => {
+	const lamp = await addGoods();
+	const swiss = await addCustomer({
 		name: ownName("Büro"),
-		address: { ...address, country: "DE" },
+		address: { street: "Seestrasse 1", postalCode: "8001", city: "Zürich", country: "CH" },
 	});
 	const { heading, delivery, create } = form(page);
-	await open(page, `/orders/new?customerId=${abroad.id}`);
+	const country = page.getByRole("combobox", { name: "Country" });
+	await open(page, `/orders/new?customerId=${swiss.id}`);
 	await choose(page, "product", lamp.sku);
 	await expect(delivery("Address of the customer")).toBeDisabled();
-	await expect(page.getByText("we deliver only in Poland")).toBeVisible();
+	await expect(page.getByText("we deliver only in the EU")).toBeVisible();
 
 	await create.click();
 	await expect(page.getByText("Choose where the goods go.")).toBeVisible();
-	await expect(delivery("Another address in Poland")).toBeFocused();
+	await expect(delivery("Another address in the EU")).toBeFocused();
 	await page.keyboard.press("Space");
+	await expect(country).toHaveValue("PL");
+	await expect(country.getByRole("option")).toHaveCount(27);
 	await create.click();
 	await expect(page.getByText("This field is required.")).toHaveCount(3);
 	const street = page.getByRole("textbox", { name: "Street" });
 	await expect(street).toBeFocused();
-	await street.fill("Długa 14");
-	await page.getByRole("textbox", { name: "Postal code" }).fill("31-147");
-	await expect(page.getByText("This field is required.")).toHaveCount(1);
+	await street.fill(berlin.street);
+	await page.getByRole("textbox", { name: "Postal code" }).fill(berlin.postalCode);
+	await page.getByRole("textbox", { name: "City" }).fill(berlin.city);
+	await expect(page.getByText("This field is required.")).toHaveCount(0);
+
+	// The API checks the format of a Polish postal code.
+	await create.click();
+	await expect(page.getByRole("textbox", { name: "Postal code" })).toBeFocused();
+	await country.selectOption("DE");
+	await create.click();
+	await expect(heading).toHaveText(/^SO-/);
+	await expect(page.getByText("Hafenstraße 12")).toContainText("Germany");
+});
+
+test("a person gets the goods in Poland or picks them up", async ({ page }) => {
+	const lamp = await addGoods();
+	const person = await addCustomer({
+		kind: "person",
+		name: ownName("Emma Peeters"),
+		address: { street: "Rue Haute 1", postalCode: "1000", city: "Bruxelles", country: "BE" },
+	});
+	const { heading, delivery, create } = form(page);
+	await open(page, `/orders/new?customerId=${person.id}`);
+	await choose(page, "product", lamp.sku);
+	await expect(delivery("Address of the customer")).toBeDisabled();
+	await expect(page.getByText("we deliver to private persons only in Poland")).toBeVisible();
+	await delivery("Another address in Poland").check();
+	await expect(page.getByRole("textbox", { name: "Street" })).toBeVisible();
+	await expect(page.getByRole("combobox", { name: "Country" })).toHaveCount(0);
 
 	await delivery("Pickup from our warehouse").check();
 	await create.click();

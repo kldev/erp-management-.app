@@ -255,3 +255,34 @@ export const COUNTRY_NAMES: Record<CountryCode, string> = {
 
 /** The ones chosen most often. They are at the top of every choice of a country, in this order. */
 export const FAVORITE_COUNTRIES: readonly CountryCode[] = ["PL", "BE", "DE", "IT", "FR"];
+
+/** Where companies may have their goods delivered. The API has the same list and decides. */
+export const EU_COUNTRIES: readonly CountryCode[] = [
+	"AT",
+	"BE",
+	"BG",
+	"CY",
+	"CZ",
+	"DE",
+	"DK",
+	"EE",
+	"ES",
+	"FI",
+	"FR",
+	"GR",
+	"HR",
+	"HU",
+	"IE",
+	"IT",
+	"LT",
+	"LU",
+	"LV",
+	"MT",
+	"NL",
+	"PL",
+	"PT",
+	"RO",
+	"SE",
+	"SI",
+	"SK",
+];
