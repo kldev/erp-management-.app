@@ -16,6 +16,20 @@ test("creates orders and takes them through every move without a mouse", async (
 	const lamp = await addProduct({ name, category: await addCategory({ name }), stock: 10 });
 	const customer = await addCustomer({ name: `Biuro ${randomUUID()}` });
 
+	const deliverToBerlin = async () => {
+		await expect(page.getByRole("radio", { name: "Another address in the EU" })).toBeChecked();
+		for (const [name, value] of [
+			["Street", "Hafenstraße 12"],
+			["Postal code", "10115"],
+			["City", "Berlin"],
+		] as const) {
+			await tabTo(page, page.getByRole("textbox", { name }));
+			await keyboard.type(value);
+		}
+		await tabTo(page, field("Country"));
+		await keyboard.type("Germany");
+		await expect(field("Country")).toHaveValue("DE");
+	};
 	const order = async (currency: "PLN" | "EUR") => {
 		await tabTo(page, page.getByRole("link", { name: "New order" }));
 		await keyboard.press("Enter");
@@ -26,8 +40,12 @@ test("creates orders and takes them through every move without a mouse", async (
 		await keyboard.press("Enter");
 		await tabTo(page, page.getByRole("radio", { name: "Address of the customer" }));
 		await keyboard.press("ArrowDown");
-		await keyboard.press("ArrowDown");
-		await expect(page.getByRole("radio", { name: "Pickup from our warehouse" })).toBeChecked();
+		if (currency === "PLN") {
+			await keyboard.press("ArrowDown");
+			await expect(page.getByRole("radio", { name: "Pickup from our warehouse" })).toBeChecked();
+		} else {
+			await deliverToBerlin();
+		}
 		await tabTo(page, field("Currency"));
 		await keyboard.type(currency);
 		await expect(field("Currency")).toHaveValue(currency);
@@ -69,5 +87,6 @@ test("creates orders and takes them through every move without a mouse", async (
 	await keyboard.press("Enter");
 	await expect(heading).toHaveText("Orders");
 	await order("EUR");
+	await expect(page.getByText("Berlin")).toBeVisible();
 	await move("Cancel order", "Cancelled");
 });
