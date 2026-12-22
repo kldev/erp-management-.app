@@ -1,5 +1,6 @@
 import { ApiError } from "#/api/ApiError";
 import type { RefusalCode } from "#/api/generated/models";
+import { groupThousands } from "#/components/MoneyText";
 
 /** Every code of the API needs a text here, a missing one does not compile. */
 const REFUSALS: Record<RefusalCode, string> = {
@@ -55,8 +56,13 @@ const REFUSALS: Record<RefusalCode, string> = {
 
 const FAILURE = "Something went wrong. Try again in a moment.";
 
-export function refusalText(code: RefusalCode): string {
-	return REFUSALS[code];
+/** The limit is the largest number that would be accepted, when the API gives it. */
+export function refusalText(code: RefusalCode, limit?: number): string {
+	return code === "stock.not_enough" && limit !== undefined ? stockText(limit) : REFUSALS[code];
+}
+
+export function stockText(available: number) {
+	return available > 0 ? `Only ${groupThousands(String(available))} in stock.` : "Out of stock.";
 }
 
 /** A text for any error, also one that is not a refusal. */

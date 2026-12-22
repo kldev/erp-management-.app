@@ -5,7 +5,7 @@ import { SearchChoice } from "#/components/SearchChoice";
 import { productChoiceQuery } from "#/features/catalog/catalogQueries";
 import { SEARCH_LENGTH } from "#/features/catalog/schemas";
 
-type Props = FieldTexts & { onChoose: (product: ProductResponse) => void };
+type Props = FieldTexts & { name: string; onChoose: (product: ProductResponse) => void };
 
 /** Each choice is added to a document, so the field is ready for the next one. */
 export function ProductChoice({ onChoose, ...texts }: Props) {

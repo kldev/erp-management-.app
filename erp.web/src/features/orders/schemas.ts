@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { OrderStatus } from "#/api/generated/models";
+import {
+	CountryCode,
+	type CreateOrderRequest,
+	OrderStatus,
+	type PreviewOrderRequest,
+} from "#/api/generated/models";
 import { pageSchema } from "#/api/page";
 
 /** The client puts it in the path of the API, so nothing like "../" may pass. */
@@ -26,3 +31,34 @@ export const orderFiltersSchema = z.object({
 });
 
 export type OrderFilters = z.infer<typeof orderFiltersSchema>;
+
+/** A new order may start with the customer from whose page it was opened. */
+export const newOrderSearchSchema = z.object({
+	customerId: z.guid().optional().catch(undefined),
+});
+
+const linesSchema = z.array(
+	z.object({ productId: z.guid(), quantity: z.int(), discount: z.string() }),
+);
+
+export const orderPreviewSchema = z.object({
+	lines: linesSchema,
+}) satisfies z.ZodType<PreviewOrderRequest>;
+
+export const createOrderSchema = z.object({
+	/** It goes to a header of the API. */
+	key: z.guid(),
+	order: z.object({
+		customerId: z.guid(),
+		pickup: z.boolean(),
+		deliveryAddress: z
+			.object({
+				street: z.string(),
+				postalCode: z.string(),
+				city: z.string(),
+				country: z.enum(CountryCode),
+			})
+			.nullable(),
+		lines: linesSchema,
+	}) satisfies z.ZodType<CreateOrderRequest>,
+});

@@ -179,6 +179,43 @@ for (const [device, width] of [
 			await check(page, "no choices", "choices");
 		});
 
+		test("the page of a new order is accessible", async ({ page }) => {
+			const customer = await addCustomer({
+				name: `Biuro ${randomUUID()} ${"long-".repeat(25)}`,
+				address: { street: "Main 1", postalCode: "1", city: "Berlin", country: "DE" },
+			});
+			const category = await addCategory({ name: `Lamps ${randomUUID()}` });
+			const product = await addProduct({
+				name: `Lamp ${"long-".repeat(30)}`,
+				sku: randomUUID() + "-X".repeat(2),
+				category,
+				price: "99999.99",
+				stock: 1000,
+			});
+			await page.goto(`/orders/new?customerId=${customer.id}`);
+			await new SignInScreen(page).signIn(ADMIN);
+			await page.getByRole("combobox", { name: "Add product" }).fill(product.sku);
+			await page.getByRole("option").click();
+			await page.getByRole("textbox", { name: /^Quantity/ }).fill("1000000");
+			await expect(page.getByText("99,999,990,000.00").first()).toBeVisible();
+			await expect(page.getByText("Only 1,000 in stock.")).toBeVisible();
+			await page.getByRole("radio", { name: "Another address in Poland" }).check();
+			await page.getByRole("button", { name: "Create order" }).click();
+			await expect(page.getByText("This field is required.")).toHaveCount(3);
+			await check(page, "new order");
+			for (const middle of width > 768 ? [768, 1024, 1280, width] : []) {
+				await page.setViewportSize({ width: middle, height: 760 });
+				await check(page, `new order at ${middle}`);
+			}
+
+			await page.getByRole("textbox", { name: /^Discount/ }).fill("x");
+			await expect(page.getByText("A discount is from 0")).toBeVisible();
+			await check(page, "wrong line");
+			await page.getByRole("link", { name: "Orders" }).first().click();
+			await expect(page.getByRole("alertdialog")).toBeVisible();
+			await check(page, "question before leaving", true);
+		});
+
 		test("the order page is accessible", async ({ page }) => {
 			const customer = await addCustomer({ name: `Biuro ${"long-".repeat(30)}` });
 			const category = await addCategory({ name: `Lamps ${randomUUID()}` });

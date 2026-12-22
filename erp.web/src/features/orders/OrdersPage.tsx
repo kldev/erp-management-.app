@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import type { OrderSummaryResponse } from "#/api/generated/models";
 import { DataState } from "#/components/DataState";
 import { DateTimeText } from "#/components/DateTimeText";
@@ -10,7 +11,8 @@ import { Page } from "#/components/Page";
 import { Paging } from "#/components/Paging";
 import { SearchField } from "#/components/SearchField";
 import { Table } from "#/components/Table";
-import { Button } from "#/components/ui/button";
+import { Button, buttonVariants } from "#/components/ui/button";
+import { useCan } from "#/features/auth/authQueries";
 import { customerQuery } from "#/features/customers/customerQueries";
 import { ordersQuery } from "#/features/orders/orderQueries";
 import { type OrderFilters, SEARCH_LENGTH } from "#/features/orders/schemas";
@@ -27,8 +29,20 @@ const NO_FILTERS = { search: undefined, status: undefined, customerId: undefined
 export function OrdersPage({ filters, onFilter }: Props) {
 	const orders = useQuery(ordersQuery(filters));
 	const filtered = Object.values(filters).some((value) => value !== undefined);
+	const canManage = useCan("orders.manage");
 	return (
-		<Page title="Orders" narrow>
+		<Page
+			title="Orders"
+			narrow
+			actions={
+				canManage && (
+					<Link to="/orders/new" className={buttonVariants()}>
+						<Plus aria-hidden />
+						New order
+					</Link>
+				)
+			}
+		>
 			<search className="flex flex-wrap items-center gap-x-4 gap-y-3">
 				<SearchField
 					label="Number or customer"

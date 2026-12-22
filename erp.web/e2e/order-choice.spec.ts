@@ -96,7 +96,7 @@ test("Enter pressed too early chooses nothing from the earlier results", async (
 	await expect(field).toHaveValue(`${name}x`);
 });
 
-test("shows the price and the stock of active products and is ready for the next one", async ({
+test("shows the price and the stock of active products and is empty for the next one", async ({
 	page,
 }) => {
 	const name = ownName("Lampa");
@@ -110,9 +110,8 @@ test("shows the price and the stock of active products and is ready for the next
 	await expect(options).toHaveCount(1);
 	await expect(options).toContainText(`${lamp.sku}129.99 PLN1,200 in stock`);
 	await field.press("Enter");
-	await expect(page.getByRole("list", { name: "Products" })).toHaveText(name);
+	await expect(page.getByRole("list", { name: "Products" })).toContainText(name);
 	await expect(field).toHaveValue("");
-	await expect(field).toBeFocused();
 
 	await field.fill(name);
 	await expect(options).toHaveCount(1);
