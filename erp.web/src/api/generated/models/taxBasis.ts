@@ -10,4 +10,5 @@ export type TaxBasis = typeof TaxBasis[keyof typeof TaxBasis];
 
 export const TaxBasis = {
   domestic: 'domestic',
+  intra_eu_supply: 'intra_eu_supply',
 } as const;

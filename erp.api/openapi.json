@@ -5839,7 +5839,7 @@
       },
       "TaxBasis" : {
         "type" : "string",
-        "enum" : [ "domestic" ]
+        "enum" : [ "domestic", "intra_eu_supply" ]
       },
       "TaxNumberBody" : {
         "type" : "object",
