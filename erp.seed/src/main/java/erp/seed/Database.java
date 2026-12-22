@@ -59,6 +59,23 @@ class Database implements AutoCloseable {
                 parameters);
     }
 
+    /** The values in the first row of the query on a view. */
+    Optional<Object[]> findRow(String query, Object... parameters) throws SQLException {
+        return read(
+                query,
+                rows -> {
+                    if (!rows.next()) {
+                        return Optional.empty();
+                    }
+                    var values = new Object[rows.getMetaData().getColumnCount()];
+                    for (int i = 0; i < values.length; i++) {
+                        values[i] = rows.getObject(i + 1);
+                    }
+                    return Optional.of(values);
+                },
+                parameters);
+    }
+
     private <T> T read(String query, Reading<T> reading, Object... parameters) throws SQLException {
         try (var statement = reader.prepareStatement(query)) {
             for (int i = 0; i < parameters.length; i++) {
