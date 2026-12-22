@@ -81,7 +81,7 @@ abstract class DatabaseSupport {
         ADMIN.sql("truncate app.probe_document, app.probe_stock").update();
         // Before the accounts, which are their authors.
         ADMIN.sql(
-                        "truncate app.order_lines, app.orders, app.document_numbers, app.customers,"
+                        "truncate app.invoice_lines, app.invoices, app.order_lines, app.orders, app.document_numbers, app.customers,"
                                 + " app.stock_movements, app.stock_items, app.products,"
                                 + " app.categories")
                 .update();
