@@ -1,0 +1,138 @@
+import { randomUUID } from "node:crypto";
+import { expect, type Page, test } from "@playwright/test";
+import { addPerson } from "../support/accounts";
+import { addCategory, addProduct } from "../support/catalog";
+import { addCustomer } from "../support/customers";
+import { SignInScreen } from "../support/SignInScreen";
+
+const ownName = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
+
+const choice = (page: Page, label: string) => ({
+	field: page.getByRole("combobox", { name: label }),
+	options: page.getByRole("option"),
+	status: page.getByRole("status"),
+});
+
+async function open(page: Page) {
+	await page.goto("/orders/new");
+	await new SignInScreen(page).signIn(await addPerson("sales"));
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("New order");
+}
+
+test("finds active customers by a name or a tax number and keeps the chosen one", async ({
+	page,
+}) => {
+	const name = ownName("Biuro");
+	const { taxNumber } = await addCustomer({ name: `A ${name}` });
+	await addCustomer({ name: `B ${name}`, kind: "person" });
+	await addCustomer({ name: `C ${name}`, kind: "person", inactive: true });
+	const { field, options, status } = choice(page, "Customer");
+	await open(page);
+
+	await field.fill(name.toUpperCase());
+	await expect(options).toHaveCount(2);
+	await expect(options.first()).toContainText(`DE ${taxNumber?.number}`);
+	await options.nth(1).click();
+	await expect(options).toHaveCount(0);
+	await expect(field).toHaveValue(`B ${name}`);
+
+	// A text that chooses nothing goes away, and the choice stays.
+	await field.fill(randomUUID());
+	await expect(status).toHaveText("Nothing found.");
+	await page.locator("h1").click();
+	await expect(field).toHaveValue(`B ${name}`);
+
+	await field.fill(taxNumber?.number ?? "");
+	await expect(options).toHaveCount(1);
+	await options.click();
+	await expect(field).toHaveValue(`A ${name}`);
+});
+
+test("a customer is chosen without a mouse", async ({ page }) => {
+	const name = ownName("Biuro");
+	await addCustomer({ name: `A ${name}` });
+	await addCustomer({ name: `B ${name}` });
+	const { keyboard } = page;
+	const { field, options } = choice(page, "Customer");
+	await open(page);
+
+	await field.focus();
+	await keyboard.type(name);
+	await expect(options).toHaveCount(2);
+	await expect(options.first()).toHaveAttribute("data-highlighted");
+	await keyboard.press("ArrowDown");
+	await keyboard.press("Enter");
+	await expect(field).toHaveValue(`B ${name}`);
+	await expect(field).toBeFocused();
+	await expect(options).toHaveCount(0);
+
+	// Tab leaves the list behind.
+	await keyboard.press("ArrowDown");
+	await expect(options.first()).toBeVisible();
+	await keyboard.press("Tab");
+	await expect(options).toHaveCount(0);
+	await expect(field).toHaveValue(`B ${name}`);
+	await field.focus();
+
+	// Escape only closes the list.
+	await keyboard.press("ArrowDown");
+	await expect(options.first()).toBeVisible();
+	await keyboard.press("Escape");
+	await expect(options).toHaveCount(0);
+	await expect(field).toHaveValue(`B ${name}`);
+});
+
+test("Enter pressed too early chooses nothing from the earlier results", async ({ page }) => {
+	const name = ownName("Biuro");
+	await addCustomer({ name });
+	const { field, options } = choice(page, "Customer");
+	await open(page);
+	await field.fill(name);
+	await expect(options).toHaveCount(1);
+
+	await field.press("x");
+	await field.press("Enter");
+	await expect(page.getByRole("status")).toHaveText("Nothing found.");
+	await expect(field).toHaveValue(`${name}x`);
+});
+
+test("shows the price and the stock of active products and is empty for the next one", async ({
+	page,
+}) => {
+	const name = ownName("Lampa");
+	const category = await addCategory({ name });
+	const lamp = await addProduct({ name, category, stock: 1200 });
+	await addProduct({ name: `${name} old`, category, inactive: true });
+	const { field, options } = choice(page, "Add product");
+	await open(page);
+
+	await field.fill(lamp.sku);
+	await expect(options).toHaveCount(1);
+	await expect(options).toContainText(`${lamp.sku}129.99 PLN1,200 in stock`);
+	await field.press("Enter");
+	await expect(page.getByRole("list", { name: "Products" })).toContainText(name);
+	await expect(field).toHaveValue("");
+
+	await field.fill(name);
+	await expect(options).toHaveCount(1);
+});
+
+test("says that there are more and when looking failed", async ({ page }) => {
+	const name = ownName("Jan");
+	await Promise.all(
+		Array.from({ length: 21 }, (_, i) => addCustomer({ name: `${name} ${i}`, kind: "person" })),
+	);
+	const { field, options, status } = choice(page, "Customer");
+	await open(page);
+
+	await field.fill(name);
+	await expect(options).toHaveCount(20);
+	await expect(status).toContainText("Type more to find others.");
+
+	await page.route("**/_serverFn/**", (route) => route.abort());
+	await field.fill(`${name} 2`);
+	await expect(status).toHaveText("Something went wrong. Try again in a moment.", {
+		timeout: 15_000,
+	});
+	await expect(options).toHaveCount(0);
+});
