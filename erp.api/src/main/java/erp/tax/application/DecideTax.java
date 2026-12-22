@@ -1,7 +1,7 @@
 package erp.tax.application;
 
-import erp.shared.domain.CountryCode;
 import erp.shared.domain.TaxDecision;
+import erp.shared.domain.TaxedSale;
 import erp.shared.domain.VatCategory;
 import erp.tax.Taxation;
 import erp.tax.domain.TaxPolicy;
@@ -23,13 +23,13 @@ class DecideTax implements Taxation {
 
     @Override
     public Map<VatCategory, TaxDecision> decide(
-            LocalDate date, CountryCode deliveryCountry, Collection<VatCategory> categories) {
+            LocalDate date, TaxedSale sale, Collection<VatCategory> categories) {
         var policy = new TaxPolicy(rates.findAll());
         return categories.stream()
                 .distinct()
                 .collect(
                         Collectors.toMap(
                                 Function.identity(),
-                                category -> policy.decide(date, deliveryCountry, category)));
+                                category -> policy.decide(date, sale, category)));
     }
 }

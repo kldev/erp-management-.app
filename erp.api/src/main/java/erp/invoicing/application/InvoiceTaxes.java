@@ -3,6 +3,7 @@ package erp.invoicing.application;
 import erp.invoicing.domain.InvoiceItem;
 import erp.shared.domain.CountryCode;
 import erp.shared.domain.TaxDecision;
+import erp.shared.domain.TaxedSale;
 import erp.shared.domain.VatCategory;
 import erp.tax.Taxation;
 import java.time.LocalDate;
@@ -22,7 +23,11 @@ class InvoiceTaxes {
 
     Map<VatCategory, TaxDecision> of(
             LocalDate date, CountryCode deliveryCountry, List<InvoiceItem> items) {
+        // Orders to other countries are refused much earlier, so this would be a bug.
+        if (!deliveryCountry.equals(CountryCode.POLAND)) {
+            throw new IllegalArgumentException("No invoices for a delivery to " + deliveryCountry);
+        }
         return taxation.decide(
-                date, deliveryCountry, items.stream().map(InvoiceItem::vatCategory).toList());
+                date, TaxedSale.inPoland(), items.stream().map(InvoiceItem::vatCategory).toList());
     }
 }

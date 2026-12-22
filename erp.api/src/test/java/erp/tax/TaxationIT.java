@@ -6,6 +6,7 @@ import erp.shared.application.Today;
 import erp.shared.domain.CountryCode;
 import erp.shared.domain.TaxBasis;
 import erp.shared.domain.TaxDecision;
+import erp.shared.domain.TaxedSale;
 import erp.shared.domain.VatCategory;
 import erp.testing.DatabaseSupport;
 import java.math.BigDecimal;
@@ -28,7 +29,9 @@ class TaxationIT extends DatabaseSupport {
 
     @Test
     void knowsPolishRates() {
-        assertThat(taxation.decide(today.date(), CountryCode.POLAND, List.of(VatCategory.values())))
+        assertThat(
+                        taxation.decide(
+                                today.date(), TaxedSale.inPoland(), List.of(VatCategory.values())))
                 .isEqualTo(
                         Map.of(
                                 VatCategory.STANDARD, domestic("23"),
@@ -46,9 +49,9 @@ class TaxationIT extends DatabaseSupport {
         // Lines of a document often share a category.
         var categories = List.of(VatCategory.STANDARD, VatCategory.STANDARD);
 
-        assertThat(taxation.decide(today.date(), CountryCode.POLAND, categories))
+        assertThat(taxation.decide(today.date(), TaxedSale.inPoland(), categories))
                 .isEqualTo(Map.of(VatCategory.STANDARD, domestic("23")));
-        assertThat(taxation.decide(tomorrow, CountryCode.POLAND, categories))
+        assertThat(taxation.decide(tomorrow, TaxedSale.inPoland(), categories))
                 .isEqualTo(Map.of(VatCategory.STANDARD, domestic("24.5")));
     }
 

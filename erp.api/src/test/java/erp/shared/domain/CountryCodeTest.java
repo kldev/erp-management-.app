@@ -33,6 +33,19 @@ class CountryCodeTest {
         assertThat(checks.errors()).containsExactly(new FieldError("country", error));
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "PL, true, false",
+        "DE, true, true",
+        "GR, true, true",
+        "CH, false, false",
+        "GB, false, false"
+    })
+    void theEuAndTheRestOfIt(String code, boolean inEu, boolean abroad) {
+        assertThat(new CountryCode(code).isInEu()).isEqualTo(inEu);
+        assertThat(new CountryCode(code).isInEuAbroad()).isEqualTo(abroad);
+    }
+
     @Test
     void anUnknownCountryCannotBeCreated() {
         assertThatThrownBy(() -> new CountryCode("XX"))

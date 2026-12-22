@@ -5,7 +5,9 @@ import java.util.Optional;
 
 /** Why an invoice has this VAT rate. */
 public enum TaxBasis {
-    DOMESTIC("domestic");
+    DOMESTIC("domestic"),
+    /** 0% for a company from another EU country, when the goods go to another EU country. */
+    INTRA_EU_SUPPLY("intra_eu_supply");
 
     private final String code;
 

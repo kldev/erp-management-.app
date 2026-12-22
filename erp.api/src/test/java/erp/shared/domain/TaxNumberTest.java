@@ -152,6 +152,18 @@ class TaxNumberTest {
                 .containsOnly(new FieldError("tax.number", "general.invalid_tax_number"));
     }
 
+    /** Two letters are enough outside the EU and in no EU country. */
+    @Test
+    void everyEuCountryAndNoOtherHasItsOwnFormat() {
+        assertThat(CountryCode.all())
+                .hasSizeGreaterThan(200)
+                .allSatisfy(code -> {
+                    var own = new Checks();
+                    TaxNumber.check(own, "tax", new TaxNumber.Input(code, "ZQ"));
+                    assertThat(own.failed()).isEqualTo(new CountryCode(code).isInEu());
+                });
+    }
+
     @Test
     void theCountryAndTheNumberAreRequired() {
         TaxNumber.check(checks, "tax", null);
