@@ -13,6 +13,7 @@ import erp.tax.application.KeepExchangeRates;
 import erp.tax.application.SavedExchangeRates;
 import erp.testing.Concurrently;
 import erp.testing.DatabaseSupport;
+import erp.testing.OutsideServer;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -33,7 +34,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @DirtiesContext
 class ExchangeRatesIT extends DatabaseSupport {
 
-    private static final BankServer BANK = new BankServer();
+    private static final OutsideServer BANK = new OutsideServer();
 
     @Autowired ExchangeRates rates;
     @Autowired SavedExchangeRates saved;

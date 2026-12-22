@@ -153,9 +153,9 @@ are described in [`erp.api/openapi.json`](erp.api/openapi.json), and the front e
 rates of the National Bank of Poland and like VIES, which checks EU VAT numbers, in the same formats. **Its rates and checks are
 made up and have no value for taxes.** A VAT number that ends with 6 is not valid, and every other one is.
 `start.ps1 -Dev` runs it on port 8090, and `./mvnw.cmd spring-boot:run` in `fakes` does the same without a container.
-The API in a container asks it. Started any other way, it asks the real <https://api.nbp.pl>, unless `ERP_NBP_URL` says
-otherwise. Both services can also fail on request, each on its own, until they get `ok`. The modes are `slow`, `error` and
-`no_answer`, with `no_data` for the bank and `unavailable` for VIES at `/control/vies`:
+The API in a container asks it. Started any other way, it asks the real <https://api.nbp.pl> and the real VIES, unless
+`ERP_NBP_URL` and `ERP_VIES_URL` say otherwise. Both services can also fail on request, each on its own, until they get `ok`.
+The modes are `slow`, `error` and `no_answer`, with `no_data` for the bank and `unavailable` for VIES at `/control/vies`:
 
 ```powershell
 Invoke-RestMethod http://localhost:8090/control/nbp -Method Put -ContentType application/json -Body '{"mode":"error"}'

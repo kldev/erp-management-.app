@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import erp.shared.domain.Currency;
 import erp.shared.domain.ExchangeRate;
-import erp.tax.BankServer;
 import erp.tax.application.NationalBank.NoRatesException;
+import erp.testing.OutsideServer;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -26,7 +26,7 @@ class NbpClientTest {
             {"no":"247/A/NBP/2026","effectiveDate":"2026-12-21","mid":4.4290}]}\
             """;
 
-    private final BankServer bank = new BankServer();
+    private final OutsideServer bank = new OutsideServer();
     private final NbpClient client = new NbpClient(bank.url() + "/nbp", Duration.ofMillis(500));
 
     @AfterEach
