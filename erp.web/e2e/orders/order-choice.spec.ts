@@ -18,6 +18,8 @@ async function open(page: Page) {
 	await page.goto("/orders/new");
 	await new SignInScreen(page).signIn(await addPerson("sales"));
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("New order");
+	// Until the page works, the button that shows the choices has the same role.
+	await expect(page.getByRole("combobox", { name: "Customer" })).toHaveCount(1);
 }
 
 test("finds active customers by a name or a tax number and keeps the chosen one", async ({

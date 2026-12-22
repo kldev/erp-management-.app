@@ -5,15 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import erp.catalog.CatalogRows;
 import erp.purchasing.SupplierRows;
 import erp.sales.CustomerRows;
-import erp.testing.ApiSupport;
-import java.net.http.HttpResponse;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /** Goods on their whole way, from the supplier to the paid invoice, each step by its own person. */
-class TradeIT extends ApiSupport {
+class TradeIT extends TradeSupport {
 
     @Test
     void goodsAreBoughtSoldAndPaidFor() throws Exception {
@@ -73,38 +70,5 @@ class TradeIT extends ApiSupport {
         var movements = json(call(warehouse, "GET", "/api/stock/" + lamp + "/movements"));
         assertThat(movements.get("items").valueStream().map(item -> item.get("change").asInt()))
                 .containsExactly(-30, 100);
-    }
-
-    private String person(String name, String role) throws Exception {
-        addAccount(name + "@example.com", role);
-        return signIn(name + "@example.com");
-    }
-
-    private HttpResponse<String> create(String key, String path, String body) throws Exception {
-        return send(
-                request("POST", path, body)
-                        .header("Sec-Fetch-Site", "same-origin")
-                        .header("Cookie", "erp.session=" + key)
-                        .header("Idempotency-Key", UUID.randomUUID().toString()));
-    }
-
-    /** Returns the path of what was created. */
-    private String created(String key, String path, String body) throws Exception {
-        var response = create(key, path, body);
-        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
-        return response.headers().firstValue("Location").orElseThrow();
-    }
-
-    private HttpResponse<String> move(String key, String path, String move, long version)
-            throws Exception {
-        return call(key, "POST", path + "/" + move, "{\"version\":" + version + "}");
-    }
-
-    private String amount(String key, String path, String field) throws Exception {
-        return json(call(key, "GET", path)).at(field + "/amount").asString();
-    }
-
-    private int stock(String key, UUID product) throws Exception {
-        return json(call(key, "GET", "/api/products/" + product)).get("stock").asInt();
     }
 }
