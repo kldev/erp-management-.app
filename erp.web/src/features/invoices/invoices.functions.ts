@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
+	addInvoiceEvidence,
 	cancelInvoice,
 	changeInvoice,
 	changeInvoiceDueDate,
@@ -11,6 +12,7 @@ import {
 	listInvoices,
 	payInvoice,
 	previewInvoice,
+	removeInvoiceEvidence,
 	sendInvoice,
 } from "#/api/generated/endpoints/invoices/invoices";
 import { pageParams } from "#/api/page";
@@ -19,6 +21,8 @@ import {
 	createInvoiceSchema,
 	createOrderInvoiceSchema,
 	dueDateChangeSchema,
+	evidenceRemovalSchema,
+	evidenceSchema,
 	invoiceDeleteSchema,
 	invoiceFiltersSchema,
 	invoiceIdSchema,
@@ -31,8 +35,12 @@ export const listInvoicesFn = createServerFn({ method: "GET" })
 	.handler(({ data: { page, status, ...filters } }) =>
 		listInvoices({
 			...filters,
-			// For the API it is a separate condition, not a status.
-			...(status === "overdue" ? { overdue: true } : { status }),
+			// For the API these two are separate conditions, not statuses.
+			...(status === "overdue"
+				? { overdue: true }
+				: status === "no_evidence"
+					? { evidenceMissing: true }
+					: { status }),
 			...pageParams(page),
 		}),
 	);
@@ -83,3 +91,13 @@ export const deleteInvoiceFn = createServerFn({ method: "POST" })
 	.handler(async ({ data: { id, version } }) => {
 		await deleteInvoice(id, { version });
 	});
+
+export const addEvidenceFn = createServerFn({ method: "POST" })
+	.validator(evidenceSchema)
+	.handler(({ data: { id, ...evidence } }) => addInvoiceEvidence(id, evidence));
+
+export const removeEvidenceFn = createServerFn({ method: "POST" })
+	.validator(evidenceRemovalSchema)
+	.handler(({ data: { id, evidenceId, version } }) =>
+		removeInvoiceEvidence(id, evidenceId, { version }),
+	);

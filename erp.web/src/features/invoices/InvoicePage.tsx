@@ -16,6 +16,7 @@ import { TaxNumberText } from "#/components/TaxNumberText";
 import { VatNumberMark } from "#/components/VatNumberMark";
 import { useCan } from "#/features/auth/authQueries";
 import { CustomerName } from "#/features/customers/CustomerName";
+import { ExportEvidence } from "#/features/invoices/ExportEvidence";
 import { InvoiceActions } from "#/features/invoices/InvoiceActions";
 import { InvoiceLines } from "#/features/invoices/InvoiceLines";
 import { InvoiceTotals } from "#/features/invoices/InvoiceTotals";
@@ -51,6 +52,12 @@ export function InvoicePage({ id }: { id: string }) {
 						</div>
 						<InvoiceLines lines={current.lines} />
 						<InvoiceTotals totals={current.totals} expected={current.expectedTotals} />
+						<ExportEvidence
+							invoice={current}
+							canManage={canManage}
+							loading={invoice.isFetching}
+							onRead={async () => (await invoice.refetch()).data}
+						/>
 					</div>
 				)}
 			</DataState>

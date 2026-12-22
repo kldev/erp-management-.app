@@ -6,7 +6,12 @@ import { addInvoice, addOrderInvoice, moveInvoice, OVERDUE } from "../support/in
 import { addOrder } from "../support/orders";
 import { SignInScreen } from "../support/SignInScreen";
 import { ADMIN } from "../support/settings";
-import { addDraftToBerlin, confirmVatNumber, withoutVies } from "../support/vatNumbers";
+import {
+	addDraftToBerlin,
+	addSentToBerlin,
+	confirmVatNumber,
+	withoutVies,
+} from "../support/vatNumbers";
 
 onEachDevice((width) => {
 	test("the invoices are accessible", async ({ page }) => {
@@ -138,5 +143,27 @@ onEachDevice((width) => {
 		const rate = page.getByText("0%, intra-EU supply").filter({ visible: true });
 		await expect(rate).toBeVisible({ timeout: 10_000 });
 		await check(page, "draft with 0% VAT");
+	});
+
+	test("the evidence of export is accessible", async ({ page }) => {
+		const { id } = await addSentToBerlin();
+		await page.goto(`/invoices/${id}`);
+		await new SignInScreen(page).signIn(ADMIN);
+		await expect(page.getByText("Evidence is missing.")).toBeVisible();
+		await check(page, "invoice without evidence");
+		await page.getByRole("button", { name: "Add evidence" }).click();
+		const window = page.getByRole("dialog");
+		const save = window.getByRole("button", { name: "Add evidence" });
+		await save.click();
+		await expect(page.getByText("This field is required.").first()).toBeVisible();
+		await check(page, "wrong evidence", true);
+		await window.getByLabel("Number").fill("long-".repeat(20));
+		await window.getByRole("textbox", { name: "Date" }).fill("2026-01-02");
+		await save.click();
+		await expect(page.getByText("The evidence has been added.")).toBeVisible();
+		await check(page, "invoice with evidence");
+		await page.getByRole("button", { name: /^Remove/ }).click();
+		await expect(page.getByRole("alertdialog")).toBeVisible();
+		await check(page, "question before removing evidence", true);
 	});
 });

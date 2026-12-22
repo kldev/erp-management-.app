@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "#/api/ApiError";
 import type {
+	AddEvidenceRequest,
 	ChangeInvoiceRequest,
 	CreateInvoiceRequest,
 	CreateOrderInvoiceRequest,
@@ -8,6 +9,7 @@ import type {
 	InvoiceResponse,
 } from "#/api/generated/models";
 import {
+	addEvidenceFn,
 	changeDueDateFn,
 	changeInvoiceFn,
 	createInvoiceFn,
@@ -18,6 +20,7 @@ import {
 	listLatestInvoicesFn,
 	moveInvoiceFn,
 	previewInvoiceFn,
+	removeEvidenceFn,
 } from "#/features/invoices/invoices.functions";
 import type { InvoiceFilters, InvoiceMove } from "#/features/invoices/schemas";
 import type { CompleteLine } from "#/features/invoices/typedInvoice";
@@ -141,6 +144,23 @@ export function useChangeDueDate(id: string) {
 	return useMutation({
 		mutationFn: (change: { dueDate: string; version: number }) =>
 			changeDueDateFn({ data: { id, ...change } }),
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: INVOICES_KEY }),
+	});
+}
+
+export function useAddEvidence(id: string) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (evidence: AddEvidenceRequest) => addEvidenceFn({ data: { id, ...evidence } }),
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: INVOICES_KEY }),
+	});
+}
+
+export function useRemoveEvidence(id: string) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (removal: { evidenceId: string; version: number }) =>
+			removeEvidenceFn({ data: { id, ...removal } }),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: INVOICES_KEY }),
 	});
 }

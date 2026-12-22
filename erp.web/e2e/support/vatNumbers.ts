@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import type { CustomerResponse } from "../../src/api/generated/models";
 import { send, signIn } from "./accounts";
 import { addCustomer } from "./customers";
-import { addOrderInvoice } from "./invoices";
+import { addOrderInvoice, moveInvoice } from "./invoices";
 import { addOrder } from "./orders";
 import { ADMIN, API_URL } from "./settings";
 
@@ -34,6 +34,14 @@ export async function confirmVatNumber({ id }: { id: string }) {
 	const { version }: CustomerResponse = await found.json();
 	const confirmation = { note: "Certificate", version };
 	await send(admin, "POST", `/api/customers/${id}/confirm-vat-number`, confirmation);
+}
+
+/** Already sent with 0% VAT, so it needs evidence of export. */
+export async function addSentToBerlin(customer?: Parameters<typeof addDraftToBerlin>[0]) {
+	const draft = await addDraftToBerlin(customer);
+	await confirmVatNumber(draft.customer);
+	await moveInvoice(draft, "send", 1);
+	return draft;
 }
 
 type Node = { t: number; s?: unknown; p?: { k: string[]; v: Node[] }; a?: Node[] };

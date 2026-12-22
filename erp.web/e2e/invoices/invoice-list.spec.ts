@@ -88,6 +88,7 @@ test("each status has its own view, which keeps the other filters", async ({ pag
 		"Overdue",
 		"Paid",
 		"Cancelled",
+		"No evidence",
 	]);
 	await expect(currentTab(page)).toHaveText(["All"]);
 	await expect(rows(page)).toHaveCount(4);
@@ -202,12 +203,10 @@ test("on a phone each invoice is a card", async ({ page }) => {
 		await expect(card).toContainText(text);
 	}
 
-	// All tabs are visible without scrolling them.
-	const { scrollWidth, clientWidth } = await tabs(page).evaluate((nav) => ({
-		scrollWidth: nav.scrollWidth,
-		clientWidth: nav.clientWidth,
-	}));
-	expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+	// The tabs do not fit, so the chosen one comes into sight.
+	await page.goto(`/invoices?customerId=${customer.id}&status=no_evidence`);
+	await expect(tab(page, "No evidence")).toBeInViewport({ ratio: 1 });
+	await expect(tab(page, "All")).not.toBeInViewport();
 	await tab(page, "Cancelled").click();
 	await expect(page.getByText("No invoices match these filters.")).toBeVisible();
 });
