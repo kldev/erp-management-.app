@@ -5,6 +5,7 @@ import erp.shared.domain.Currency;
 import erp.shared.domain.ExchangeRate;
 import erp.shared.domain.GeneralErrors;
 import erp.shared.domain.Result;
+import erp.shared.domain.TaxBasis;
 import erp.shared.domain.TaxDecision;
 import erp.shared.domain.TaxedSale;
 import erp.shared.domain.VatCategory;
@@ -190,6 +191,12 @@ public record Invoice(
         return status == InvoiceStatus.DRAFT
                 ? Result.ok(this)
                 : Result.refused(InvoiceErrors.NOT_DRAFT);
+    }
+
+    /** With 0% the goods have to leave Poland, and somebody has to prove it. */
+    public boolean needsEvidence() {
+        return (status == InvoiceStatus.SENT || status == InvoiceStatus.PAID)
+                && lines.stream().anyMatch(line -> line.tax().basis() == TaxBasis.INTRA_EU_SUPPLY);
     }
 
     /** The same in all lines. */

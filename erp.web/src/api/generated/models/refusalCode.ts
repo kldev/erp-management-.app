@@ -41,6 +41,7 @@ export const RefusalCode = {
   invoicealready_paid: 'invoice.already_paid',
   invoicecustomer_inactive: 'invoice.customer_inactive',
   invoicedue_date_passed: 'invoice.due_date_passed',
+  invoiceevidence_not_needed: 'invoice.evidence_not_needed',
   invoicelines_from_order: 'invoice.lines_from_order',
   invoiceno_lines: 'invoice.no_lines',
   invoicenot_draft: 'invoice.not_draft',

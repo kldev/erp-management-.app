@@ -16,6 +16,7 @@ public final class InvoiceErrors {
     public static final Refusal CUSTOMER_INACTIVE = conflict("customer_inactive");
 
     public static final Refusal VAT_NUMBER_NOT_CHECKED = conflict("vat_number_not_checked");
+    public static final Refusal EVIDENCE_NOT_NEEDED = conflict("evidence_not_needed");
 
     /** The customer has become a person since the goods were ordered for another EU country. */
     public static final Refusal COUNTRY_NOT_SUPPORTED =

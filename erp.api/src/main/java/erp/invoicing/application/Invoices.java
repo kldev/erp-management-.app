@@ -1,7 +1,9 @@
 package erp.invoicing.application;
 
 import erp.invoicing.domain.Buyer;
+import erp.invoicing.domain.ExportEvidence;
 import erp.invoicing.domain.Invoice;
+import erp.invoicing.domain.InvoiceEvidence;
 import erp.invoicing.domain.InvoiceStatus;
 import erp.shared.application.Chunk;
 import erp.shared.domain.CountryCode;
@@ -22,7 +24,12 @@ public interface Invoices {
      * A null field means no filter. The text is a part of the number of the invoice or its order,
      * or of the buyer's name.
      */
-    record Filter(String text, InvoiceStatus status, Boolean overdue, UUID customerId) {}
+    record Filter(
+            String text,
+            InvoiceStatus status,
+            Boolean overdue,
+            Boolean evidenceMissing,
+            UUID customerId) {}
 
     /** An invoice on a list, without its lines. The order may be missing, see {@link Invoice}. */
     record Summary(
@@ -50,7 +57,10 @@ public interface Invoices {
             Instant createdAt,
             String createdByName,
             Instant paidAt,
-            Instant cancelledAt) {}
+            Instant cancelledAt,
+            List<ShownEvidence> evidence) {}
+
+    record ShownEvidence(ExportEvidence evidence, Instant addedAt, String addedByName) {}
 
     /** The buyer is the current customer. */
     record DraftAbroad(CountryCode deliveryCountry, Buyer buyer) {}
@@ -59,6 +69,8 @@ public interface Invoices {
     record Numbered(String number, long version) {}
 
     Optional<Invoice> find(UUID id);
+
+    Optional<InvoiceEvidence> findWithEvidence(UUID id);
 
     Optional<Shown> show(UUID id);
 
@@ -80,6 +92,10 @@ public interface Invoices {
     long savePaid(Invoice invoice, long expectedVersion);
 
     long saveCancelled(Invoice invoice, long expectedVersion);
+
+    long addEvidence(UUID invoiceId, ExportEvidence evidence, long expectedVersion);
+
+    long removeEvidence(UUID invoiceId, UUID evidenceId, long expectedVersion);
 
     void delete(Invoice invoice, long expectedVersion);
 }

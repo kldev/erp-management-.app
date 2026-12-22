@@ -1377,6 +1377,14 @@
             "type" : "boolean"
           }
         }, {
+          "description" : "Only sent or paid invoices with 0% VAT for the EU and without evidence of export, or only the others",
+          "in" : "query",
+          "name" : "evidenceMissing",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
           "description" : "Only invoices of this customer",
           "in" : "query",
           "name" : "customerId",
@@ -1779,6 +1787,115 @@
           }
         },
         "summary" : "Change the due date of a draft",
+        "tags" : [ "invoices" ]
+      }
+    },
+    "/api/invoices/{id}/evidence" : {
+      "post" : {
+        "description" : "Only to a sent or paid invoice with 0% VAT for the EU. The same document added again changes nothing. Requires `invoices.manage`.",
+        "operationId" : "addInvoiceEvidence",
+        "parameters" : [ {
+          "description" : "Invoice of the goods",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddEvidenceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Add evidence of export",
+        "tags" : [ "invoices" ]
+      }
+    },
+    "/api/invoices/{id}/evidence/{evidenceId}/remove" : {
+      "post" : {
+        "description" : "For a mistake. The history keeps what was removed and by whom. Requires `invoices.manage`.",
+        "operationId" : "removeInvoiceEvidence",
+        "parameters" : [ {
+          "description" : "Invoice of the goods",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Evidence to remove",
+          "in" : "path",
+          "name" : "evidenceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VersionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Refusal or error"
+          }
+        },
+        "summary" : "Remove evidence of export",
         "tags" : [ "invoices" ]
       }
     },
@@ -3685,6 +3802,30 @@
         "type" : "string",
         "enum" : [ "active", "blocked" ]
       },
+      "AddEvidenceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "documentDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Date of the document, not later than today"
+          },
+          "documentNumber" : {
+            "type" : "string",
+            "description" : "Number of the document, up to 100 characters"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/EvidenceKind",
+            "description" : "What document it is"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Version the person saw. An older one is refused"
+          }
+        },
+        "required" : [ "documentDate", "documentNumber", "kind", "version" ]
+      },
       "AddressBody" : {
         "type" : "object",
         "properties" : {
@@ -4674,6 +4815,10 @@
         "type" : "string",
         "enum" : [ "order", "purchase_order" ]
       },
+      "EvidenceKind" : {
+        "type" : "string",
+        "enum" : [ "cmr", "carrier_confirmation", "buyer_confirmation", "other" ]
+      },
       "ExchangeRateBody" : {
         "type" : "object",
         "properties" : {
@@ -4694,6 +4839,39 @@
           }
         },
         "required" : [ "date", "rate", "table" ]
+      },
+      "ExportEvidenceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "addedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it was added"
+          },
+          "addedByName" : {
+            "type" : "string",
+            "description" : "Name of the person who added it"
+          },
+          "documentDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Date of the document"
+          },
+          "documentNumber" : {
+            "type" : "string",
+            "description" : "Number of the document"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identifier"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/EvidenceKind",
+            "description" : "What document it is"
+          }
+        },
+        "required" : [ "addedAt", "addedByName", "documentDate", "documentNumber", "id", "kind" ]
       },
       "InvoiceLineRequest" : {
         "type" : "object",
@@ -4829,6 +5007,13 @@
             "format" : "date",
             "description" : "Last day to pay"
           },
+          "evidence" : {
+            "type" : "array",
+            "description" : "Documents saying that the goods with 0% VAT have left Poland, from the oldest one",
+            "items" : {
+              "$ref" : "#/components/schemas/ExportEvidenceResponse"
+            }
+          },
           "exchangeRate" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/ExchangeRateBody"
@@ -4906,7 +5091,7 @@
             "description" : "Send it back with a change"
           }
         },
-        "required" : [ "buyer", "cancelledAt", "createdAt", "createdByName", "customerId", "deliveryCountry", "dueDate", "exchangeRate", "expectedTotals", "id", "issueDate", "lines", "number", "order", "overdue", "paidAt", "status", "totals", "vatNumberCheck", "version" ]
+        "required" : [ "buyer", "cancelledAt", "createdAt", "createdByName", "customerId", "deliveryCountry", "dueDate", "evidence", "exchangeRate", "expectedTotals", "id", "issueDate", "lines", "number", "order", "overdue", "paidAt", "status", "totals", "vatNumberCheck", "version" ]
       },
       "InvoiceStatus" : {
         "type" : "string",
@@ -5871,7 +6056,7 @@
       },
       "RefusalCode" : {
         "type" : "string",
-        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "invoice.already_paid", "invoice.customer_inactive", "invoice.due_date_passed", "invoice.lines_from_order", "invoice.no_lines", "invoice.not_draft", "invoice.not_sent", "invoice.order_already_invoiced", "invoice.order_cancelled", "invoice.vat_number_not_checked", "order.customer_inactive", "order.duplicate_product", "order.has_active_invoice", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "purchase_order.already_received", "purchase_order.author_cannot_approve", "purchase_order.duplicate_product", "purchase_order.key_already_used", "purchase_order.no_lines", "purchase_order.not_approved", "purchase_order.not_draft", "purchase_order.not_submitted", "purchase_order.product_inactive", "purchase_order.supplier_inactive", "stock.not_enough", "stock.reason_required", "supplier.tax_number_taken", "tax.country_not_supported", "tax.exchange_rate_missing", "tax.unknown_category", "tax.vat_number_invalid", "tax.vat_number_not_needed" ]
+        "enum" : [ "account.email_taken", "account.invalid_credentials", "account.last_administrator", "account.own_password", "account.own_roles", "account.own_status", "account.password_change_required", "account.role_required", "account.unknown_role", "account.weak_password", "account.wrong_current_password", "category.name_taken", "customer.tax_number_not_allowed", "customer.tax_number_required", "customer.tax_number_taken", "general.currency_not_supported", "general.foreign_origin", "general.invalid_data", "general.invalid_format", "general.invalid_tax_number", "general.not_allowed", "general.not_found", "general.not_signed_in", "general.out_of_range", "general.required", "general.stale_version", "general.too_long", "general.unknown_country", "general.unknown_reference", "invoice.already_paid", "invoice.customer_inactive", "invoice.due_date_passed", "invoice.evidence_not_needed", "invoice.lines_from_order", "invoice.no_lines", "invoice.not_draft", "invoice.not_sent", "invoice.order_already_invoiced", "invoice.order_cancelled", "invoice.vat_number_not_checked", "order.customer_inactive", "order.duplicate_product", "order.has_active_invoice", "order.invalid_discount", "order.key_already_used", "order.no_lines", "order.not_pending", "order.not_shipped", "order.product_inactive", "product.category_inactive", "product.sku_taken", "purchase_order.already_received", "purchase_order.author_cannot_approve", "purchase_order.duplicate_product", "purchase_order.key_already_used", "purchase_order.no_lines", "purchase_order.not_approved", "purchase_order.not_draft", "purchase_order.not_submitted", "purchase_order.product_inactive", "purchase_order.supplier_inactive", "stock.not_enough", "stock.reason_required", "supplier.tax_number_taken", "tax.country_not_supported", "tax.exchange_rate_missing", "tax.unknown_category", "tax.vat_number_invalid", "tax.vat_number_not_needed" ]
       },
       "RenameCategoryRequest" : {
         "type" : "object",

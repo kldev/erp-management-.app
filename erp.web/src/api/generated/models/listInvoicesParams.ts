@@ -12,6 +12,8 @@ export type ListInvoicesParams = {
   status?: string;
   /** Only invoices that are overdue, or only the others */
   overdue?: boolean;
+  /** Only sent or paid invoices with 0% VAT for the EU and without evidence of export, or only the others */
+  evidenceMissing?: boolean;
   /** Only invoices of this customer */
   customerId?: string;
   /**

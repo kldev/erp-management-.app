@@ -133,6 +133,26 @@ class InvoiceReadController {
         }
     }
 
+    record ExportEvidenceResponse(
+            @Schema(description = "Identifier") UUID id,
+            @Schema(description = "What document it is") String kind,
+            @Schema(description = "Number of the document") String documentNumber,
+            @Schema(description = "Date of the document") LocalDate documentDate,
+            @Schema(description = "When it was added") Instant addedAt,
+            @Schema(description = "Name of the person who added it") String addedByName) {
+
+        static ExportEvidenceResponse of(Invoices.ShownEvidence shown) {
+            var evidence = shown.evidence();
+            return new ExportEvidenceResponse(
+                    evidence.id(),
+                    evidence.kind().code(),
+                    evidence.documentNumber(),
+                    evidence.documentDate(),
+                    shown.addedAt(),
+                    shown.addedByName());
+        }
+    }
+
     record InvoiceVatNumberResponse(
             @Schema(description = "What is known on the issue date, and for a draft today")
                     String status,
@@ -196,6 +216,10 @@ class InvoiceReadController {
                             description =
                                     "Rate of the VAT in PLN, from the issue date. Null in PLN and before sending")
                     ExchangeRateBody exchangeRate,
+            @Schema(
+                            description =
+                                    "Documents saying that the goods with 0% VAT have left Poland, from the oldest one")
+                    List<ExportEvidenceResponse> evidence,
             @Schema(description = "When the invoice was created") Instant createdAt,
             @Schema(description = "Name of the person who created it") String createdByName,
             @Schema(description = "Null when it was not paid", nullable = true) Instant paidAt,
@@ -222,6 +246,7 @@ class InvoiceReadController {
                     InvoiceTotalsResponse.of(invoice.totals()),
                     card.expectedTotals().map(InvoiceTotalsResponse::of).orElse(null),
                     ExchangeRateBody.of(invoice.exchangeRate()),
+                    shown.evidence().stream().map(ExportEvidenceResponse::of).toList(),
                     shown.createdAt(),
                     shown.createdByName(),
                     shown.paidAt(),
@@ -255,6 +280,11 @@ class InvoiceReadController {
             @Parameter(description = "Only invoices that are overdue, or only the others")
                     @RequestParam(required = false)
                     Boolean overdue,
+            @Parameter(
+                            description =
+                                    "Only sent or paid invoices with 0% VAT for the EU and without evidence of export, or only the others")
+                    @RequestParam(required = false)
+                    Boolean evidenceMissing,
             @Parameter(description = "Only invoices of this customer")
                     @RequestParam(required = false)
                     UUID customerId,
@@ -269,7 +299,7 @@ class InvoiceReadController {
                     @Max(100)
                     int size) {
         return Problems.respond(
-                filter(search, status, overdue, customerId),
+                filter(search, status, overdue, evidenceMissing, customerId),
                 filter ->
                         ResponseEntity.ok(
                                 invoices.list(filter, page, size).map(InvoiceSummaryResponse::of)));
@@ -285,14 +315,20 @@ class InvoiceReadController {
     }
 
     private static Result<Invoices.Filter> filter(
-            String search, String status, Boolean overdue, UUID customerId) {
+            String search,
+            String status,
+            Boolean overdue,
+            Boolean evidenceMissing,
+            UUID customerId) {
         var checks = new Checks();
         var text = isBlank(search) ? null : checks.text("search", search, 200);
         var checkedStatus =
                 isBlank(status) ? null : InvoiceStatus.check(checks, "status", status).orElse(null);
         return checks.failed()
                 ? checks.refused()
-                : Result.ok(new Invoices.Filter(text, checkedStatus, overdue, customerId));
+                : Result.ok(
+                        new Invoices.Filter(
+                                text, checkedStatus, overdue, evidenceMissing, customerId));
     }
 
     private static boolean isBlank(String text) {

@@ -7,6 +7,7 @@
 import type { BuyerResponse } from './buyerResponse.ts';
 import type { CountryCode } from './countryCode.ts';
 import type { ExchangeRateBody } from './exchangeRateBody.ts';
+import type { ExportEvidenceResponse } from './exportEvidenceResponse.ts';
 import type { InvoiceLineResponse } from './invoiceLineResponse.ts';
 import type { InvoiceOrderResponse } from './invoiceOrderResponse.ts';
 import type { InvoiceStatus } from './invoiceStatus.ts';
@@ -31,6 +32,8 @@ export interface InvoiceResponse {
   deliveryCountry: CountryCode;
   /** Last day to pay */
   dueDate: string;
+  /** Documents saying that the goods with 0% VAT have left Poland, from the oldest one */
+  evidence: ExportEvidenceResponse[];
   /** Rate of the VAT in PLN, from the issue date. Null in PLN and before sending */
   exchangeRate: ExchangeRateBody | null;
   /** Sums that the draft would be sent with now. Null when they are the same, and when it cannot be sent before the VAT number is checked */

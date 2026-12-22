@@ -31,6 +31,7 @@ interface InvoiceListView
                 TextSearch.containing(filter.text(), "number", "orderNumber", "buyerName"),
                 equal("status", filter.status() == null ? null : filter.status().code()),
                 equal("overdue", filter.overdue()),
+                equal("evidenceMissing", filter.evidenceMissing()),
                 equal("customerId", filter.customerId()));
     }
 

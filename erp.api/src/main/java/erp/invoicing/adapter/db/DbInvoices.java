@@ -2,7 +2,10 @@ package erp.invoicing.adapter.db;
 
 import erp.invoicing.application.Invoices;
 import erp.invoicing.domain.Buyer;
+import erp.invoicing.domain.EvidenceKind;
+import erp.invoicing.domain.ExportEvidence;
 import erp.invoicing.domain.Invoice;
+import erp.invoicing.domain.InvoiceEvidence;
 import erp.invoicing.domain.InvoiceItem;
 import erp.invoicing.domain.InvoiceLine;
 import erp.invoicing.domain.InvoiceStatus;
@@ -59,11 +62,17 @@ class DbInvoices implements Invoices {
 
     private final InvoiceListView rows;
     private final InvoiceLineView lines;
+    private final ExportEvidenceView evidence;
     private final JdbcClient db;
 
-    DbInvoices(InvoiceListView rows, InvoiceLineView lines, @Qualifier("writeJdbc") JdbcClient db) {
+    DbInvoices(
+            InvoiceListView rows,
+            InvoiceLineView lines,
+            ExportEvidenceView evidence,
+            @Qualifier("writeJdbc") JdbcClient db) {
         this.rows = rows;
         this.lines = lines;
+        this.evidence = evidence;
         this.db = db;
     }
 
@@ -80,6 +89,19 @@ class DbInvoices implements Invoices {
     /** In one snapshot, like {@link #find}. */
     @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<InvoiceEvidence> findWithEvidence(UUID id) {
+        return rows.findById(id)
+                .map(row ->
+                        new InvoiceEvidence(
+                                toDomain(row),
+                                evidence.findByInvoiceIdOrderByAddedAtAscIdAsc(id).stream()
+                                        .map(DbInvoices::toDomain)
+                                        .toList()));
+    }
+
+    /** In one snapshot, like {@link #find}. */
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Optional<Shown> show(UUID id) {
         return rows.findById(id)
                 .map(row ->
@@ -91,7 +113,10 @@ class DbInvoices implements Invoices {
                                 row.createdAt,
                                 row.createdByName,
                                 row.paidAt,
-                                row.cancelledAt));
+                                row.cancelledAt,
+                                evidence.findByInvoiceIdOrderByAddedAtAscIdAsc(id).stream()
+                                        .map(DbInvoices::toShown)
+                                        .toList()));
     }
 
     @Override
@@ -195,6 +220,24 @@ class DbInvoices implements Invoices {
     }
 
     @Override
+    public long addEvidence(UUID invoiceId, ExportEvidence added, long expectedVersion) {
+        return newVersion(
+                "call app.export_evidence_add(?, ?, ?, ?, ?, ?)",
+                added.id(),
+                invoiceId,
+                added.kind().code(),
+                added.documentNumber(),
+                added.documentDate(),
+                expectedVersion);
+    }
+
+    @Override
+    public long removeEvidence(UUID invoiceId, UUID evidenceId, long expectedVersion) {
+        return newVersion(
+                "call app.export_evidence_remove(?, ?, ?)", evidenceId, invoiceId, expectedVersion);
+    }
+
+    @Override
     public void delete(Invoice invoice, long expectedVersion) {
         db.sql("call app.invoice_delete(?, ?)").params(invoice.id(), expectedVersion).update();
     }
@@ -202,6 +245,18 @@ class DbInvoices implements Invoices {
     /** Procedures take the expected version and give back the new one in the same parameter. */
     private long newVersion(String call, Object... parameters) {
         return db.sql(call).params(parameters).query(Long.class).single();
+    }
+
+    private static ShownEvidence toShown(ExportEvidenceRow row) {
+        return new ShownEvidence(toDomain(row), row.addedAt, row.addedByName);
+    }
+
+    private static ExportEvidence toDomain(ExportEvidenceRow row) {
+        return new ExportEvidence(
+                row.id,
+                EvidenceKind.of(row.kind).orElseThrow(),
+                row.documentNumber,
+                row.documentDate);
     }
 
     private static Summary toSummary(InvoiceListRow row) {

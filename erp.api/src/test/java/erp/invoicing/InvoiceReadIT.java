@@ -42,7 +42,7 @@ class InvoiceReadIT extends InvoicesSupport {
                         "net":{"amount":"3509.73","currency":"PLN"},\
                         "vat":{"amount":"807.24","currency":"PLN"},\
                         "gross":{"amount":"4316.97","currency":"PLN"},"vatInPln":null}]},\
-                        "expectedTotals":null,"exchangeRate":null,\
+                        "expectedTotals":null,"exchangeRate":null,"evidence":[],\
                         "createdByName":"ewa","paidAt":null,"cancelledAt":null,"version":1}\
                         """
                                 .formatted(

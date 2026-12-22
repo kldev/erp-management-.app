@@ -46,6 +46,8 @@ const REFUSALS: Record<RefusalCode, string> = {
 	"invoice.not_sent": "This invoice is not waiting for a payment.",
 	"invoice.order_already_invoiced": "This order already has an invoice.",
 	"invoice.order_cancelled": "This order is cancelled, so it cannot be invoiced.",
+	"invoice.evidence_not_needed":
+		"Only a sent or paid invoice with 0% VAT for the EU takes evidence of export.",
 	"invoice.vat_number_not_checked":
 		"The EU VAT number of the customer has not been checked today yet. We keep asking VIES, so try again in a minute.",
 	"order.customer_inactive": "This customer is inactive. Choose another one.",
